@@ -6,7 +6,8 @@ services:
     restart: unless-stopped
 
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
 
     environment:
       APP_PORT: 8080
@@ -47,6 +48,13 @@ services:
       MYSQL_USER: adadd
       MYSQL_PASSWORD: adadd_password
       MYSQL_ROOT_PASSWORD: root_password
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_password"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
 
     # Published on this machine only, not to the network. The passwords above
     # are development values; production never uses them.
