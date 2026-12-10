@@ -635,7 +635,19 @@ export default function YearlyCompanyDetailPage() {
         )}
       </section>
 
-      {canViewActivityLogs && <ActivityLogSection logs={activityLogs} />}
+      {canViewActivityLogs && yearlyCompany && (
+        <ActivityLogSection
+          logs={activityLogs}
+          yearlyCompanyId={yearlyCompany.id}
+          currentUserId={currentUser?.id ?? null}
+          isPastYear={isPastYear}
+          onRefresh={() => {
+            listActivityLogsByYearlyCompany(yearlyCompany.id)
+              .then(setActivityLogs)
+              .catch(() => setActivityLogs([]))
+          }}
+        />
+      )}
     </div>
   )
 }

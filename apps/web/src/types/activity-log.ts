@@ -5,10 +5,7 @@ import {
   SPONSORSHIP_PROGRESS_LABEL,
 } from "@/lib/yearly-company-labels"
 
-/**
- * ActivityEventType (spec/api.md#List Activity Logs).
- * MANUAL_NOTE is historical only — new rows are system-generated.
- */
+/** ActivityEventType (spec/api.md#List Activity Logs). */
 export type ActivityEventType =
   | "MANUAL_NOTE"
   | "PROGRESS_UPDATED"
@@ -28,12 +25,24 @@ export type ActivityEventType =
   | "PAYMENT_REMOVED"
   | "PAYMENT_DETAILS_UPDATED"
 
+export type ContactMethod = "EMAIL" | "PHONE" | "VISIT" | "OTHER"
+
+export const CONTACT_METHOD_LABEL: Record<ContactMethod, string> = {
+  EMAIL: "メール",
+  PHONE: "電話",
+  VISIT: "訪問",
+  OTHER: "その他",
+}
+
 export type ActivityLog = {
   id: string
   yearlyCompanyId: string
   eventType: ActivityEventType
   message: string
+  contactMethod: ContactMethod | null
+  nextContactDate: string | null
   createdAt: string
+  updatedAt: string | null
   createdById: string | null
   createdByName: string | null
 }

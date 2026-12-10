@@ -384,18 +384,21 @@ Stores business history. User-facing name: **活動記録** (`spec/domain.md#Act
 
 ### Attributes
 
-| Name            | Type     |
-| --------------- | -------- |
-| id              | UUID     |
-| yearlyCompanyId | UUID     |
-| userId          | UUID     |
-| action          | string   |
-| description     | text     |
-| createdAt       | datetime |
+| Name            | Type          | Notes |
+| --------------- | ------------- | ----- |
+| id              | UUID          | |
+| yearlyCompanyId | UUID          | |
+| userId          | UUID          | |
+| action          | string        | eventType in the API |
+| description     | text          | message in the API |
+| contactMethod   | string (nullable) | `EMAIL` / `PHONE` / `VISIT` / `OTHER`. Non-null only when `action = MANUAL_NOTE`. |
+| nextContactDate | date (nullable) | Optional follow-up date. Non-null only when `action = MANUAL_NOTE`. |
+| createdAt       | datetime      | |
+| updatedAt       | datetime (nullable) | Set only when a `MANUAL_NOTE` is edited. System-generated rows have no `updatedAt`. |
 
 `description` (API `message`) is Japanese business language, not raw enum tokens. `createdAt` is displayed in JST (`spec/domain.md#Activity Log`).
 
-ActivityLog is append-only.
+System-generated entries are append-only and immutable. `MANUAL_NOTE` entries may be updated or soft-deleted by the user who created them (`userId`). Soft-deleted manual notes are excluded from the list API.
 
 ---
 
@@ -757,7 +760,7 @@ The following rules must always be satisfied.
 * A User must be pre-registered (by email, by an Administrator) before they can authenticate — there is no self-service signup, regardless of authentication provider.
 * Roles are granted by an Administrator through UserRole; a User is never able to grant themselves a Role.
 * Entity deletion is Administrator-only across the system (e.g. Company, Sponsorship Menu, Contract Menu, AdvisorAssignment, UserRole). Deleting a Contract Menu's Drive-file reference is a material-management operation, not entity-master deletion; Sponsorship Members, Advisors, Advertisement Managers, and Administrators may perform it for the active Year — see `spec/api.md#Authorization Matrix`.
-* ActivityLog entries are created only by the system, and only when a value actually changes — there is no manual/user-authored entry point. The recorded operations are listed in `spec/domain.md#Activity Log`.
+* System-generated ActivityLog entries are created only by the system, and only when a value actually changes. `MANUAL_NOTE` entries are created by users to record interactions outside AdAdd (`spec/domain.md#Activity Log → Manual Note`). The recorded operations are listed in `spec/domain.md#Activity Log`.
 
 ---
 

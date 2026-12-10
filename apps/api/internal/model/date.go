@@ -30,6 +30,18 @@ func BusinessDateOf(instant time.Time) Date {
 	return Date(time.Date(year, month, day, 0, 0, 0, 0, JapanTimeZone))
 }
 
+// ParseDate parses a "YYYY-MM-DD" string into a Date.
+func ParseDate(s string) (Date, error) {
+	t, err := time.Parse(dateLayout, s)
+	if err != nil {
+		return Date{}, fmt.Errorf("model.ParseDate: %w (expected YYYY-MM-DD)", err)
+	}
+	return Date(t), nil
+}
+
+// Time converts a Date back to time.Time.
+func (d Date) Time() time.Time { return time.Time(d) }
+
 // Date is a date-only value (no time-of-day/timezone component). Used for
 // fields whose wire format is a plain "YYYY-MM-DD" string per spec/api.md
 // (e.g. SponsorshipContract.contractDate), rather than RFC3339 — which is

@@ -340,7 +340,12 @@ SponsorshipContract
 
 Represents business history. The user-facing name is **活動記録**.
 
-Every important action should generate an Activity Log automatically — there is no manual/user-authored entry. History should never be modified.
+Activity Logs are of two kinds:
+
+1. **System-generated** — written automatically when a value changes. The system decides the message.
+2. **Manual note (`MANUAL_NOTE`)** — a user records something that happened outside AdAdd (a phone call, an email sent via Google Groups, a verbal agreement). The user chooses a contact method, writes a short message, and optionally sets a next-contact date. Manual notes capture context that the system cannot observe; they do not duplicate actions the system already records.
+
+History should never be modified. System-generated entries cannot be edited or deleted. Manual notes can be edited or deleted only by the user who created them.
 
 Messages are written in Japanese using business labels (`spec/frontend.md` Principle 2), not raw enum tokens. Example: `進捗を「資料送付」から「請求書送付」に更新`, not `進捗を MATERIALS_SENT から INVOICE_SENT に更新`.
 
@@ -362,6 +367,18 @@ An entry is written only when a value actually changes. Saving the same value ag
 * Payment removed because the contract total became ¥0 (all remaining Contract Menus are goods sponsorship, or none remain)
 * Payment actual received amount or remarks changed (the fields are defined by Issue #170 / #171)
 * Company contact information changed on the Yearly Company
+
+### Manual Note
+
+A manual note (`MANUAL_NOTE`) is authored by a user to record an interaction that took place outside AdAdd.
+
+Fields:
+
+* **contactMethod** — `EMAIL`, `PHONE`, `VISIT`, or `OTHER`. Required.
+* **message** — free-text, one line. Required. Placeholder examples guide the user: `「請求書をメールで送付した」「電話で担当者に確認、決裁に1週間かかるとのこと」`.
+* **nextContactDate** — optional date (no time). When set, the entry appears in overdue-contact detection (see Issue #245 radar).
+
+Manual notes are shown in the same timeline as system-generated entries. The UI distinguishes them by showing the author name prominently and using a distinct badge (see `spec/frontend.md`).
 
 The exact event types are in `spec/api.md#List Activity Logs for a Yearly Company`.
 
