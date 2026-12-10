@@ -1570,7 +1570,7 @@ Permission:
 
 活動記録 is sales history. A User whose only Role is Finance, or who has no Role, receives `403` (UC-14, Authorization Matrix "View 活動記録"; Issue #167). Such a User still opens the Yearly Company itself.
 
-Entries are exclusively system-generated. There is no manual/user-authored entry endpoint — a free-text handover note belongs on `Company.memo` instead (`spec/model.md#Company`).
+Most entries are system-generated. `MANUAL_NOTE` entries are created, edited, or deleted by users (see Create / Update / Delete Manual Note below).
 
 `message` is written in Japanese using the same business labels as the UI (`spec/frontend.md` Principle 2). Legacy English messages (`Progress changed from …`, `Member assigned to YearlyCompany`, …) and raw-enum Japanese (`進捗を MATERIALS_SENT から …`) are normalized to business labels on read — rows are not UPDATEd. `createdAt` is ISO-8601; the UI always displays it in JST (Asia/Tokyo).
 
@@ -1594,14 +1594,103 @@ Entries are exclusively system-generated. There is no manual/user-authored entry
 | `PAYMENT_STATUS_UPDATED` | a Payment is confirmed, or moved back from `CONFIRMED` to `WAITING` |
 | `PAYMENT_REMOVED` | a `WAITING` Payment is deleted because its contract's total became `0` (Update Contract → Payment synchronization) |
 | `PAYMENT_DETAILS_UPDATED` | a Payment's actual received amount or remarks change (the fields are defined by Issue #170 / #171) |
+| `MANUAL_NOTE` | a user records an interaction that happened outside AdAdd (see Create Manual Note below) |
 
 An entry is written only when the value actually changes; saving the same value writes nothing. The `message` names what changed in business language (e.g. `「パンフレット広告1P」の数量を「1」から「2」に更新`, `入金確認を取り消し`). An `ASSIGNMENT_UPDATED` message names the members: `担当メンバーを「鈴木」に設定`, `担当メンバーを「鈴木」から「田中」に更新`, `担当メンバー「田中」を解除`.
 
 Not recorded: Contract Menu `productionType`, production-department changes, and `PATCH /companies/{companyId}` (Company master only — there is no Yearly Company to attach the entry to). Drive-file registration/upload and trash are recorded by the two ad-material events above.
 
-`MANUAL_NOTE` may appear on rows written before manual entry was removed; new rows never use it.
+`MANUAL_NOTE` entries carry two additional fields in the response:
+
+* `contactMethod` — `EMAIL` / `PHONE` / `VISIT` / `OTHER` (always present on `MANUAL_NOTE`; `null` on other event types).
+* `nextContactDate` — ISO-8601 date or `null`.
+* `updatedAt` — ISO-8601 datetime or `null`. Set when the note has been edited.
+
+These fields are `null` on all other event types.
 
 Persistence columns remain `action` / `description` / `user_id` (`spec/model.md#ActivityLog`). This endpoint maps them to `eventType` / `message` / `createdById`, and joins `createdByName`. Legacy `action` values (`UPDATE_PROGRESS`, `ASSIGNED_MEMBER`, `CONTRACT_MENU_SUBMITTED`, …) are normalized to the table above on read.
+
+## Create Manual Note
+
+Creates a `MANUAL_NOTE` activity log entry for the target Yearly Company.
+
+```
+POST /yearly-companies/{id}/activity-logs
+```
+
+Request body:
+
+```json
+{
+  "contactMethod": "PHONE",
+  "message": "電話で担当者に確認、決裁に1週間かかるとのこと",
+  "nextContactDate": "2026-07-15"
+}
+```
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `contactMethod` | string | yes | `EMAIL` / `PHONE` / `VISIT` / `OTHER` |
+| `message` | string | yes | 1–500 characters |
+| `nextContactDate` | string (date) | no | ISO-8601 date. Must be today or later. |
+
+Response: `201 Created` with the created entry in the same shape as the list API item.
+
+Permission: Sponsorship Member, Advisor, Advertisement Manager, Administrator (same as list). The `createdById` is always the authenticated user.
+
+Validation errors:
+
+* `400` — missing or invalid `contactMethod`, empty `message`, `message` exceeding 500 characters, or `nextContactDate` in the past.
+* `404` — Yearly Company not found.
+
+The Yearly Company must belong to the active Year. Creating a manual note on a past-Year Yearly Company is rejected by the Past Year Write Guard (`403`).
+
+## Update Manual Note
+
+Edits a `MANUAL_NOTE` entry. Only the user who created the note may edit it.
+
+```
+PATCH /activity-logs/{id}
+```
+
+Request body — all fields optional; at least one must be present:
+
+```json
+{
+  "contactMethod": "EMAIL",
+  "message": "メールで資料を送付した",
+  "nextContactDate": "2026-07-20"
+}
+```
+
+To clear `nextContactDate`, send `"nextContactDate": null`.
+
+Response: `200 OK` with the updated entry.
+
+Validation errors:
+
+* `400` — same validations as Create.
+* `403` — the entry is not `MANUAL_NOTE`, or the authenticated user is not the author.
+* `404` — entry not found.
+
+The Yearly Company must belong to the active Year (Past Year Write Guard).
+
+## Delete Manual Note
+
+Soft-deletes a `MANUAL_NOTE` entry. Only the user who created the note may delete it.
+
+```
+DELETE /activity-logs/{id}
+```
+
+Response: `204 No Content`.
+
+Validation errors:
+
+* `403` — the entry is not `MANUAL_NOTE`, or the authenticated user is not the author.
+* `404` — entry not found.
+
+The Yearly Company must belong to the active Year (Past Year Write Guard).
 
 ---
 

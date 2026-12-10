@@ -412,24 +412,31 @@ func (aa *AdvisorAssignment) BeforeCreate(tx *gorm.DB) (err error) {
 // ActivityLog is the persistence model (spec/model.md#ActivityLog).
 // JSON tags here are unused for the list API — see ActivityLogResponse.
 type ActivityLog struct {
-	ID              string    `gorm:"type:char(36);primaryKey" json:"id"`
-	YearlyCompanyID string    `gorm:"type:char(36);not null;index" json:"yearlyCompanyId"`
-	UserID          string    `gorm:"type:char(36);not null;index" json:"userId"`
-	Action          string    `gorm:"size:255;not null" json:"action"`
-	Description     string    `gorm:"type:text" json:"description"`
-	CreatedAt       time.Time `json:"createdAt"`
+	ID              string         `gorm:"type:char(36);primaryKey" json:"id"`
+	YearlyCompanyID string         `gorm:"type:char(36);not null;index" json:"yearlyCompanyId"`
+	UserID          string         `gorm:"type:char(36);not null;index" json:"userId"`
+	Action          string         `gorm:"size:255;not null" json:"action"`
+	Description     string         `gorm:"type:text" json:"description"`
+	ContactMethod   *string        `gorm:"size:16" json:"contactMethod"`
+	NextContactDate *Date          `gorm:"type:date" json:"nextContactDate"`
+	CreatedAt       time.Time      `json:"createdAt"`
+	UpdatedAt       *time.Time     `json:"updatedAt"`
+	DeletedAt       gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
 // ActivityLogResponse is the list DTO (spec/api.md#List Activity Logs).
 // Column names stay on the ActivityLog table; JSON names follow the spec.
 type ActivityLogResponse struct {
-	ID              string    `gorm:"column:id" json:"id"`
-	YearlyCompanyID string    `gorm:"column:yearly_company_id" json:"yearlyCompanyId"`
-	EventType       string    `gorm:"column:action" json:"eventType"`
-	Message         string    `gorm:"column:description" json:"message"`
-	CreatedAt       time.Time `gorm:"column:created_at" json:"createdAt"`
-	CreatedByID     string    `gorm:"column:user_id" json:"createdById"`
-	CreatedByName   *string   `gorm:"column:created_by_name" json:"createdByName"`
+	ID              string     `gorm:"column:id" json:"id"`
+	YearlyCompanyID string     `gorm:"column:yearly_company_id" json:"yearlyCompanyId"`
+	EventType       string     `gorm:"column:action" json:"eventType"`
+	Message         string     `gorm:"column:description" json:"message"`
+	ContactMethod   *string    `gorm:"column:contact_method" json:"contactMethod"`
+	NextContactDate *Date      `gorm:"column:next_contact_date" json:"nextContactDate"`
+	CreatedAt       time.Time  `gorm:"column:created_at" json:"createdAt"`
+	UpdatedAt       *time.Time `gorm:"column:updated_at" json:"updatedAt"`
+	CreatedByID     string     `gorm:"column:user_id" json:"createdById"`
+	CreatedByName   *string    `gorm:"column:created_by_name" json:"createdByName"`
 }
 
 func (r *ActivityLogResponse) AfterFind(_ *gorm.DB) error {
