@@ -17,7 +17,7 @@ type Year struct {
 	StartDate             Date           `gorm:"type:date" json:"startDate"`
 	EndDate               Date           `gorm:"type:date" json:"endDate"`
 	IsActive              bool           `gorm:"not null;default:false" json:"isActive"`
-	EditionNumber         *int           `gorm:"column:edition_number" json:"editionNumber"`
+	EditionNumber         int            `gorm:"column:edition_number;not null" json:"editionNumber"`
 	IssuerName            *string        `gorm:"size:255" json:"issuerName"`
 	IssuerPostalCode      *string        `gorm:"size:20" json:"issuerPostalCode"`
 	IssuerAddressLine1    *string        `gorm:"size:512" json:"issuerAddressLine1"`
@@ -138,6 +138,7 @@ func (s *SponsorshipContract) BeforeCreate(tx *gorm.DB) (err error) {
 type SponsorshipMenu struct {
 	ID                 string          `gorm:"type:char(36);primaryKey" json:"id"`
 	YearID             string          `gorm:"type:char(36);not null;index" json:"yearId"`
+	MasterMenuID       *string         `gorm:"type:char(36);index" json:"masterMenuId"`
 	Name               string          `gorm:"size:255;not null" json:"name"`
 	DefaultPrice       decimal.Decimal `json:"defaultPrice"`
 	RequiresSubmission bool            `gorm:"not null;default:false" json:"requiresSubmission"`
