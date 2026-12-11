@@ -15,12 +15,12 @@ Each use case represents a complete business operation.
 The following actors interact with the system, identified by their system roles.
 
 * Administrator（管理者）— Full system access.
-* Advertisement Manager（広告管理部門）— Contract Menu status and production department management.
+* Advertisement Manager（広告管理部門）— SponsorshipContent status and production department management.
 * Sponsorship Member（協賛メンバー）— Day-to-day company contact and contract recording.
 * Finance Department（財務局）— Payment confirmation, invoice/receipt generation.
 * Advisor（アドバイザー）— OB/OG who monitors assigned members' progress.
 
-A user may hold multiple roles simultaneously (via the UserRole join table).
+A user may hold multiple roles simultaneously (via roles granted on UserMaster/User).
 
 ---
 
@@ -39,7 +39,7 @@ Create a new festival year.
 1. Create a new Year.
 2. Select the previous Year.
 3. Copy company information.
-4. Generate Yearly Companies.
+4. Generate year-scoped Companies.
 5. Start the new sponsorship cycle.
 
 ## Result
@@ -48,15 +48,15 @@ The new festival year becomes available.
 
 ## Notes
 
-Step 3–4's Yearly Company generation computes `companyStatus` automatically — see `spec/domain.md` → Company Status for the exact rule (Continuing/New; Dormant is always a later manual reclassification, never generated here).
+Step 3–4's Company generation computes `companyStatus` automatically — see `spec/domain.md` → Company Status for the exact rule (Continuing/New; Dormant is always a later manual reclassification, never generated here).
 
-Yearly Company creation also happens through **Company CSV import** while a Year is active: each imported Company is registered into the active Year in the same operation (`spec/api.md#Bulk Import Companies`). This is how the first Year's companies are loaded when moving to AdAdd (`spec/operations.md#Initial Data Migration`).
+Company (year-scoped) creation also happens through **CompanyMaster CSV import** while a Year is active: each imported CompanyMaster is registered into the active Year in the same operation (`spec/api.md#Bulk Import Companies`). This is how the first Year's companies are loaded when moving to AdAdd (`spec/operations.md#Initial Data Migration`).
 
 A Year is never deleted (`spec/domain.md#Year`). A wrong name or period is corrected by an Administrator while the Year is active (`spec/domain.md#Correcting a Year`).
 
 Sponsorship Menus are not copied by this flow. After the Year is created, a Sponsorship Member or Administrator may copy the previous Year's menus and then edit prices and other attributes (`spec/domain.md#Copying Menus from the Previous Year`).
 
-Yearly Company creation also happens **individually**, outside this bulk flow, for a company discovered mid-cycle after a Year already exists (see `spec/frontend.md` → Company List — the same underlying operation as step 4, invoked once for a single Company instead of for every Company).
+Company (year-scoped) creation also happens **individually**, outside this bulk flow, for a company discovered mid-cycle after a Year already exists (see `spec/frontend.md` → Company List — the same underlying operation as step 4, invoked once for a single CompanyMaster instead of for every CompanyMaster).
 
 ---
 
@@ -72,7 +72,7 @@ Prepare companies before sponsorship activities begin.
 
 ## Flow
 
-1. Open Yearly Companies.
+1. Open Companies (year-scoped).
 2. Review each company's status (Continuing / New / Dormant), referencing its past sponsorship history.
 3. Set the company's sponsorship phase (Phase1 – Phase4) to rank outreach priority for this Year.
 4. Save.
@@ -113,17 +113,17 @@ Administrator, Advertisement Manager
 
 ## Goal
 
-Assign the member responsible for contacting each company. A Yearly Company has at most one assignee (`CompanyAssignment`).
+Assign the member responsible for contacting each company. A Company has at most one assignee (`CompanyAssignment`).
 
 ## Flow
 
-1. Select one or more Yearly Companies.
+1. Select one or more Companies.
 2. Assign a Sponsorship Member (the same member may be applied to multiple companies in one bulk action).
 3. Save.
 
 ## Result
 
-Each selected Yearly Company now has that member as its sole assignee, replacing any previous assignee.
+Each selected Company now has that member as its sole assignee, replacing any previous assignee.
 
 ---
 
@@ -150,7 +150,7 @@ The company enters the sponsorship process.
 
 ---
 
-# UC-06 Record Sponsorship Contract
+# UC-06 Record Confirmed Sponsorship
 
 ## Actor
 
@@ -158,7 +158,7 @@ Sponsorship Member
 
 ## Goal
 
-Register a confirmed sponsorship contract.
+Register a confirmed sponsorship.
 
 ## Trigger
 
@@ -168,26 +168,26 @@ Register a confirmed sponsorship contract.
 
 ## Flow
 
-1. Open Yearly Company.
-2. Create Sponsorship Contract.
-3. Enter contract details.
+1. Open Company.
+2. Create ConfirmedSponsorship.
+3. Enter sponsorship details.
 4. Save.
 
 ## Result
 
-The sponsorship contract is registered.
+The confirmed sponsorship is registered.
 
 ## Notes
 
-Goods sponsorship (物品協賛) always uses the "Email agreement" / "Face-to-face agreement" trigger and manual entry at step 3 — it is never imported from Google Forms, since the goods description and estimated value must be entered by hand (see `spec/domain.md` → Contract Menu → Goods Sponsorship).
+Goods sponsorship (物品協賛) always uses the "Email agreement" / "Face-to-face agreement" trigger and manual entry at step 3 — it is never imported from Google Forms, since the goods description and estimated value must be entered by hand (see `spec/domain.md` → SponsorshipContent → Goods Sponsorship).
 
-The contract's assignee is not entered at step 3. The contract has no assignee of its own: it is always the member currently assigned to the Yearly Company (UC-04), so reassigning the company also changes who handles the contract (see `spec/model.md#SponsorshipContract`). A contract can be recorded even if nobody is assigned yet. Who recorded it is kept in 活動記録.
+The confirmed sponsorship's assignee is not entered at step 3. It has no assignee of its own: it is always the member currently assigned to the Company (UC-04), so reassigning the company also changes who handles the confirmed sponsorship (see `spec/model.md#ConfirmedSponsorship`). A confirmed sponsorship can be recorded even if nobody is assigned yet. Who recorded it is kept in 活動記録.
 
 Regardless of trigger, entering the contract at step 3 is always a manual action performed by the Sponsorship Member: reading the submitted Google Forms response, or an email/face-to-face agreement, and transcribing it into AdAdd. Google Forms is never imported automatically (`spec/domain.md` → Google Forms is a contract input method, not the source of truth).
 
 ---
 
-# UC-07 Manage Contract Menus
+# UC-07 Manage Sponsorship Contents
 
 ## Actor
 
@@ -195,24 +195,24 @@ Advertisement Manager, Sponsorship Member (coordinating with each other)
 
 ## Goal
 
-Manage the sponsorship menus contracted within a sponsorship contract.
+Manage the sponsorship content within a confirmed sponsorship.
 
 ## Flow
 
-1. Open the Sponsorship Contract.
-2. View the list of contracted Sponsorship Menus (Contract Menus).
-3. For each Contract Menu, select production method (when submission is required). Sponsorship Member sets 委員 (Internal Production) here.
-4. Assign production if required: for a 委員 Contract Menu, the Advertisement Management Department assigns one of 資料作成部門 / 制作局 / SNS部門 (`spec/api.md#Assign Contract Menu Production Department`).
+1. Open the ConfirmedSponsorship.
+2. View the list of SponsorshipContent.
+3. For each SponsorshipContent, select production source (when submission is required). Sponsorship Member sets 委員 (Committee) here.
+4. Assign production if required: for a Committee SponsorshipContent, the Advertisement Management Department assigns a ProductionDepartment (資料作成部門 / 制作局 / SNS部門).
 5. Register Google Drive folder.
-6. Update progress (Contract Menu status — Advertisement Management Department only, `spec/api.md#Update Contract Menu Status`) according to whether the menu requires submission (submission management for advertisements — including web-based formats such as a homepage banner — or booth information management for booths with no submission).
+6. Update progress (SponsorshipContent status — Advertisement Management Department only) according to whether the menu requires submission (submission management for advertisements — including web-based formats such as a homepage banner — or booth information management for booths with no submission).
 
 ## Result
 
-Each Contract Menu's production method, production destination (when it is Internal Production), status, and Drive submission are managed. The Sponsorship Member responsible for the company remains the Yearly Company's current `CompanyAssignment`; a Contract Menu has no assignee of its own (`spec/model.md#ContractMenu`).
+Each SponsorshipContent's production source, production department (when it is Committee), status, and Drive submission are managed. The Sponsorship Member responsible for the company remains the Company's current `CompanyAssignment`; a SponsorshipContent has no assignee of its own (`spec/model.md#SponsorshipContent`).
 
 ---
 
-# UC-08 Submit Contract Menu
+# UC-08 Submit Ad Data
 
 ## Actor
 
@@ -220,17 +220,17 @@ Advertisement Manager, Sponsorship Member
 
 ## Goal
 
-Record completed submission data for a Contract Menu.
+Record completed submission data for a SponsorshipContent's ad data.
 
 ## Flow
 
-1. Confirm the Contract Menu is complete.
+1. Confirm the ad data is complete.
 2. Register Drive folder.
 3. Mark as submitted.
 
 ## Result
 
-The Contract Menu is ready for the next step (e.g. printing, booth setup, or listing publication).
+The SponsorshipContent is ready for the next step (e.g. printing, booth setup, or listing publication).
 
 ---
 
@@ -247,7 +247,7 @@ Record sponsorship payment.
 ## Flow
 
 1. Confirm bank transfer (or, for a face-to-face contract, the money the member received on the spot).
-2. Open Sponsorship Contract.
+2. Open ConfirmedSponsorship.
 3. Record the amount actually received (`Payment.receivedAmount`; the input defaults to the billed amount). For a split payment, enter the cumulative total received so far.
 4. If the received amount differs from the billed amount (bank fee deducted, overpayment), write the reason in the payment's remarks.
 5. Register payment (confirm) once the full amount has arrived — or, for a bank fee deduction or overpayment, once the difference has been explained in the remarks. `receivedAmount` is required to confirm.
@@ -255,7 +255,7 @@ Record sponsorship payment.
 
 ## Result
 
-Payment status becomes confirmed, and the Yearly Company's progress moves to 協賛金入金 automatically (if it is already 領収書送付, it is kept). The billed amount, the received amount, and their difference remain visible.
+Payment status becomes confirmed, and the Company's progress moves to 協賛金入金 automatically (if it is already 領収書送付, it is kept). The billed amount, the received amount, and their difference remain visible.
 
 ## Notes
 
@@ -301,9 +301,9 @@ Business process is completed.
 
 ## Notes
 
-A receipt can be generated from a `WAITING` or a `CONFIRMED` Payment (FR-015 → Receipt Timing). This replaces the earlier "`CONFIRMED` only" rule (Issue #159). A goods-sponsorship-only contract (`totalAmount = 0`) has no Payment and gets no receipt.
+A receipt can be generated from a `WAITING` or a `CONFIRMED` Payment (FR-015 → Receipt Timing). This replaces the earlier "`CONFIRMED` only" rule (Issue #159). A goods-sponsorship-only confirmed sponsorship (`totalAmount = 0`) has no Payment and gets no receipt.
 
-The receipt has no receipt number, no consumption-tax breakdown, and no revenue stamp field (FR-015 → Document Format). The issuer information is read from the Contract's Year; the seal image stays in the repository (`apps/web/public/images/43rd_Stamp.png`).
+The receipt has no receipt number, no consumption-tax breakdown, and no revenue stamp field (FR-015 → Document Format). The issuer information is read from the ConfirmedSponsorship's Year; the seal image stays in the repository (`apps/web/public/images/43rd_Stamp.png`).
 
 ---
 
@@ -369,8 +369,8 @@ Find company information quickly.
 ## Flow
 
 1. Search by company name.
-2. Open Yearly Company.
-3. View contracts, advertisements, payments and activity history.
+2. Open Company.
+3. View confirmed sponsorships, ad data, payments and activity history.
 
 ## Result
 
@@ -392,9 +392,9 @@ Understand past business activities.
 
 ## Flow
 
-1. Open Yearly Company.
+1. Open Company.
 2. Open 活動記録.
-3. Review recorded events (system-generated only — progress, company status, and phase changes, assignment, contract and Contract Menu changes, payment confirmation and its revert, contact changes; no manual entry — see `spec/domain.md#Activity Log`).
+3. Review recorded events (system-generated only — progress, company status, and phase changes, assignment, confirmed sponsorship and SponsorshipContent changes, payment confirmation and its revert, contact changes; no manual entry — see `spec/domain.md#Activity Log`).
 
 ## Result
 
@@ -424,7 +424,7 @@ The past Year, including its Payments and related sponsorship progress, is read-
 
 ## Notes
 
-There is no separate archive action. Before creating the next Year, finish all changes to the current Year, including payment confirmation and correction — contracts, contract menus, assignments, and Payments can no longer be changed afterwards. The past Year's own name and period can no longer be corrected either (`spec/domain.md#Correcting a Year`).
+There is no separate archive action. Before creating the next Year, finish all changes to the current Year, including payment confirmation and correction — confirmed sponsorships, sponsorship content, assignments, and Payments can no longer be changed afterwards. The past Year's own name and period can no longer be corrected either (`spec/domain.md#Correcting a Year`).
 
 ---
 
@@ -436,24 +436,24 @@ System (triggered automatically)
 
 ## Goal
 
-Alert the Sponsorship Member assigned to a Yearly Company when sponsorship is confirmed, so they can proceed (invoice, menus) without matching Google Forms company names to AdAdd.
+Alert the Sponsorship Member assigned to a Company when sponsorship is confirmed, so they can proceed (invoice, menus) without matching Google Forms company names to AdAdd.
 
 ## Trigger
 
-* `YearlyCompany.progress` transitions to Confirmed (`CONFIRMED` / 協賛確定) from any other value
+* `Company.progress` transitions to Confirmed (`CONFIRMED` / 協賛確定) from any other value
 
 This happens when:
 
-* A Sponsorship Member sets progress to 協賛確定 (`PATCH /yearly-companies/{id}/progress`)
-* A Sponsorship Contract is created (side effect: progress becomes Confirmed) — the usual path after reading a Google Forms response or an email/face-to-face agreement (UC-06)
+* A Sponsorship Member sets progress to 協賛確定 (`PATCH /companies/{id}/progress`)
+* A ConfirmedSponsorship is created (side effect: progress becomes Confirmed) — the usual path after reading a Google Forms response or an email/face-to-face agreement (UC-06)
 
-Google Forms is not imported automatically. A human identifies the Yearly Company in AdAdd first, so Slack never depends on matching a Forms company name to `Company.companyName`.
+Google Forms is not imported automatically. A human identifies the Company in AdAdd first, so Slack never depends on matching a Forms company name to `CompanyMaster.companyName`.
 
 ## Flow
 
 1. Progress becomes Confirmed.
 2. If previous progress was already Confirmed, stop (no duplicate mention).
-3. Look up the Sponsorship Member assigned to that Yearly Company (`CompanyAssignment`).
+3. Look up the Sponsorship Member assigned to that Company (`CompanyAssignment`).
 4. If a member is assigned and has a linked Slack ID, send a Slack mention with the company name.
 
 ## Result
@@ -480,8 +480,8 @@ Produce an invoice document to request payment from a sponsoring company.
 
 ## Flow
 
-1. Open the Sponsorship Contract.
-2. Generate an invoice PDF, pre-filled with the company's name/contact person, the contract's paid Contract Menus (name, quantity, unit price — goods sponsorship lines are left out), and the total amount (see FR-015).
+1. Open the ConfirmedSponsorship.
+2. Generate an invoice PDF, pre-filled with the company's name/contact person, the confirmed sponsorship's paid SponsorshipContent (name, quantity, unit price — goods sponsorship lines are left out), and the total amount (see FR-015).
 3. Adjust content if needed (e.g. remarks, payment deadline).
 4. Download the PDF.
 5. Send it to the company via Google Groups.
@@ -493,9 +493,9 @@ The company receives an invoice, and sponsorship progress reflects that it was s
 
 ## Notes
 
-AdAdd generates the document but does not send it — sending remains a manual step via Google Groups, consistent with `spec/business.md` → External Systems → Google Groups. There is no stored Invoice entity; the PDF is produced fresh from current Contract data each time (see FR-015).
+AdAdd generates the document but does not send it — sending remains a manual step via Google Groups, consistent with `spec/business.md` → External Systems → Google Groups. There is no stored Invoice entity; the PDF is produced fresh from current ConfirmedSponsorship data each time (see FR-015).
 
-A goods-sponsorship-only contract (`totalAmount = 0`) gets no invoice. The invoice has no invoice number and no consumption-tax breakdown. The issuer information and the bank transfer account are read from the Contract's Year (`spec/model.md#Year`), not from constants in the frontend (FR-015 → Document Format).
+A goods-sponsorship-only confirmed sponsorship (`totalAmount = 0`) gets no invoice. The invoice has no invoice number and no consumption-tax breakdown. The issuer information and the bank transfer account are read from the ConfirmedSponsorship's Year (`spec/model.md#Year`), not from constants in the frontend (FR-015 → Document Format).
 
 ---
 
@@ -512,11 +512,11 @@ Assign Members
       ↓
 Send Materials
       ↓
-Create Contract
+Create Confirmed Sponsorship
       ↓
 Generate Invoice
       ↓
-Manage Contract Menus
+Manage Sponsorship Contents
       ↓
 Confirm Payment
       ↓

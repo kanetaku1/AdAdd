@@ -69,7 +69,7 @@ Responsible for:
 * Collecting completed submission files
 * Delivering completed submissions to relevant external parties (e.g. the printing company)
 
-Contract Menu status changes and production-department assignments are performed by the Advertisement Management Department Role, not by the Sponsorship Menu Management Team (`spec/api.md#Authorization Matrix`).
+Sponsorship Content status changes and production-department assignments are performed by the Advertisement Management Department Role, not by the Sponsorship Menu Management Team (`spec/api.md#Authorization Matrix`).
 Sponsorship Menu Managers may also be Sponsorship Members.
 
 ---
@@ -78,10 +78,10 @@ Sponsorship Menu Managers may also be Sponsorship Members.
 
 Responsible for:
 
-* Changing each Contract Menu's status (production / submission progress)
-* Assigning the production department of an Internal Production (委員) Contract Menu: 資料作成部門, 制作局, or SNS部門 (see Internal Production below)
+* Changing each Sponsorship Content's status (production / submission progress)
+* Assigning the production department of an Committee Production (委員) Sponsorship Content: 資料作成部門, 制作局, or SNS部門 (see Internal Production below)
 
-Only this department changes Contract Menu status and assigns the production department (Issue #126, #127). It is a system Role, `ADVERTISEMENT_MANAGER` (see `# Roles` below). In the 広告管理 list, the production type is read-only; for an `INTERNAL` Contract Menu this department manages the production-department selector. It also handles production remarks and Drive registration/upload.
+Only this department changes Sponsorship Content status and assigns the production department (Issue #126, #127). It is a system Role, `ADVERTISEMENT_MANAGER` (see `# Roles` below). In the 広告管理 list, the production type is read-only; for a `COMMITTEE` Sponsorship Content this department manages the production-department selector. It also handles production remarks and Drive registration/upload.
 
 Its members usually also hold `SPONSORSHIP_MEMBER`. Because it cooperates with other bureaus (e.g. the SNS部門), a person may hold `ADVERTISEMENT_MANAGER` alone.
 
@@ -111,10 +111,10 @@ Responsible for:
 
 # Roles
 
-The canonical Role set is defined in `spec/domain.md#Role` (5 Roles: Sponsorship Member, Advisor, Finance Department, Advertisement Manager, Administrator; holding none is the view-only baseline). Advertisement Manager (`ADVERTISEMENT_MANAGER`, 広告管理部門) is the one department above that is its own Role, because Contract Menu status and production department assignment belong to it alone (Issue #126, #127). Administrator, as superuser, can do everything it can. Company Management Team and Sponsorship Menu Management Team (above) are not separate Roles — their responsibilities are covered by Sponsorship Member (company/menu master data and coordination of ad-material work) and Administrator (Year creation, assignment, deletion — see `spec/api.md#Authorization Matrix`).
+The canonical Role set is defined in `spec/domain.md#Role` (5 Roles: Sponsorship Member, Advisor, Finance Department, Advertisement Manager, Administrator; holding none is the view-only baseline). Advertisement Manager (`ADVERTISEMENT_MANAGER`, 広告管理部門) is the one department above that is its own Role, because Sponsorship Content status and production department assignment belong to it alone (Issue #126, #127). Administrator, as superuser, can do everything it can. Company Management Team and Sponsorship Menu Management Team (above) are not separate Roles — their responsibilities are covered by Sponsorship Member (company/menu master data and coordination of ad-material work) and Administrator (Year creation, assignment, deletion — see `spec/api.md#Authorization Matrix`).
 
 The Sponsorship Menu Management Team's coordination work is carried out by
-Sponsorship Members, but Contract Menu status and production department
+Sponsorship Members, but Sponsorship Content status and production department
 permissions remain exclusive to Advertisement Manager and Administrator.
 Permissions are defined in `spec/api.md#Authorization Matrix`.
 
@@ -122,7 +122,7 @@ Permissions are defined in `spec/api.md#Authorization Matrix`.
 
 # Business Terms
 
-## Company
+## CompanyMaster
 
 A company participating in sponsorship activities.
 
@@ -138,13 +138,13 @@ Every sponsorship activity belongs to one Year.
 
 ---
 
-## Yearly Company
+## Company (Year-scoped)
 
 Represents one company's activity during a specific festival year.
 
 This is the central business entity of AdAdd.
 
-A Yearly Company contains:
+A Company contains:
 
 * Assigned member (at most one)
 * Company status (Continuing / New / Dormant — relationship history)
@@ -153,15 +153,15 @@ A Yearly Company contains:
 * Activity history
 * Sponsorship contracts
 
-A Yearly Company does not have a direct advisor reference. Advisors are assigned to Sponsorship Members, and monitor company progress indirectly through the members assigned to that company.
+A Company does not have a direct advisor reference. Advisors are assigned to Sponsorship Members, and monitor company progress indirectly through the members assigned to that company.
 
 ---
 
-## Sponsorship Contract
+## Confirmed Sponsorship
 
 Represents an agreement between the festival and a company.
 
-A Yearly Company has at most one contract (zero before it is created). The company selects one or more Sponsorship Menus, but they are bundled into a single contract — the company/organization receives one invoice and one receipt per Year, not one per menu.
+A Company has at most one contract (zero before it is created). The company selects one or more Sponsorship Menus, but they are bundled into a single contract — the company/organization receives one invoice and one receipt per Year, not one per menu.
 
 A contract is created when an agreement is reached through email, direct communication, or other means.
 
@@ -187,11 +187,11 @@ Each Sponsorship Menu defines:
 
 ---
 
-## Contract Menu
+## Sponsorship Content
 
-Represents one Sponsorship Menu that a company has actually contracted for, as part of a Sponsorship Contract.
+Represents one Sponsorship Menu that a company has actually contracted for, as part of a Confirmed Sponsorship.
 
-A Contract Menu references exactly one Sponsorship Menu.
+A Sponsorship Content references exactly one Sponsorship Menu.
 
 The management content differs by whether the referenced Sponsorship Menu requires submission. Examples:
 
@@ -201,7 +201,7 @@ The management content differs by whether the referenced Sponsorship Menu requir
 | Homepage banner advertisement (requires submission) | Submission management (banner artwork/logo) |
 | Company booth (no submission) | Booth information management |
 
-Each Contract Menu manages:
+Each Sponsorship Content manages:
 
 * Quantity and unit price
 * Production method (when submission is required)
@@ -228,7 +228,7 @@ Examples:
 * Member assignment
 * Material sent
 * Contract confirmed
-* Contract and Contract Menu changes (quantity, unit price, add / remove)
+* Contract and Sponsorship Content changes (quantity, unit price, add / remove)
 * Payment confirmed, and payment confirmation reverted
 * Company contact changed
 
@@ -255,7 +255,7 @@ Send Sponsorship Materials
         ↓
 Receive Sponsorship Applications
         ↓
-Manage Contract Menus
+Manage Sponsorship Contents
         ↓
 Receive Payments
         ↓
@@ -285,7 +285,7 @@ Sponsorship Confirmed
         ↓
 Invoice Sent
         ↓
-Contract Menu Management
+Sponsorship Content Management
         ↓
 Payment Confirmed
         ↓
@@ -298,9 +298,9 @@ Some companies may decline sponsorship after receiving materials.
 
 ---
 
-# Contract Menu Workflow
+# Sponsorship Content Workflow
 
-Once a Sponsorship Contract is confirmed, each Contract Menu is managed according to whether its Sponsorship Menu requires submission.
+Once a Confirmed Sponsorship is confirmed, each Sponsorship Content is managed according to whether its Sponsorship Menu requires submission.
 
 ```text
 Contract
@@ -314,7 +314,7 @@ Examples:
 * Homepage banner advertisement → Submission management (banner artwork/logo)
 * Company booth → Booth information management
 
-For menus that require submission (e.g. advertisements, including web-based formats such as a homepage banner), there are three production methods. For a new advertisement, the company chooses between Company Production and Internal Production, and the choice determines what the company is expected to submit. The Sponsorship Member records the production type; the 広告管理 list does not change it. A company may instead use an advertisement from a previous Year again (Continued Production).
+For menus that require submission (e.g. advertisements, including web-based formats such as a homepage banner), there are three production methods. For a new advertisement, the company chooses between Company Production and Committee Production, and the choice determines what the company is expected to submit. The Sponsorship Member records the production type; the 広告管理 list does not change it. A company may instead use an advertisement from a previous Year again (Continued Production).
 
 ## Company Production
 
@@ -324,7 +324,7 @@ The completed files are uploaded to Google Drive.
 
 ---
 
-## Internal Production
+## Committee Production
 
 The company still submits something, but it is raw material (素材) — e.g. logo image, company text/copy — not a finished product.
 
@@ -350,13 +350,13 @@ Production progress is managed externally.
 
 The company uses an advertisement from a previous Year (or earlier) again, as it is. The UI label is 継続.
 
-Its production is already complete, so no department produces it and none is assigned. The Contract Menu starts as Completed. The earlier Year's file still has to be registered in Google Drive, which marks the Contract Menu as submitted.
+Its production is already complete, so no department produces it and none is assigned. The Sponsorship Content starts as Completed. The earlier Year's file still has to be registered in Google Drive, which marks the Sponsorship Content as submitted.
 
 ---
 
 # Business Rules
 
-## Company
+## CompanyMaster
 
 Companies persist across years.
 
@@ -364,17 +364,17 @@ Company information is inherited every festival year.
 
 ---
 
-## Yearly Company
+## Company (Year-scoped)
 
-Every company participating in a festival year has one Yearly Company.
+Every company participating in a festival year has one Company.
 
-A company may exist without a sponsorship contract.
+A company may exist without a confirmed sponsorship.
 
 ---
 
 ## Sponsorship Advisor
 
-An Advisor is assigned to Sponsorship Members, not to Yearly Companies or Companies.
+An Advisor is assigned to Sponsorship Members, not to Companies.
 
 A Sponsorship Member may have multiple Advisors within the same festival year (no upper bound).
 
@@ -382,7 +382,7 @@ Advisors monitor sponsorship progress by reviewing the companies handled by thei
 
 ---
 
-## Sponsorship Contract
+## Confirmed Sponsorship
 
 Contracts are finalized when an agreement is reached through email, direct communication, or other means.
 
@@ -390,7 +390,7 @@ Contracts are finalized when an agreement is reached through email, direct commu
 
 ## Sponsorship Progress
 
-Progress belongs to the Yearly Company.
+Progress belongs to the Company.
 
 Typical progress includes:
 
@@ -413,29 +413,29 @@ Payment Received and Receipt Sent follow the Finance Department's confirmation i
 
 Sponsorship Menus are defined per festival Year.
 
-A Sponsorship Menu is master data and does not belong to any single company or contract.
+A Sponsorship Menu is master data and does not belong to any single company or confirmed sponsorship.
 
 ---
 
-## Contract Menu
+## Sponsorship Content
 
-Contract Menus belong to Sponsorship Contracts.
+Sponsorship Contents belong to Confirmed Sponsorships.
 
-A contract may contain multiple Contract Menus.
+A contract may contain multiple Sponsorship Contents.
 
-Each Contract Menu references exactly one Sponsorship Menu.
+Each Sponsorship Content references exactly one Sponsorship Menu.
 
 Submission files are stored in Google Drive.
 
 AdAdd stores metadata only.
 
-For goods sponsorship (物品協賛), the advertising given in exchange is an ordinary Contract Menu marked `isGoodsSponsorship`, with `unitPrice` set to `0`. This is a property of the individual Contract Menu, not the Sponsorship Menu — the same menu (e.g. a Pamphlet ad) can be sold normally in one contract and given as a goods-sponsorship return in another. The goods description and estimated value are recorded in the Sponsorship Contract's remarks (contract-wide, not per menu), entered manually.
+For goods sponsorship (物品協賛), the advertising given in exchange is an ordinary Sponsorship Content marked `isGoodsSponsorship`, with `unitPrice` set to `0`. This is a property of the individual Sponsorship Content, not the Sponsorship Menu — the same menu (e.g. a Pamphlet ad) can be sold normally in one contract and given as a goods-sponsorship return in another. The goods description and estimated value are recorded in the Confirmed Sponsorship's remarks (contract-wide, not per menu), entered manually.
 
 ---
 
 ## Payment
 
-Payments belong to Sponsorship Contracts.
+Payments belong to Confirmed Sponsorships.
 
 Only the Finance Department can update payment status.
 
@@ -476,7 +476,7 @@ AdAdd integrates with existing Google Workspace services.
 
 ## Google Drive
 
-Stores Contract Menu submission files.
+Stores Sponsorship Content submission files.
 
 The system stores only Drive references.
 

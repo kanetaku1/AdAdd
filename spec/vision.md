@@ -124,10 +124,10 @@ AdAdd manages the sponsorship lifecycle.
 
 The scope includes:
 
-* Company Management
-* Yearly Company Management
+* CompanyMaster Management
+* Company Management (Year-scoped)
 * Sponsorship Progress
-* Sponsorship Contracts
+* Confirmed Sponsorships
 * Advertisement Management
 * Payment Management
 * Activity History

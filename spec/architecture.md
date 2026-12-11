@@ -93,11 +93,11 @@ Business logic must never live in the Frontend.
 
 ## Session-scoped reference lists
 
-The frontend does not use a data-fetching library (React Query, SWR). Lists that several screens read — Users (`GET /users`), and per-Year Advisor Assignments, Sponsorship Menus, and across-year Contract Menus — live in React Context for the tab session (`UsersProvider`, `YearCatalogProvider`), same pattern as the active Year (`ActiveYearProvider`). Each list is fetched lazily on first use, not on app mount.
+The frontend does not use a data-fetching library (React Query, SWR). Lists that several screens read — Users (`GET /users`), and per-Year Advisor Assignments, Sponsorship Menus, and across-year SponsorshipContent — live in React Context for the tab session (`UsersProvider`, `YearCatalogProvider`), same pattern as the active Year (`ActiveYearProvider`). Each list is fetched lazily on first use, not on app mount.
 
-`GET /users` is Administrator-only. A 403 is treated as an empty list so non-admin screens still load. Mutations write through the shared state; Contract create/edit on Yearly Company Detail invalidates the across-year Contract Menu cache because that list's DTO is not the same shape as the contract-scoped rows.
+`GET /users` is Administrator-only. A 403 is treated as an empty list so non-admin screens still load. Mutations write through the shared state; ConfirmedSponsorship create/edit on Company Detail invalidates the across-year SponsorshipContent cache because that list's DTO is not the same shape as the sponsorship-scoped rows.
 
-Per-company records (the Yearly Company itself, its Company, Contract, contract-scoped Contract Menus, Payment, and Activity Log) stay on the screen that owns them and are refetched when that company's contract data changes.
+Per-company records (the Company itself, its CompanyMaster, ConfirmedSponsorship, sponsorship-scoped SponsorshipContent, Payment, and Activity Log) stay on the screen that owns them and are refetched when that company's sponsorship data changes.
 
 ---
 
@@ -161,7 +161,7 @@ Secrets are never committed to the repository.
 
 | Service        | Purpose                                   | System Responsibility            |
 |----------------|--------------------------------------------|-----------------------------------|
-| Google Drive   | Advertisement file storage                 | Upload and trash through the dedicated account; store metadata and Drive reference only (`PATCH /contract-menus/{id}/production`, `POST /contract-menus/{id}/drive-upload`) |
+| Google Drive   | Advertisement file storage                 | Upload and trash through the dedicated account; store metadata and Drive reference only (`PATCH /sponsorship-contents/{id}/production`, `POST /sponsorship-contents/{id}/drive-upload`) |
 | Google Forms   | Contract input method                      | None — members transcribe into AdAdd; MySQL is the source of truth. Automatic import is a Future Extension |
 | Google Groups  | Email distribution for sponsorship contacts | None — email content is not stored |
 | Slack          | Assignee notification when sponsorship progress becomes Confirmed (UC-16, FR-014) | Send notifications only — Slack is never read from, and message content is not stored |
