@@ -23,4 +23,6 @@ func RegisterRoutes(e *echo.Echo) {
 	RegisterAdvisorRoutes(e)
 	RegisterRoleRoutes(e)
 	RegisterDriveFolderRoutes(e)
+	RegisterProductionDepartmentRoutes(e)
+	RegisterAdDataChecklistRoutes(e)
 }
