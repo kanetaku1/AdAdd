@@ -369,8 +369,8 @@ function ContractMenusList() {
       <div>
         <h1 className="text-2xl font-semibold">広告管理</h1>
         <p className="text-muted-foreground">
-          {selectedYear?.name ?? ""}
-          年度・契約済みの協賛メニューの制作・提出状況を横断管理
+          {selectedYear ? `第${selectedYear.editionNumber}回` : ""}
+          ・契約済みの協賛メニューの制作・提出状況を横断管理
         </p>
       </div>
       <PastYearNotice year={selectedYear} />

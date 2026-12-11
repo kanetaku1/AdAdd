@@ -393,7 +393,7 @@ function YearlyCompaniesPageContent() {
       <div>
         <h1 className="text-2xl font-semibold">協賛企業(年度別)</h1>
         <p className="text-muted-foreground">
-          {selectedYear?.name ?? ""}年度 協賛企業の管理
+          {selectedYear ? `第${selectedYear.editionNumber}回` : ""} 協賛企業の管理
         </p>
       </div>
       <PastYearNotice year={selectedYear} />

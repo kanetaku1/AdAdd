@@ -49,8 +49,10 @@ func (s *YearService) Create(y *model.Year) error {
 		if precedingID != "" {
 			providedEdition := y.EditionNumber
 			copyDocumentIssuer(y, &preceding)
-			if providedEdition != nil {
+			if providedEdition != 0 {
 				y.EditionNumber = providedEdition
+			} else {
+				y.EditionNumber = preceding.EditionNumber + 1
 			}
 		}
 
@@ -198,8 +200,6 @@ func (s *YearService) Update(yearID string, input UpdateYearInput) (*model.Year,
 	if input.EditionNumberSent {
 		if input.EditionNumber != nil {
 			updates["edition_number"] = *input.EditionNumber
-		} else {
-			updates["edition_number"] = nil
 		}
 	}
 	if len(updates) == 0 {

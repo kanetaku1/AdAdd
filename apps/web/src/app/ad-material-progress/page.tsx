@@ -311,7 +311,7 @@ function AdMaterialProgressPageContent() {
       <div>
         <h1 className="text-2xl font-semibold">広告進捗</h1>
         <p className="text-muted-foreground">
-          {selectedYear?.name ?? ""}年度・全{menus.length}協賛メニューの広告データ提出状況
+          {selectedYear ? `第${selectedYear.editionNumber}回` : ""}・全{menus.length}協賛メニューの広告データ提出状況
         </p>
       </div>
       <PastYearNotice year={selectedYear} />

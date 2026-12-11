@@ -25,7 +25,7 @@ function mapApiYear(raw: ApiYear): Year {
     startDate: raw.startDate.slice(0, 10),
     endDate: raw.endDate.slice(0, 10),
     isActive: raw.isActive,
-    editionNumber: raw.editionNumber ?? null,
+    editionNumber: raw.editionNumber ?? 0,
     issuerName: raw.issuerName,
     issuerPostalCode: raw.issuerPostalCode,
     issuerAddressLine1: raw.issuerAddressLine1,
@@ -56,7 +56,7 @@ export async function createYear(input: {
   name: string
   startDate: string
   endDate: string
-  editionNumber?: number | null
+  editionNumber: number
 }): Promise<Year> {
   if (isApiEnabled()) {
     const raw = await apiFetch<ApiYear>("/years", {
@@ -73,7 +73,7 @@ export async function createYear(input: {
 
 export async function updateYear(
   yearId: string,
-  input: { name?: string; startDate?: string; endDate?: string; editionNumber?: number | null }
+  input: { name?: string; startDate?: string; endDate?: string; editionNumber?: number }
 ): Promise<Year> {
   if (isApiEnabled()) {
     const raw = await apiFetch<ApiYear>(`/years/${yearId}`, {

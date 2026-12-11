@@ -210,7 +210,7 @@ export function CompaniesTable({
                       <RegisterYearlyCompanyButton
                         companyId={company.id}
                         yearId={activeYear.id}
-                        yearName={activeYear.name}
+                        yearName={`第${activeYear.editionNumber}回`}
                         initiallyRegistered={false}
                       />
                     )}

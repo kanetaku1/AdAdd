@@ -297,7 +297,7 @@ func driveUploadContractMenu(c echo.Context) error {
 
 	// Resolve naming context: company name, sponsorship menu name, edition number
 	companyName := "不明な企業"
-	var editionNumber *int
+	var editionNumber int
 	var sponsorshipMenuName string
 
 	csvc := service.NewContractService()
@@ -308,6 +308,7 @@ func driveUploadContractMenu(c echo.Context) error {
 			yearSvc := service.NewYearService()
 			if year, err := yearSvc.GetByID(yc.YearID); err == nil {
 				editionNumber = year.EditionNumber
+
 			}
 		}
 	}
@@ -623,10 +624,10 @@ func ensureDriveFolder(c echo.Context) error {
 	return c.JSON(http.StatusOK, result)
 }
 
-func buildDriveFileName(editionNumber *int, companyName, sponsorshipMenuName string, productionType *string, category string) string {
+func buildDriveFileName(editionNumber int, companyName, sponsorshipMenuName string, productionType *string, category string) string {
 	var base string
-	if editionNumber != nil {
-		base = fmt.Sprintf("%d_%s_%s", *editionNumber, companyName, sponsorshipMenuName)
+	if editionNumber != 0 {
+		base = fmt.Sprintf("%d_%s_%s", editionNumber, companyName, sponsorshipMenuName)
 	} else {
 		base = fmt.Sprintf("%s_%s", companyName, sponsorshipMenuName)
 	}

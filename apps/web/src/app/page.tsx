@@ -205,7 +205,7 @@ function DashboardPageContent() {
       <div>
         <h1 className="text-2xl font-semibold">ダッシュボード</h1>
         <p className="text-muted-foreground">
-          {selectedYear?.name ?? ""}年度 協賛活動サマリ
+          {selectedYear ? `第${selectedYear.editionNumber}回` : ""} 協賛活動サマリ
         </p>
       </div>
       <PastYearNotice year={selectedYear} />

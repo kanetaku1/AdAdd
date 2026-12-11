@@ -92,7 +92,7 @@ export function AppSidebar() {
         {selectedYear && (
           <div className="px-2 pb-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
             {requestedYearId ? "表示対象年度" : "運用中年度"}:{" "}
-            <span className="font-medium text-foreground">{selectedYear.name}年度</span>
+            <span className="font-medium text-foreground">第{selectedYear.editionNumber}回（{selectedYear.name}）</span>
           </div>
         )}
       </SidebarHeader>
@@ -120,7 +120,7 @@ export function AppSidebar() {
                     }
                     tooltip={
                       item.yearScoped && isPastYearView && selectedYear
-                        ? `${item.title}（${selectedYear.name}年度で表示）`
+                        ? `${item.title}（第${selectedYear.editionNumber}回で表示）`
                         : item.title
                     }
                   >

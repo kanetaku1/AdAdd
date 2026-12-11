@@ -152,7 +152,7 @@ function FinancePageContent() {
       <div>
         <h1 className="text-2xl font-semibold">財務</h1>
         <p className="text-muted-foreground">
-          {selectedYear?.name ?? ""}年度 入金状況の管理
+          {selectedYear ? `第${selectedYear.editionNumber}回` : ""} 入金状況の管理
         </p>
       </div>
       <PastYearNotice year={selectedYear} />

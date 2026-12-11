@@ -118,7 +118,7 @@ export function addYear(input: {
     startDate: input.startDate,
     endDate: input.endDate,
     isActive: true,
-    editionNumber: previousYear?.editionNumber != null ? previousYear.editionNumber + 1 : null,
+    editionNumber: previousYear ? previousYear.editionNumber + 1 : 1,
     ...(previousYear
       ? {
           issuerName: previousYear.issuerName,

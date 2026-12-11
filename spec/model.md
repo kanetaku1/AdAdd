@@ -175,11 +175,24 @@ Represents one festival year. The root of all year-variable data.
 | Name          | Type    | Required | Description |
 | ------------- | ------- | -------- | ----------- |
 | id            | UUID    | ✓        | Unique identifier |
-| name          | string  | ✓        | Example: 2026 |
+| name          | string  | ✓        | Calendar year. Example: 2026 |
+| editionNumber | integer | ✓        | Festival edition number (回数). UNIQUE |
 | startDate     | date    | ✓        | Festival cycle start |
 | endDate       | date    | ✓        | Festival cycle end |
 | isActive      | boolean | ✓        | Current operating year |
-| editionNumber | integer |          | Festival edition number (回数) |
+
+### Display Name Rules
+
+The festival edition number (`editionNumber`) is the primary display axis.
+
+| Context | Format | Example |
+| ------- | ------ | ------- |
+| Formal (documents) | 第{N}回技大祭（{name}年度） | 第43回技大祭（2026年度） |
+| Navigation | 第{N}回（{name}） | 第43回（2026） |
+| Short | 第{N}回 | 第43回 |
+| Internal / URL | {name} | 2026 |
+
+`editionNumber` is used in invoice/receipt headers and the year selector. Creating a new Year defaults `editionNumber` to the previous Year's value + 1 and `name` to the next calendar year.
 
 ### Value Objects
 
@@ -214,7 +227,7 @@ Both value objects are stored as columns on the Year table. They are nullable in
 
 The seal image (印影) is not a Year attribute. It stays in the repository as `apps/web/public/images/43rd_Stamp.png`, by the user's decision on Issue #176 (`spec/domain.md#Document Issuer Information`).
 
-Creating a new Year copies `editionNumber`, DocumentIssuer, and BankAccount from the previous Year. The first Year starts empty.
+Creating a new Year copies DocumentIssuer and BankAccount from the previous Year, and defaults `editionNumber` to `previousYear.editionNumber + 1` and `name` to the next calendar year. The first Year starts with `editionNumber` and `name` entered manually.
 
 `name`, `startDate`, and `endDate` can be corrected by an Administrator while the Year is active. `isActive` changes only when a new Year is created (`spec/domain.md#Active Year and Past Years`).
 
