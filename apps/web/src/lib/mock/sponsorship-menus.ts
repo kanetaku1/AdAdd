@@ -8,6 +8,7 @@ export const mockSponsorshipMenus: SponsorshipMenu[] = [
   {
     id: "menu_001",
     yearId: "year_2026",
+    masterMenuId: null,
     name: "パンフレット広告 1P",
     defaultPrice: 80000,
     requiresSubmission: true,
@@ -17,6 +18,7 @@ export const mockSponsorshipMenus: SponsorshipMenu[] = [
   {
     id: "menu_002",
     yearId: "year_2026",
+    masterMenuId: null,
     name: "企業ブース",
     defaultPrice: 50000,
     requiresSubmission: false,
@@ -26,6 +28,7 @@ export const mockSponsorshipMenus: SponsorshipMenu[] = [
   {
     id: "menu_003",
     yearId: "year_2026",
+    masterMenuId: null,
     name: "ホームページ広告",
     defaultPrice: 15000,
     requiresSubmission: true,
