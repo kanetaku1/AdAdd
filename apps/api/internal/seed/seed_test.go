@@ -78,7 +78,7 @@ func TestSeedFollowsBusinessRules(t *testing.T) {
 	}
 	for companyID, want := range wantStatus {
 		var company model.Company
-		if err := db.DB.First(&company, "year_id = ? AND company_id = ?", CurrentYearID, companyID).Error; err != nil {
+		if err := db.DB.First(&company, "year_id = ? AND company_master_id = ?", CurrentYearID, companyID).Error; err != nil {
 			t.Fatalf("load 2026 yearly company for %s: %v", companyID, err)
 		}
 		if company.CompanyStatus != want {
