@@ -40,8 +40,8 @@ func (y *Year) BeforeCreate(tx *gorm.DB) (err error) {
 	return nil
 }
 
-// Company
-type Company struct {
+// CompanyMaster is the master entity — exists independently of any festival year.
+type CompanyMaster struct {
 	ID                   string         `gorm:"type:char(36);primaryKey" json:"id"`
 	CompanyName          string         `gorm:"size:255;not null;unique" json:"companyName"`
 	CompanyNameKana      string         `gorm:"size:255" json:"companyNameKana"`
@@ -58,18 +58,21 @@ type Company struct {
 	DeletedAt            gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
-func (c *Company) BeforeCreate(tx *gorm.DB) (err error) {
+func (CompanyMaster) TableName() string { return "company_masters" }
+
+func (c *CompanyMaster) BeforeCreate(tx *gorm.DB) (err error) {
 	if c.ID == "" {
 		c.ID = uuid.NewString()
 	}
 	return nil
 }
 
-// YearlyCompany
-type YearlyCompany struct {
+// Company is the year-scoped company (Company in domain terminology).
+// Table was renamed from "yearly_companies" to "companies" in migration 0024.
+type Company struct {
 	ID                 string         `gorm:"type:char(36);primaryKey" json:"id"`
 	YearID             string         `gorm:"type:char(36);not null;index" json:"yearId"`
-	CompanyID          string         `gorm:"type:char(36);not null;index" json:"companyId"`
+	CompanyMasterID    string         `gorm:"type:char(36);not null;index" json:"companyMasterId"`
 	CompanyStatus      string         `gorm:"size:32" json:"companyStatus"`
 	Phase              string         `gorm:"size:32" json:"phase"`
 	Progress           string         `gorm:"size:32" json:"progress"`
@@ -86,26 +89,28 @@ type YearlyCompany struct {
 	DeletedAt          gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
-func (y *YearlyCompany) BeforeCreate(tx *gorm.DB) (err error) {
+func (Company) TableName() string { return "companies" }
+
+func (y *Company) BeforeCreate(tx *gorm.DB) (err error) {
 	if y.ID == "" {
 		y.ID = uuid.NewString()
 	}
 	return nil
 }
 
-// YearlyCompanyResponse is the returned DTO containing joined fields
-type YearlyCompanyResponse struct {
-	YearlyCompany
+// CompanyResponse is the returned DTO containing joined fields
+type CompanyResponse struct {
+	Company
 	CompanyName         string           `json:"companyName"`
 	CompanyNameKana     string           `json:"companyNameKana"`
 	AssignedMemberID    *string          `json:"assignedMemberId"`
 	AssignedMemberName  *string          `json:"assignedMemberName"`
-	ContractTotalAmount *decimal.Decimal `gorm:"column:contract_total_amount" json:"contractTotalAmount"`
+	ConfirmedTotalAmount *decimal.Decimal `gorm:"column:confirmed_total_amount" json:"confirmedTotalAmount"`
 }
 
-// YearlyCompanyFilters holds filter criteria for GET /years/{yearId}/companies
+// CompanyFilters holds filter criteria for GET /years/{yearId}/companies
 // (spec/api.md#List Yearly Companies).
-type YearlyCompanyFilters struct {
+type CompanyFilters struct {
 	Keyword        string
 	CompanyStatus  string
 	Phase          string
@@ -115,11 +120,11 @@ type YearlyCompanyFilters struct {
 	HasContract    *bool
 }
 
-// SponsorshipContract
-type SponsorshipContract struct {
+// ConfirmedSponsorship
+type ConfirmedSponsorship struct {
 	ID              string          `gorm:"type:char(36);primaryKey" json:"id"`
-	YearlyCompanyID string          `gorm:"type:char(36);not null;uniqueIndex" json:"yearlyCompanyId"`
-	ContractDate    *Date           `json:"contractDate"`
+	CompanyID    string          `gorm:"type:char(36);not null;uniqueIndex" json:"companyId"`
+	ConfirmedDate *Date           `json:"confirmedDate"`
 	TotalAmount     decimal.Decimal `json:"totalAmount"`
 	Remarks         string          `gorm:"type:text" json:"remarks"`
 	CreatedAt       time.Time       `json:"createdAt"`
@@ -127,7 +132,9 @@ type SponsorshipContract struct {
 	DeletedAt       gorm.DeletedAt  `gorm:"index" json:"-"`
 }
 
-func (s *SponsorshipContract) BeforeCreate(tx *gorm.DB) (err error) {
+func (ConfirmedSponsorship) TableName() string { return "confirmed_sponsorships" }
+
+func (s *ConfirmedSponsorship) BeforeCreate(tx *gorm.DB) (err error) {
 	if s.ID == "" {
 		s.ID = uuid.NewString()
 	}
@@ -138,7 +145,7 @@ func (s *SponsorshipContract) BeforeCreate(tx *gorm.DB) (err error) {
 type SponsorshipMenu struct {
 	ID                 string          `gorm:"type:char(36);primaryKey" json:"id"`
 	YearID             string          `gorm:"type:char(36);not null;index" json:"yearId"`
-	MasterMenuID       *string         `gorm:"type:char(36);index" json:"masterMenuId"`
+	MasterMenuID       *string         `gorm:"-" json:"masterMenuId"`
 	Name               string          `gorm:"size:255;not null" json:"name"`
 	DefaultPrice       decimal.Decimal `json:"defaultPrice"`
 	RequiresSubmission bool            `gorm:"not null;default:false" json:"requiresSubmission"`
@@ -156,17 +163,17 @@ func (m *SponsorshipMenu) BeforeCreate(tx *gorm.DB) (err error) {
 	return nil
 }
 
-// ContractMenu
-type ContractMenu struct {
+// SponsorshipContent
+type SponsorshipContent struct {
 	ID                 string          `gorm:"type:char(36);primaryKey" json:"id"`
-	ContractID         string          `gorm:"type:char(36);not null;index" json:"contractId"`
+	ConfirmedSponsorshipID string     `gorm:"type:char(36);not null;index" json:"confirmedSponsorshipId"`
 	SponsorshipMenuID  string          `gorm:"type:char(36);not null;index" json:"sponsorshipMenuId"`
 	Quantity           int             `gorm:"not null;default:1" json:"quantity"`
 	UnitPrice          decimal.Decimal `json:"unitPrice"`
 	IsGoodsSponsorship bool            `gorm:"not null;default:false" json:"isGoodsSponsorship"`
-	// ProductionType is nil when the Sponsorship Menu does not require
-	// submission (spec/model.md#ContractMenuProductionType).
-	ProductionType       *string                  `gorm:"size:32" json:"productionType"`
+	// ProductionSource is nil when the Sponsorship Menu does not require
+	// submission (spec/model.md#SponsorshipContentProductionSource).
+	ProductionSource       *string                  `gorm:"size:32" json:"productionSource"`
 	ProductionDepartment *string                  `gorm:"size:32" json:"productionDepartment"`
 	Status               string                   `gorm:"size:32" json:"status"`
 	DriveFolderID        string                   `gorm:"size:512" json:"driveFolderId"`
@@ -175,11 +182,11 @@ type ContractMenu struct {
 	CreatedAt            time.Time                `json:"createdAt"`
 	UpdatedAt            time.Time                `json:"updatedAt"`
 	DeletedAt            gorm.DeletedAt           `gorm:"index" json:"-"`
-	Files                []ContractMenuDriveFile  `gorm:"foreignKey:ContractMenuID" json:"files"`
-	Submissions          []ContractMenuSubmission `gorm:"foreignKey:ContractMenuID" json:"-"`
+	Files                []AdDataFile  `gorm:"foreignKey:SponsorshipContentID;references:ID" json:"files"`
+	Submissions          []AdDataSubmission `gorm:"foreignKey:SponsorshipContentID;references:ID" json:"-"`
 	FileCount            int                      `gorm:"-" json:"fileCount"`
 	IsSubmitted          bool                     `gorm:"-" json:"isSubmitted"`
-	CurrentSubmission    *ContractMenuSubmission  `gorm:"-" json:"currentSubmission"`
+	CurrentSubmission    *AdDataSubmission  `gorm:"-" json:"currentSubmission"`
 	ReviewIndicator      string                   `gorm:"-" json:"reviewIndicator"`
 	DriveURL             *string                  `gorm:"-" json:"driveUrl"`
 	DriveFileName        *string                  `gorm:"-" json:"driveFileName"`
@@ -190,7 +197,9 @@ type ContractMenu struct {
 	ActiveYear           bool                     `gorm:"-" json:"-"`
 }
 
-func (cm *ContractMenu) BeforeCreate(tx *gorm.DB) (err error) {
+func (SponsorshipContent) TableName() string { return "sponsorship_contents" }
+
+func (cm *SponsorshipContent) BeforeCreate(tx *gorm.DB) (err error) {
 	if cm.ID == "" {
 		cm.ID = uuid.NewString()
 	}
@@ -199,7 +208,7 @@ func (cm *ContractMenu) BeforeCreate(tx *gorm.DB) (err error) {
 
 // PrepareFileSummary derives submission and legacy compatibility fields from
 // active Drive references. Repositories call it after preloading Files.
-func (cm *ContractMenu) PrepareFileSummary() {
+func (cm *SponsorshipContent) PrepareFileSummary() {
 	cm.FileCount = len(cm.Files)
 	cm.IsSubmitted = cm.FileCount > 0
 	cm.DriveURL = nil
@@ -219,11 +228,11 @@ func (cm *ContractMenu) PrepareFileSummary() {
 	}
 }
 
-// ContractMenuDriveFile is metadata for one file whose body lives in Google
+// AdDataFile is metadata for one file whose body lives in Google
 // Drive. Soft-deleted rows are excluded from submission state and API lists.
-type ContractMenuDriveFile struct {
+type AdDataFile struct {
 	ID             string         `gorm:"type:char(36);primaryKey" json:"id"`
-	ContractMenuID string         `gorm:"type:char(36);not null;index" json:"contractMenuId"`
+	SponsorshipContentID string         `gorm:"type:char(36);not null;index" json:"sponsorshipContentId"`
 	SubmissionID   *string        `gorm:"type:char(36);index" json:"submissionId"`
 	UploadedByID   *string        `gorm:"type:char(36);index" json:"uploadedById"`
 	DriveFileID    *string        `gorm:"size:255;index" json:"driveFileId"`
@@ -234,9 +243,9 @@ type ContractMenuDriveFile struct {
 	DeletedAt      gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
-type ContractMenuSubmission struct {
+type AdDataSubmission struct {
 	ID                 string                   `gorm:"type:char(36);primaryKey" json:"id"`
-	ContractMenuID     string                   `gorm:"type:char(36);not null;index" json:"contractMenuId"`
+	SponsorshipContentID     string                   `gorm:"type:char(36);not null;index" json:"sponsorshipContentId"`
 	Kind               string                   `gorm:"size:32;not null" json:"kind"`
 	SubmissionSequence int                      `gorm:"not null" json:"sequence"`
 	SubmittedByID      *string                  `gorm:"type:char(36)" json:"submittedById"`
@@ -247,36 +256,40 @@ type ContractMenuSubmission struct {
 	ReviewNote         *string                  `gorm:"type:text" json:"reviewNote"`
 	CreatedAt          time.Time                `json:"createdAt"`
 	UpdatedAt          time.Time                `json:"updatedAt"`
-	Files              []ContractMenuDriveFile  `gorm:"foreignKey:SubmissionID" json:"files,omitempty"`
-	Reviews            []ContractMenuFileReview `gorm:"foreignKey:SubmissionID" json:"reviews,omitempty"`
+	Files              []AdDataFile  `gorm:"foreignKey:SubmissionID" json:"files,omitempty"`
+	Reviews            []AdDataReview `gorm:"foreignKey:SubmissionID" json:"reviews,omitempty"`
 }
 
-func (s *ContractMenuSubmission) BeforeCreate(tx *gorm.DB) error {
+func (AdDataSubmission) TableName() string { return "ad_data_submissions" }
+
+func (s *AdDataSubmission) BeforeCreate(tx *gorm.DB) error {
 	if s.ID == "" {
 		s.ID = uuid.NewString()
 	}
 	return nil
 }
 
-type ContractMenuFileReview struct {
+type AdDataReview struct {
 	ID                      string                       `gorm:"type:char(36);primaryKey" json:"id"`
 	SubmissionID            string                       `gorm:"type:char(36);not null;index" json:"submissionId"`
-	ContractMenuDriveFileID string                       `gorm:"type:char(36);not null;index" json:"fileId"`
+	AdDataFileID string                       `gorm:"type:char(36);not null;index" json:"fileId"`
 	ReviewerID              *string                      `gorm:"type:char(36)" json:"reviewerId"`
 	Result                  string                       `gorm:"size:32;not null" json:"result"`
 	ReviewedAt              time.Time                    `json:"reviewedAt"`
 	CreatedAt               time.Time                    `json:"createdAt"`
-	Items                   []ContractMenuFileReviewItem `gorm:"foreignKey:ReviewID" json:"items"`
+	Items                   []AdDataReviewItem `gorm:"foreignKey:ReviewID" json:"items"`
 }
 
-func (r *ContractMenuFileReview) BeforeCreate(tx *gorm.DB) error {
+func (AdDataReview) TableName() string { return "ad_data_reviews" }
+
+func (r *AdDataReview) BeforeCreate(tx *gorm.DB) error {
 	if r.ID == "" {
 		r.ID = uuid.NewString()
 	}
 	return nil
 }
 
-type ContractMenuFileReviewItem struct {
+type AdDataReviewItem struct {
 	ID        string    `gorm:"type:char(36);primaryKey" json:"id"`
 	ReviewID  string    `gorm:"type:char(36);not null;index" json:"reviewId"`
 	ItemCode  string    `gorm:"size:64;not null" json:"itemCode"`
@@ -285,18 +298,20 @@ type ContractMenuFileReviewItem struct {
 	CreatedAt time.Time `json:"createdAt"`
 }
 
-func (i *ContractMenuFileReviewItem) BeforeCreate(tx *gorm.DB) error {
+func (AdDataReviewItem) TableName() string { return "ad_data_review_items" }
+
+func (i *AdDataReviewItem) BeforeCreate(tx *gorm.DB) error {
 	if i.ID == "" {
 		i.ID = uuid.NewString()
 	}
 	return nil
 }
 
-type ContractMenuWorkflowEvent struct {
+type AdDataEvent struct {
 	ID                      string          `gorm:"type:char(36);primaryKey" json:"id"`
-	ContractMenuID          string          `gorm:"type:char(36);not null;index" json:"contractMenuId"`
+	SponsorshipContentID          string          `gorm:"type:char(36);not null;index" json:"sponsorshipContentId"`
 	SubmissionID            *string         `gorm:"type:char(36)" json:"submissionId"`
-	ContractMenuDriveFileID *string         `gorm:"type:char(36)" json:"fileId"`
+	AdDataFileID *string         `gorm:"type:char(36)" json:"fileId"`
 	EventType               string          `gorm:"size:64;not null" json:"eventType"`
 	ActorID                 *string         `gorm:"type:char(36)" json:"actorId"`
 	ActorName               *string         `gorm:"column:actor_name;->" json:"actorName"`
@@ -304,25 +319,29 @@ type ContractMenuWorkflowEvent struct {
 	CreatedAt               time.Time       `json:"createdAt"`
 }
 
-func (e *ContractMenuWorkflowEvent) BeforeCreate(tx *gorm.DB) error {
+func (AdDataEvent) TableName() string { return "ad_data_events" }
+
+func (e *AdDataEvent) BeforeCreate(tx *gorm.DB) error {
 	if e.ID == "" {
 		e.ID = uuid.NewString()
 	}
 	return nil
 }
 
-func (f *ContractMenuDriveFile) BeforeCreate(tx *gorm.DB) error {
+func (AdDataFile) TableName() string { return "ad_data_files" }
+
+func (f *AdDataFile) BeforeCreate(tx *gorm.DB) error {
 	if f.ID == "" {
 		f.ID = uuid.NewString()
 	}
 	return nil
 }
 
-// ContractMenuResponse is the returned DTO containing joined fields
-type ContractMenuResponse struct {
-	ContractMenu
+// SponsorshipContentResponse is the returned DTO containing joined fields
+type SponsorshipContentResponse struct {
+	SponsorshipContent
 	CompanyName         string  `gorm:"column:company_name" json:"companyName"`
-	YearlyCompanyID     string  `gorm:"column:yearly_company_id" json:"yearlyCompanyId"`
+	CompanyID     string  `gorm:"column:company_id" json:"companyId"`
 	AssignedMemberID    *string `gorm:"column:assigned_member_id" json:"assignedMemberId"`
 	AssignedMemberName  *string `gorm:"column:assigned_member_name" json:"assignedMemberName"`
 	SponsorshipMenuName string  `gorm:"column:sponsorship_menu_name" json:"sponsorshipMenuName"`
@@ -331,7 +350,7 @@ type ContractMenuResponse struct {
 // Payment
 type Payment struct {
 	ID                  string           `gorm:"type:char(36);primaryKey" json:"id"`
-	ContractID          string           `gorm:"type:char(36);not null;uniqueIndex" json:"contractId"`
+	ConfirmedSponsorshipID string        `gorm:"type:char(36);not null;uniqueIndex" json:"confirmedSponsorshipId"`
 	Amount              decimal.Decimal  `json:"amount"`
 	ReceivedAmount      *decimal.Decimal `gorm:"type:decimal(15,2)" json:"receivedAmount"`
 	Remarks             string           `gorm:"type:text" json:"remarks"`
@@ -359,7 +378,7 @@ type PaymentResponse struct {
 	Payment
 	CompanyName        string  `gorm:"column:company_name" json:"companyName"`
 	CompanyNameKana    string  `gorm:"column:company_name_kana" json:"companyNameKana"`
-	YearlyCompanyID    string  `gorm:"column:yearly_company_id" json:"yearlyCompanyId"`
+	CompanyID    string  `gorm:"column:company_id" json:"companyId"`
 	AssignedMemberName *string `gorm:"column:assigned_member_name" json:"assignedMemberName"`
 	ConfirmedByName    *string `gorm:"column:confirmed_by_name" json:"confirmedByName"`
 }
@@ -371,10 +390,10 @@ type PaymentDetailResponse struct {
 	ConfirmedByName *string `gorm:"column:confirmed_by_name" json:"confirmedByName"`
 }
 
-// CompanyAssignment (table: assignments) — 0..1 per YearlyCompany
+// CompanyAssignment (table: assignments) — 0..1 per Company
 type CompanyAssignment struct {
 	ID              string         `gorm:"type:char(36);primaryKey" json:"id"`
-	YearlyCompanyID string         `gorm:"type:char(36);not null;uniqueIndex:ux_assignment_yearly_company" json:"yearlyCompanyId"`
+	CompanyID string         `gorm:"type:char(36);not null;uniqueIndex:ux_assignment_company" json:"companyId"`
 	UserID          string         `gorm:"type:char(36);not null;index" json:"userId"`
 	AssignedAt      time.Time      `json:"assignedAt"`
 	CreatedAt       time.Time      `json:"createdAt"`
@@ -382,7 +401,7 @@ type CompanyAssignment struct {
 	DeletedAt       gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
-func (CompanyAssignment) TableName() string { return "assignments" }
+func (CompanyAssignment) TableName() string { return "company_assignments" }
 
 func (a *CompanyAssignment) BeforeCreate(tx *gorm.DB) (err error) {
 	if a.ID == "" {
@@ -414,7 +433,7 @@ func (aa *AdvisorAssignment) BeforeCreate(tx *gorm.DB) (err error) {
 // JSON tags here are unused for the list API — see ActivityLogResponse.
 type ActivityLog struct {
 	ID              string    `gorm:"type:char(36);primaryKey" json:"id"`
-	YearlyCompanyID string    `gorm:"type:char(36);not null;index" json:"yearlyCompanyId"`
+	CompanyID string    `gorm:"type:char(36);not null;index" json:"companyId"`
 	UserID          string    `gorm:"type:char(36);not null;index" json:"userId"`
 	Action          string    `gorm:"size:255;not null" json:"action"`
 	Description     string    `gorm:"type:text" json:"description"`
@@ -425,7 +444,7 @@ type ActivityLog struct {
 // Column names stay on the ActivityLog table; JSON names follow the spec.
 type ActivityLogResponse struct {
 	ID              string    `gorm:"column:id" json:"id"`
-	YearlyCompanyID string    `gorm:"column:yearly_company_id" json:"yearlyCompanyId"`
+	CompanyID string    `gorm:"column:company_id" json:"companyId"`
 	EventType       string    `gorm:"column:action" json:"eventType"`
 	Message         string    `gorm:"column:description" json:"message"`
 	CreatedAt       time.Time `gorm:"column:created_at" json:"createdAt"`

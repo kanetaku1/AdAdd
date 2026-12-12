@@ -13,27 +13,27 @@ import (
 	"gorm.io/gorm"
 )
 
-func RegisterCompanyRoutes(e *echo.Echo) {
+func RegisterCompanyMasterRoutes(e *echo.Echo) {
 	r := e.Group("")
-	r.GET("/companies", listCompanies)
-	r.GET("/companies/:id", getCompany)
+	r.GET("/company-masters", listCompanyMasters)
+	r.GET("/company-masters/:id", getCompanyMaster)
 
 	rc := e.Group("")
 	rc.Use(RequireRoles("SPONSORSHIP_MEMBER", "ADMINISTRATOR"))
-	rc.POST("/companies", createCompany)
-	rc.POST("/companies/bulk", bulkImportCompanies)
-	rc.PATCH("/companies/:id", updateCompany)
+	rc.POST("/company-masters", createCompanyMaster)
+	rc.POST("/company-masters/bulk", bulkImportCompanyMasters)
+	rc.PATCH("/company-masters/:id", updateCompanyMaster)
 
 	// Deletion is Administrator-only system-wide (spec/api.md#Authorization
 	// Matrix) — Sponsorship Member's company master access stops at update.
 	rAdmin := e.Group("")
 	rAdmin.Use(RequireRoles("ADMINISTRATOR"))
-	rAdmin.DELETE("/companies/:id", deleteCompany)
+	rAdmin.DELETE("/company-masters/:id", deleteCompanyMaster)
 }
 
-func listCompanies(c echo.Context) error {
+func listCompanyMasters(c echo.Context) error {
 	keyword := c.QueryParam("keyword")
-	svc := service.NewCompanyService()
+	svc := service.NewCompanyMasterService()
 	companies, err := svc.ListAll(keyword)
 	if err != nil {
 		return respondInternalServerError(c, err)
@@ -41,9 +41,9 @@ func listCompanies(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": companies, "message": "success"})
 }
 
-func getCompany(c echo.Context) error {
+func getCompanyMaster(c echo.Context) error {
 	id := c.Param("id")
-	svc := service.NewCompanyService()
+	svc := service.NewCompanyMasterService()
 	company, err := svc.GetByID(id)
 	if err != nil {
 		return respondNotFound(c, "company not found")
@@ -51,7 +51,7 @@ func getCompany(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": company, "message": "success"})
 }
 
-type createCompanyRequest struct {
+type createCompanyMasterRequest struct {
 	CompanyName          string `json:"companyName"`
 	CompanyNameKana      string `json:"companyNameKana"`
 	PostalCode           string `json:"postalCode"`
@@ -64,15 +64,15 @@ type createCompanyRequest struct {
 	Memo                 string `json:"memo"`
 }
 
-func createCompany(c echo.Context) error {
-	var req createCompanyRequest
+func createCompanyMaster(c echo.Context) error {
+	var req createCompanyMasterRequest
 	if err := c.Bind(&req); err != nil {
 		return respondRequestBodyError(c, err, "invalid request body")
 	}
 	if strings.TrimSpace(req.CompanyName) == "" {
 		return respondBadRequest(c, "companyName is required")
 	}
-	company := &model.Company{
+	company := &model.CompanyMaster{
 		CompanyName:          strings.TrimSpace(req.CompanyName),
 		CompanyNameKana:      req.CompanyNameKana,
 		PostalCode:           req.PostalCode,
@@ -84,14 +84,14 @@ func createCompany(c echo.Context) error {
 		FirstSponsorshipYear: req.FirstSponsorshipYear,
 		Memo:                 req.Memo,
 	}
-	svc := service.NewCompanyService()
+	svc := service.NewCompanyMasterService()
 	if err := svc.Create(company); err != nil {
 		return respondInternalServerError(c, err)
 	}
 	return c.JSON(http.StatusCreated, map[string]interface{}{"data": company, "message": "created"})
 }
 
-type updateCompanyRequest struct {
+type updateCompanyMasterRequest struct {
 	CompanyName          optionalString `json:"companyName"`
 	CompanyNameKana      optionalString `json:"companyNameKana"`
 	PostalCode           optionalString `json:"postalCode"`
@@ -104,9 +104,9 @@ type updateCompanyRequest struct {
 	Memo                 optionalString `json:"memo"`
 }
 
-func updateCompany(c echo.Context) error {
+func updateCompanyMaster(c echo.Context) error {
 	id := c.Param("id")
-	var req updateCompanyRequest
+	var req updateCompanyMasterRequest
 	if err := c.Bind(&req); err != nil {
 		return respondRequestBodyError(c, err, "invalid request body")
 	}
@@ -147,7 +147,7 @@ func updateCompany(c echo.Context) error {
 		changes["memo"] = *req.Memo.Value
 	}
 
-	svc := service.NewCompanyService()
+	svc := service.NewCompanyMasterService()
 	updated, err := svc.UpdateColumns(id, changes)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -158,7 +158,7 @@ func updateCompany(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": updated, "message": "updated"})
 }
 
-func bulkImportCompanies(c echo.Context) error {
+func bulkImportCompanyMasters(c echo.Context) error {
 	if err := c.Request().ParseMultipartForm(1 << 20); err != nil {
 		return respondRequestBodyError(c, err, "invalid multipart form")
 	}
@@ -225,7 +225,7 @@ func bulkImportCompanies(c echo.Context) error {
 		})
 	}
 
-	svc := service.NewCompanyService()
+	svc := service.NewCompanyMasterService()
 	result, err := svc.BulkImport(rows, dryRun)
 	if err != nil {
 		return respondInternalServerError(c, err)
@@ -238,9 +238,9 @@ func bulkImportCompanies(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": result, "message": msg})
 }
 
-func deleteCompany(c echo.Context) error {
+func deleteCompanyMaster(c echo.Context) error {
 	id := c.Param("id")
-	svc := service.NewCompanyService()
+	svc := service.NewCompanyMasterService()
 	if err := svc.Delete(id); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return respondNotFound(c, "company not found")

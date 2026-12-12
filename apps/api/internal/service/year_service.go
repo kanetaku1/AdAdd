@@ -65,18 +65,18 @@ func (s *YearService) Create(y *model.Year) error {
 			return err
 		}
 
-		var companies []model.Company
-		if err := tx.Find(&companies).Error; err != nil {
+		var company_masters []model.CompanyMaster
+		if err := tx.Find(&company_masters).Error; err != nil {
 			return err
 		}
 
-		for _, c := range companies {
+		for _, c := range company_masters {
 			status := "NEW"
 			if precedingID != "" {
 				var count int64
-				if err := tx.Table("yearly_companies").
-					Joins("JOIN sponsorship_contracts ON sponsorship_contracts.yearly_company_id = yearly_companies.id").
-					Where("yearly_companies.company_id = ? AND yearly_companies.year_id = ?", c.ID, precedingID).
+				if err := tx.Table("companies").
+					Joins("JOIN confirmed_sponsorships ON confirmed_sponsorships.company_id = companies.id").
+					Where("companies.company_master_id = ? AND companies.year_id = ?", c.ID, precedingID).
 					Count(&count).Error; err != nil {
 					return err
 				}
@@ -85,9 +85,9 @@ func (s *YearService) Create(y *model.Year) error {
 				}
 			}
 
-			yc := &model.YearlyCompany{
+			yc := &model.Company{
 				YearID:        y.ID,
-				CompanyID:     c.ID,
+				CompanyMasterID: c.ID,
 				CompanyStatus: status,
 				Phase:         "PHASE_3",
 				Progress:      "NOT_CONTACTED",

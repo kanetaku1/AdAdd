@@ -59,35 +59,48 @@ func pastYearIDForRequest(c echo.Context) (string, bool, error) {
 	case "/years/:yearId/document-issuer",
 		"/years/:yearId/companies",
 		"/years/:yearId/sponsorship-menus",
-		"/years/:yearId/sponsorship-menus/copy-from-previous-year":
+		"/years/:yearId/sponsorship-menus/copy-from-previous-year",
+		"/years/:yearId/yearly-users",
+		"/years/:yearId/production-departments",
+		"/years/:yearId/ad-data-checklists":
 		return c.Param("yearId"), true, nil
-	case "/yearly-companies/:id/company-status",
-		"/yearly-companies/:id/phase",
-		"/yearly-companies/:id/progress",
-		"/yearly-companies/:id/company-contact",
-		"/yearly-companies/:id/assignments",
-		"/yearly-companies/:id/contract":
-		yearID, err := yearlyCompanyYearID(c.Param("id"))
+	case "/companies/:id/company-status",
+		"/companies/:id/phase",
+		"/companies/:id/progress",
+		"/companies/:id/company-contact",
+		"/companies/:id/assignments",
+		"/companies/:id/confirmed-sponsorship":
+		yearID, err := companyYearID(c.Param("id"))
 		return yearID, true, err
-	case "/contracts/:contractId",
-		"/contracts/:contractId/menus",
-		"/contracts/:contractId/payment":
-		yearID, err := contractYearID(c.Param("contractId"))
+	case "/confirmed-sponsorships/:confirmedSponsorshipId",
+		"/confirmed-sponsorships/:confirmedSponsorshipId/sponsorship-contents",
+		"/confirmed-sponsorships/:confirmedSponsorshipId/payment":
+		yearID, err := contractYearID(c.Param("confirmedSponsorshipId"))
 		return yearID, true, err
 	case "/payments/:paymentId":
 		yearID, err := paymentYearID(c.Param("paymentId"))
 		return yearID, true, err
-	case "/contract-menus/:id",
-		"/contract-menus/:id/status",
-		"/contract-menus/:id/production",
-		"/contract-menus/:id/drive-upload",
-		"/contract-menus/:id/production/files",
-		"/contract-menus/:id/production/files/:fileId",
-		"/contract-menus/:id/files/:fileId":
-		yearID, err := contractMenuYearID(c.Param("id"))
+	case "/sponsorship-contents/:id",
+		"/sponsorship-contents/:id/status",
+		"/sponsorship-contents/:id/production",
+		"/sponsorship-contents/:id/drive-upload",
+		"/sponsorship-contents/:id/production/files",
+		"/sponsorship-contents/:id/production/files/:fileId",
+		"/sponsorship-contents/:id/files/:fileId":
+		yearID, err := sponsorshipContentYearID(c.Param("id"))
 		return yearID, true, err
 	case "/sponsorship-menus/:menuId":
 		yearID, err := sponsorshipMenuYearID(c.Param("menuId"))
+		return yearID, true, err
+	case "/yearly-users/:id",
+		"/yearly-users/:id/roles":
+		yearID, err := yearlyUserYearID(c.Param("id"))
+		return yearID, true, err
+	case "/production-departments/:id":
+		yearID, err := productionDepartmentYearID(c.Param("id"))
+		return yearID, true, err
+	case "/ad-data-checklists/:id":
+		yearID, err := adDataChecklistYearID(c.Param("id"))
 		return yearID, true, err
 	case "/advisor-assignments/:id":
 		yearID, err := advisorAssignmentYearID(c.Param("id"))
@@ -113,21 +126,21 @@ func isActiveYear(yearID string) (bool, bool, error) {
 	return row.IsActive, true, nil
 }
 
-func yearlyCompanyYearID(yearlyCompanyID string) (string, error) {
+func companyYearID(companyID string) (string, error) {
 	var yearID string
-	err := db.DB.Table("yearly_companies").
+	err := db.DB.Table("companies").
 		Select("year_id").
-		Where("id = ? AND deleted_at IS NULL", yearlyCompanyID).
+		Where("id = ? AND deleted_at IS NULL", companyID).
 		Scan(&yearID).Error
 	return yearID, err
 }
 
 func contractYearID(contractID string) (string, error) {
 	var yearID string
-	err := db.DB.Table("sponsorship_contracts").
-		Select("yearly_companies.year_id").
-		Joins("JOIN yearly_companies ON yearly_companies.id = sponsorship_contracts.yearly_company_id AND yearly_companies.deleted_at IS NULL").
-		Where("sponsorship_contracts.id = ? AND sponsorship_contracts.deleted_at IS NULL", contractID).
+	err := db.DB.Table("confirmed_sponsorships").
+		Select("companies.year_id").
+		Joins("JOIN companies ON companies.id = confirmed_sponsorships.company_id AND companies.deleted_at IS NULL").
+		Where("confirmed_sponsorships.id = ? AND confirmed_sponsorships.deleted_at IS NULL", contractID).
 		Scan(&yearID).Error
 	return yearID, err
 }
@@ -135,21 +148,21 @@ func contractYearID(contractID string) (string, error) {
 func paymentYearID(paymentID string) (string, error) {
 	var yearID string
 	err := db.DB.Table("payments").
-		Select("yearly_companies.year_id").
-		Joins("JOIN sponsorship_contracts ON sponsorship_contracts.id = payments.contract_id AND sponsorship_contracts.deleted_at IS NULL").
-		Joins("JOIN yearly_companies ON yearly_companies.id = sponsorship_contracts.yearly_company_id AND yearly_companies.deleted_at IS NULL").
+		Select("companies.year_id").
+		Joins("JOIN confirmed_sponsorships ON confirmed_sponsorships.id = payments.confirmed_sponsorship_id AND confirmed_sponsorships.deleted_at IS NULL").
+		Joins("JOIN companies ON companies.id = confirmed_sponsorships.company_id AND companies.deleted_at IS NULL").
 		Where("payments.id = ? AND payments.deleted_at IS NULL", paymentID).
 		Scan(&yearID).Error
 	return yearID, err
 }
 
-func contractMenuYearID(contractMenuID string) (string, error) {
+func sponsorshipContentYearID(sponsorshipContentID string) (string, error) {
 	var yearID string
-	err := db.DB.Table("contract_menus").
-		Select("yearly_companies.year_id").
-		Joins("JOIN sponsorship_contracts ON sponsorship_contracts.id = contract_menus.contract_id AND sponsorship_contracts.deleted_at IS NULL").
-		Joins("JOIN yearly_companies ON yearly_companies.id = sponsorship_contracts.yearly_company_id AND yearly_companies.deleted_at IS NULL").
-		Where("contract_menus.id = ? AND contract_menus.deleted_at IS NULL", contractMenuID).
+	err := db.DB.Table("sponsorship_contents").
+		Select("companies.year_id").
+		Joins("JOIN confirmed_sponsorships ON confirmed_sponsorships.id = sponsorship_contents.confirmed_sponsorship_id AND confirmed_sponsorships.deleted_at IS NULL").
+		Joins("JOIN companies ON companies.id = confirmed_sponsorships.company_id AND companies.deleted_at IS NULL").
+		Where("sponsorship_contents.id = ? AND sponsorship_contents.deleted_at IS NULL", sponsorshipContentID).
 		Scan(&yearID).Error
 	return yearID, err
 }
@@ -159,6 +172,33 @@ func sponsorshipMenuYearID(menuID string) (string, error) {
 	err := db.DB.Table("sponsorship_menus").
 		Select("year_id").
 		Where("id = ? AND deleted_at IS NULL", menuID).
+		Scan(&yearID).Error
+	return yearID, err
+}
+
+func yearlyUserYearID(yearlyUserID string) (string, error) {
+	var yearID string
+	err := db.DB.Table("yearly_users").
+		Select("year_id").
+		Where("id = ? AND deleted_at IS NULL", yearlyUserID).
+		Scan(&yearID).Error
+	return yearID, err
+}
+
+func productionDepartmentYearID(departmentID string) (string, error) {
+	var yearID string
+	err := db.DB.Table("production_departments").
+		Select("year_id").
+		Where("id = ? AND deleted_at IS NULL", departmentID).
+		Scan(&yearID).Error
+	return yearID, err
+}
+
+func adDataChecklistYearID(checklistID string) (string, error) {
+	var yearID string
+	err := db.DB.Table("ad_data_checklists").
+		Select("year_id").
+		Where("id = ? AND deleted_at IS NULL", checklistID).
 		Scan(&yearID).Error
 	return yearID, err
 }

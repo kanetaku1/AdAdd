@@ -9,9 +9,9 @@ type AdDataRepository struct{}
 
 func NewAdDataRepository() *AdDataRepository { return &AdDataRepository{} }
 
-func (r *AdDataRepository) GetByContractMenuID(contractMenuID string) (*model.AdData, error) {
+func (r *AdDataRepository) GetBySponsorshipContentID(sponsorshipContentID string) (*model.AdData, error) {
 	var m model.AdData
-	if err := db.DB.Where("contract_menu_id = ?", contractMenuID).First(&m).Error; err != nil {
+	if err := db.DB.Where("sponsorship_content_id = ?", sponsorshipContentID).First(&m).Error; err != nil {
 		return nil, err
 	}
 	return &m, nil

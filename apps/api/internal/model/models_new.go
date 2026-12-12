@@ -118,7 +118,7 @@ func (c *AdDataChecklist) BeforeCreate(tx *gorm.DB) error {
 // (spec/model.md#AdData). Separated from the contract_menus table.
 type AdData struct {
 	ID             string         `gorm:"type:char(36);primaryKey" json:"id"`
-	ContractMenuID string         `gorm:"type:char(36);not null;uniqueIndex" json:"contractMenuId"`
+	SponsorshipContentID string         `gorm:"type:char(36);not null;uniqueIndex" json:"sponsorshipContentId"`
 	DriveFolderID  string         `gorm:"size:512" json:"driveFolderId"`
 	CreatedAt      time.Time      `json:"createdAt"`
 	UpdatedAt      time.Time      `json:"updatedAt"`

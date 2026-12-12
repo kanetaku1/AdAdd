@@ -10,12 +10,12 @@ func RegisterRoutes(e *echo.Echo) {
 
 	e.Use(AuthMiddleware, PastYearWriteGuard)
 
-	RegisterCompanyRoutes(e)
+	RegisterCompanyMasterRoutes(e)
 	RegisterYearRoutes(e)
-	RegisterYearlyCompanyRoutes(e)
-	RegisterContractRoutes(e)
+	RegisterCompanyRoutes(e)
+	RegisterConfirmedSponsorshipRoutes(e)
 	RegisterPaymentRoutes(e)
-	RegisterContractMenuRoutes(e)
+	RegisterSponsorshipContentRoutes(e)
 	RegisterAssignmentRoutes(e)
 	RegisterSponsorshipMenuRoutes(e)
 	RegisterUserRoutes(e)
@@ -23,6 +23,8 @@ func RegisterRoutes(e *echo.Echo) {
 	RegisterAdvisorRoutes(e)
 	RegisterRoleRoutes(e)
 	RegisterDriveFolderRoutes(e)
+	RegisterSponsorshipMenuMasterRoutes(e)
 	RegisterProductionDepartmentRoutes(e)
 	RegisterAdDataChecklistRoutes(e)
+	RegisterYearlyUserRoutes(e)
 }

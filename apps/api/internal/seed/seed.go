@@ -48,14 +48,14 @@ var users = []seedUser{
 }
 
 // Companies that already existed in the previous Year.
-var previousYearCompanies = []model.Company{
+var previousYearCompanies = []model.CompanyMaster{
 	{ID: "c_001", CompanyName: "株式会社長岡テクノ", CompanyNameKana: "ナガオカテクノ", PostalCode: "940-2188", Address: "新潟県長岡市上富岡町1603-1", PhoneNumber: "0258-00-0000", Website: "https://example.com", ContactPersonName: "山田太郎", ContactEmailOrForm: "yamada@example.com", FirstSponsorshipYear: "2015"},
 	{ID: "c_002", CompanyName: "越後電機株式会社", CompanyNameKana: "エチゴデンキ", PostalCode: "940-0000", Address: "新潟県長岡市", PhoneNumber: "0258-00-0001", ContactPersonName: "佐藤花子", ContactEmailOrForm: "sato@example.com", FirstSponsorshipYear: "2020"},
 	{ID: "c_003", CompanyName: "信濃川建設株式会社", CompanyNameKana: "シナノガワケンセツ", PostalCode: "940-0001", Address: "新潟県長岡市", PhoneNumber: "0258-00-0002", ContactPersonName: "鈴木一郎", ContactEmailOrForm: "https://example.com/contact"},
 }
 
 // Companies registered after the previous Year ended.
-var newCompanies = []model.Company{
+var newCompanies = []model.CompanyMaster{
 	{ID: "c_004", CompanyName: "北越フーズ株式会社", CompanyNameKana: "ホクエツフーズ", PostalCode: "940-0002", Address: "新潟県長岡市", PhoneNumber: "0258-00-0003"},
 	{ID: "c_005", CompanyName: "魚沼食品株式会社", CompanyNameKana: "ウオヌマショクヒン", PostalCode: "949-7300", Address: "新潟県魚沼市", PhoneNumber: "025-000-0000"},
 }
@@ -161,9 +161,9 @@ func ensureUsers() error {
 	return nil
 }
 
-func ensureCompanies(companies []model.Company) error {
+func ensureCompanies(companies []model.CompanyMaster) error {
 	for _, company := range companies {
-		found, err := exists(&model.Company{}, "id = ?", company.ID)
+		found, err := exists(&model.CompanyMaster{}, "id = ?", company.ID)
 		if err != nil {
 			return err
 		}
@@ -202,20 +202,20 @@ func ensureSponsorshipMenus(menus []model.SponsorshipMenu) error {
 	return nil
 }
 
-func yearlyCompanyID(yearID, companyID string) (string, error) {
-	var yearlyCompany model.YearlyCompany
-	if err := db.DB.First(&yearlyCompany, "year_id = ? AND company_id = ?", yearID, companyID).Error; err != nil {
+func findCompanyID(yearID, companyID string) (string, error) {
+	var company model.Company
+	if err := db.DB.First(&company, "year_id = ? AND company_id = ?", yearID, companyID).Error; err != nil {
 		return "", fmt.Errorf("yearly company for %s in %s: %w", companyID, yearID, err)
 	}
-	return yearlyCompany.ID, nil
+	return company.ID, nil
 }
 
-type contractMenuInput struct {
+type sponsorshipContentInput struct {
 	sponsorshipMenuID  string
 	unitPrice          int64
 	isGoodsSponsorship bool
-	// productionType is empty for a menu that does not require submission.
-	productionType string
+	// productionSource is empty for a menu that does not require submission.
+	productionSource string
 	status         string
 }
 
@@ -223,8 +223,8 @@ type contractInput struct {
 	id           string
 	yearID       string
 	companyID    string
-	contractDate time.Time
-	menus        []contractMenuInput
+	confirmedDate time.Time
+	menus        []sponsorshipContentInput
 	// paymentStatus is empty when no Payment should be registered.
 	paymentStatus string
 	// progress is the Yearly Company progress after the contract is set up.
@@ -234,33 +234,33 @@ type contractInput struct {
 // ensureContract creates the contract, its Contract Menus, and its Payment
 // through the services, so totalAmount and progress follow the business rules.
 func ensureContract(input contractInput) error {
-	yearlyCompany, err := yearlyCompanyID(input.yearID, input.companyID)
+	company, err := findCompanyID(input.yearID, input.companyID)
 	if err != nil {
 		return err
 	}
-	found, err := exists(&model.SponsorshipContract{}, "id = ?", input.id)
+	found, err := exists(&model.ConfirmedSponsorship{}, "id = ?", input.id)
 	if err != nil || found {
 		return err
 	}
 
-	contractDate := model.Date(input.contractDate)
-	menus := make([]service.ContractMenuInput, 0, len(input.menus))
+	confirmedDate := model.Date(input.confirmedDate)
+	menus := make([]service.SponsorshipContentInput, 0, len(input.menus))
 	for _, menu := range input.menus {
 		unitPrice := decimal.NewFromInt(menu.unitPrice)
-		menus = append(menus, service.ContractMenuInput{
+		menus = append(menus, service.SponsorshipContentInput{
 			SponsorshipMenuID:  menu.sponsorshipMenuID,
 			Quantity:           1,
 			UnitPrice:          &unitPrice,
 			IsGoodsSponsorship: menu.isGoodsSponsorship,
-			ProductionType:     optionalProductionType(menu.productionType),
+			ProductionSource:     optionalProductionSource(menu.productionSource),
 			Status:             menu.status,
 		})
 	}
-	if _, err := service.NewContractService().CreateWithMenus(service.ContractCreationInput{
+	if _, err := service.NewConfirmedSponsorshipService().CreateWithMenus(service.ContractCreationInput{
 		ContractID:      input.id,
-		YearlyCompanyID: yearlyCompany,
-		ContractDate:    &contractDate,
-		ContractMenus:   menus,
+		CompanyID: company,
+		ConfirmedDate:    &confirmedDate,
+		SponsorshipContents:   menus,
 	}, AdministratorUserID); err != nil {
 		return err
 	}
@@ -272,18 +272,18 @@ func ensureContract(input contractInput) error {
 	}
 
 	if input.progress != "" {
-		return db.DB.Model(&model.YearlyCompany{}).Where("id = ?", yearlyCompany).Update("progress", input.progress).Error
+		return db.DB.Model(&model.Company{}).Where("id = ?", company).Update("progress", input.progress).Error
 	}
 	return nil
 }
 
 func ensurePayment(contractID, status string) error {
-	var contract model.SponsorshipContract
+	var contract model.ConfirmedSponsorship
 	if err := db.DB.First(&contract, "id = ?", contractID).Error; err != nil {
 		return err
 	}
 	paymentService := service.NewPaymentService()
-	payment := &model.Payment{ContractID: contractID, Amount: contract.TotalAmount, Status: "WAITING"}
+	payment := &model.Payment{ConfirmedSponsorshipID: contractID, Amount: contract.TotalAmount, Status: "WAITING"}
 	if err := paymentService.Create(payment); err != nil {
 		return err
 	}
@@ -307,17 +307,17 @@ func ensurePreviousYearContracts() error {
 	contracts := []contractInput{
 		{
 			id: "contract_2025_c_001", yearID: PreviousYearID, companyID: "c_001",
-			contractDate: date(2025, 6, 10),
-			menus: []contractMenuInput{
-				{sponsorshipMenuID: previousPamphletMenuID, unitPrice: 80000, productionType: "COMPANY", status: "COMPLETED"},
+			confirmedDate: date(2025, 6, 10),
+			menus: []sponsorshipContentInput{
+				{sponsorshipMenuID: previousPamphletMenuID, unitPrice: 80000, productionSource: "COMPANY", status: "COMPLETED"},
 			},
 			paymentStatus: "CONFIRMED", progress: "RECEIPT_SENT",
 		},
 		{
 			id: "contract_2025_c_002", yearID: PreviousYearID, companyID: "c_002",
-			contractDate: date(2025, 7, 1),
-			menus: []contractMenuInput{
-				{sponsorshipMenuID: previousHomepageMenuID, unitPrice: 15000, productionType: "COMPANY", status: "COMPLETED"},
+			confirmedDate: date(2025, 7, 1),
+			menus: []sponsorshipContentInput{
+				{sponsorshipMenuID: previousHomepageMenuID, unitPrice: 15000, productionSource: "COMPANY", status: "COMPLETED"},
 			},
 			paymentStatus: "CONFIRMED", progress: "RECEIPT_SENT",
 		},
@@ -328,12 +328,12 @@ func ensurePreviousYearContracts() error {
 		}
 	}
 
-	yearlyCompany, err := yearlyCompanyID(PreviousYearID, "c_003")
+	company, err := findCompanyID(PreviousYearID, "c_003")
 	if err != nil {
 		return err
 	}
-	return db.DB.Model(&model.YearlyCompany{}).
-		Where("id = ? AND progress = ?", yearlyCompany, "NOT_CONTACTED").
+	return db.DB.Model(&model.Company{}).
+		Where("id = ? AND progress = ?", company, "NOT_CONTACTED").
 		Update("progress", "DECLINED").Error
 }
 
@@ -345,18 +345,18 @@ func ensureCurrentYearAssignments() error {
 	}
 	assignmentService := service.NewAssignmentService()
 	for _, companyID := range []string{"c_001", "c_002", "c_003"} {
-		yearlyCompany, err := yearlyCompanyID(CurrentYearID, companyID)
+		company, err := findCompanyID(CurrentYearID, companyID)
 		if err != nil {
 			return err
 		}
-		existing, err := assignmentService.GetByYearlyCompany(yearlyCompany)
+		existing, err := assignmentService.GetByCompany(company)
 		if err != nil {
 			return err
 		}
 		if existing != nil {
 			continue
 		}
-		if _, _, err := assignmentService.AssignOrClear(yearlyCompany, assignments[companyID], AdministratorUserID); err != nil {
+		if _, _, err := assignmentService.AssignOrClear(company, assignments[companyID], AdministratorUserID); err != nil {
 			return err
 		}
 	}
@@ -384,10 +384,10 @@ func ensureCurrentYearAdvisorAssignments() error {
 func ensureCurrentYearContracts() error {
 	if err := ensureContract(contractInput{
 		id: "contract_2026_c_001", yearID: CurrentYearID, companyID: "c_001",
-		contractDate: date(2026, 6, 15),
-		menus: []contractMenuInput{
-			{sponsorshipMenuID: currentPamphletMenuID, unitPrice: 80000, productionType: "COMPANY", status: "WAITING"},
-			{sponsorshipMenuID: currentHomepageMenuID, unitPrice: 15000, productionType: "COMPANY", status: "WAITING"},
+		confirmedDate: date(2026, 6, 15),
+		menus: []sponsorshipContentInput{
+			{sponsorshipMenuID: currentPamphletMenuID, unitPrice: 80000, productionSource: "COMPANY", status: "WAITING"},
+			{sponsorshipMenuID: currentHomepageMenuID, unitPrice: 15000, productionSource: "COMPANY", status: "WAITING"},
 			{sponsorshipMenuID: currentBoothMenuID, unitPrice: 0, isGoodsSponsorship: true, status: "WAITING"},
 		},
 		paymentStatus: "WAITING", progress: "INVOICE_SENT",
@@ -395,18 +395,18 @@ func ensureCurrentYearContracts() error {
 		return err
 	}
 
-	yearlyCompany, err := yearlyCompanyID(CurrentYearID, "c_002")
+	company, err := findCompanyID(CurrentYearID, "c_002")
 	if err != nil {
 		return err
 	}
-	return db.DB.Model(&model.YearlyCompany{}).
-		Where("id = ? AND progress = ?", yearlyCompany, "NOT_CONTACTED").
+	return db.DB.Model(&model.Company{}).
+		Where("id = ? AND progress = ?", company, "NOT_CONTACTED").
 		Updates(map[string]any{"progress": "MATERIALS_SENT", "phase": "PHASE_1"}).Error
 }
 
-func optionalProductionType(productionType string) *string {
-	if productionType == "" {
+func optionalProductionSource(productionSource string) *string {
+	if productionSource == "" {
 		return nil
 	}
-	return &productionType
+	return &productionSource
 }

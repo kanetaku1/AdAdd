@@ -13,36 +13,36 @@ import (
 // carried forward to the Sponsorship Contract.
 func TestCompanyAssignmentIsZeroOrOne(t *testing.T) {
 	actor := newActors(t)
-	companyID := createCompany(t, actor.administrator, "担当テスト株式会社")
+	companyMasterID := createCompanyMaster(t, actor.administrator, "担当テスト株式会社")
 	yearID := createYear(t, actor.administrator, "2026", festivalDate(2026, 4, 1), festivalDate(2026, 11, 30))
-	yearlyCompanyID := loadYearlyCompany(t, yearID, companyID).ID
-	path := "/yearly-companies/" + yearlyCompanyID + "/assignments"
+	companyID := loadCompany(t, yearID, companyMasterID).ID
+	path := "/companies/" + companyID + "/assignments"
 
-	expectAssignees(t, yearlyCompanyID)
+	expectAssignees(t, companyID)
 
 	expectStatus(t, actor.sponsorshipMember.do(http.MethodPost, path, map[string]any{"userId": sponsorshipMemberID}), http.StatusForbidden)
-	expectAssignees(t, yearlyCompanyID)
+	expectAssignees(t, companyID)
 
 	expectStatus(t, actor.administrator.do(http.MethodPost, path, map[string]any{"userId": sponsorshipMemberID}), http.StatusCreated)
-	expectAssignees(t, yearlyCompanyID, sponsorshipMemberID)
+	expectAssignees(t, companyID, sponsorshipMemberID)
 
 	expectStatus(t, actor.administrator.do(http.MethodPost, path, map[string]any{"userId": sponsorshipMember2ID}), http.StatusCreated)
-	expectAssignees(t, yearlyCompanyID, sponsorshipMember2ID)
+	expectAssignees(t, companyID, sponsorshipMember2ID)
 
-	createContract(t, actor.sponsorshipMember2, yearlyCompanyID)
+	createContract(t, actor.sponsorshipMember2, companyID)
 
 	expectStatus(t, actor.administrator.do(http.MethodPost, path, map[string]any{"userId": nil}), http.StatusOK)
-	expectAssignees(t, yearlyCompanyID)
+	expectAssignees(t, companyID)
 
-	if got := countActivityLogs(t, yearlyCompanyID, model.EventAssignmentUpdated); got != 3 {
+	if got := countActivityLogs(t, companyID, model.EventAssignmentUpdated); got != 3 {
 		t.Fatalf("assignment activity logs = %d, want 3", got)
 	}
 }
 
-func expectAssignees(t *testing.T, yearlyCompanyID string, want ...string) {
+func expectAssignees(t *testing.T, companyID string, want ...string) {
 	t.Helper()
 	var assignments []model.CompanyAssignment
-	if err := db.DB.Where("yearly_company_id = ?", yearlyCompanyID).Find(&assignments).Error; err != nil {
+	if err := db.DB.Where("company_id = ?", companyID).Find(&assignments).Error; err != nil {
 		t.Fatalf("load assignments: %v", err)
 	}
 	if len(assignments) != len(want) {

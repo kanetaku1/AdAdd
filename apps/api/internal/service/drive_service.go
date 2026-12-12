@@ -75,7 +75,7 @@ func (s *DriveService) driveClient(ctx context.Context) (*drive.Service, error) 
 }
 
 // UploadFile uploads a file to the specified Google Drive folder, renaming it
-// based on the folder hierarchy and a suffix (e.g. from ContractMenu.ProductionType).
+// based on the folder hierarchy and a suffix (e.g. from SponsorshipContent.ProductionSource).
 func (s *DriveService) UploadFile(ctx context.Context, folderId, rootFolderId, suffix, originalExt, providedMimeType string, fileContent io.Reader) (*drive.File, error) {
 	srv, err := s.driveClient(ctx)
 	if err != nil {
@@ -140,7 +140,7 @@ func (s *DriveService) UploadFile(ctx context.Context, folderId, rootFolderId, s
 	fileName := baseName + originalExt
 
 	// 3. Always create a new Drive file. Drive permits duplicate names, and a
-	// ContractMenuDriveFile must never share a mutable body with another row.
+	// AdDataFile must never share a mutable body with another row.
 	fileMeta := &drive.File{
 		Name:     fileName,
 		Parents:  []string{folderId},

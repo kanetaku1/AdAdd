@@ -11,9 +11,9 @@ import (
 )
 
 var seededTables = []any{
-	&model.User{}, &model.UserRole{}, &model.Company{}, &model.Year{},
-	&model.YearlyCompany{}, &model.SponsorshipMenu{}, &model.SponsorshipContract{},
-	&model.ContractMenu{}, &model.Payment{}, &model.CompanyAssignment{},
+	&model.User{}, &model.UserRole{}, &model.CompanyMaster{}, &model.Year{},
+	&model.Company{}, &model.SponsorshipMenu{}, &model.ConfirmedSponsorship{},
+	&model.SponsorshipContent{}, &model.Payment{}, &model.CompanyAssignment{},
 	&model.AdvisorAssignment{}, &model.ActivityLog{},
 }
 
@@ -77,17 +77,17 @@ func TestSeedFollowsBusinessRules(t *testing.T) {
 		"c_005": "NEW",        // no 2025 Yearly Company
 	}
 	for companyID, want := range wantStatus {
-		var yearlyCompany model.YearlyCompany
-		if err := db.DB.First(&yearlyCompany, "year_id = ? AND company_id = ?", CurrentYearID, companyID).Error; err != nil {
+		var company model.Company
+		if err := db.DB.First(&company, "year_id = ? AND company_id = ?", CurrentYearID, companyID).Error; err != nil {
 			t.Fatalf("load 2026 yearly company for %s: %v", companyID, err)
 		}
-		if yearlyCompany.CompanyStatus != want {
-			t.Errorf("%s companyStatus = %s, want %s", companyID, yearlyCompany.CompanyStatus, want)
+		if company.CompanyStatus != want {
+			t.Errorf("%s companyStatus = %s, want %s", companyID, company.CompanyStatus, want)
 		}
 	}
 
 	// 80,000 + 15,000 + goods sponsorship 0.
-	var contract model.SponsorshipContract
+	var contract model.ConfirmedSponsorship
 	if err := db.DB.First(&contract, "id = ?", "contract_2026_c_001").Error; err != nil {
 		t.Fatalf("load 2026 contract: %v", err)
 	}
@@ -95,7 +95,7 @@ func TestSeedFollowsBusinessRules(t *testing.T) {
 		t.Errorf("2026 contract totalAmount = %s, want %s", contract.TotalAmount, want)
 	}
 	var payment model.Payment
-	if err := db.DB.First(&payment, "contract_id = ?", contract.ID).Error; err != nil {
+	if err := db.DB.First(&payment, "confirmed_sponsorship_id = ?", contract.ID).Error; err != nil {
 		t.Fatalf("load 2026 payment: %v", err)
 	}
 	if payment.Status != "WAITING" || !payment.Amount.Equal(contract.TotalAmount) {
