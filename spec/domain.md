@@ -300,7 +300,7 @@ Every business process starts from a Company.
 
 * Sponsorship progress
 * Assigned member (at most one — see Company Assignment)
-* Company status (continuing / new / dormant)
+* Company status (continuing / new / do_not_contact)
 * Sponsorship phase (outreach priority ranking for the current Year)
 * Per-Year working copy of company contact (CompanyContact value object: address, phone, website, company-side contact person, contact, handover memo)
 * Activity history
@@ -662,7 +662,7 @@ Examples:
 
 * Continuing
 * New
-* Dormant
+* DoNotContact (連絡NG)
 
 When a Company (year-scoped) is generated (UC-01, both the bulk per-Year generation and individual mid-cycle registration), `companyStatus` is computed automatically:
 
@@ -671,7 +671,7 @@ When a Company (year-scoped) is generated (UC-01, both the bulk per-Year generat
 
 **Exception: history from before AdAdd.** The first Year operated in AdAdd has no preceding Year inside AdAdd, so the rule above would make every company New. For that first load, the Company CSV import carries the fact "had a sponsorship contract in the preceding Year" per row (`previousYearContract`, `spec/api.md#Bulk Import Companies`). The server derives the status from that fact: あり → Continuing, otherwise New. The status itself is still never accepted from input. From the second Year on, the preceding Year exists in AdAdd and the automatic rule applies. The procedure is in `spec/operations.md#Initial Data Migration`.
 
-**Dormant is never auto-assigned at generation.** It is only ever set by a manual reclassification during UC-02 (e.g. the company could not be reached, or has gone out of business) — see the existing inline-editable `companyStatus` on the Company List (`spec/frontend.md`).
+**DoNotContact is never auto-assigned at generation.** It is only ever set by a manual reclassification during UC-02 (e.g. the company could not be reached, or has gone out of business) — see the existing inline-editable `companyStatus` on the Company List (`spec/frontend.md`).
 
 ---
 

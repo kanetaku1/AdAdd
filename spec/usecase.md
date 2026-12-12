@@ -48,7 +48,7 @@ The new festival year becomes available.
 
 ## Notes
 
-Step 3–4's Company generation computes `companyStatus` automatically — see `spec/domain.md` → Company Status for the exact rule (Continuing/New; Dormant is always a later manual reclassification, never generated here).
+Step 3–4's Company generation computes `companyStatus` automatically — see `spec/domain.md` → Company Status for the exact rule (Continuing/New; Do Not Contact is always a later manual reclassification, never generated here).
 
 Company (year-scoped) creation also happens through **CompanyMaster CSV import** while a Year is active: each imported CompanyMaster is registered into the active Year in the same operation (`spec/api.md#Bulk Import Companies`). This is how the first Year's companies are loaded when moving to AdAdd (`spec/operations.md#Initial Data Migration`).
 
@@ -73,7 +73,7 @@ Prepare companies before sponsorship activities begin.
 ## Flow
 
 1. Open Companies (year-scoped).
-2. Review each company's status (Continuing / New / Dormant), referencing its past sponsorship history.
+2. Review each company's status (Continuing / New / Do Not Contact), referencing its past sponsorship history.
 3. Set the company's sponsorship phase (Phase1 – Phase4) to rank outreach priority for this Year.
 4. Save.
 

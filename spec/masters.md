@@ -111,7 +111,7 @@ Not a dedicated entity yet. If departments and permission roles diverge in the f
 
 ### Definition
 
-The classification of a company's ongoing relationship history with the festival (e.g. Continuing, New, Dormant).
+The classification of a company's ongoing relationship history with the festival (e.g. Continuing, New, Do Not Contact).
 
 ### Scope
 

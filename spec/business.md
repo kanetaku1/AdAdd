@@ -23,7 +23,7 @@ Responsible for:
 * Managing company information
 * Assigning Sponsorship Advisors to Sponsorship Members
 * Assigning Sponsorship Members to companies
-* Reviewing each company's status (Continuing / New / Dormant)
+* Reviewing each company's status (Continuing / New / Do Not Contact)
 * Setting each company's sponsorship phase (outreach priority ranking) for the Year
 
 These are the team's operational responsibilities. In AdAdd, assignment changes are restricted to the Administrator Role (`spec/api.md#Company-Assignment-API` and `spec/api.md#Advisor-Assignment-API`).
@@ -147,7 +147,7 @@ This is the central business entity of AdAdd.
 A Company contains:
 
 * Assigned member (at most one)
-* Company status (Continuing / New / Dormant — relationship history)
+* Company status (Continuing / New / Do Not Contact — relationship history)
 * Sponsorship phase (Phase1 – Phase4 — outreach priority ranking for this Year)
 * Sponsorship progress
 * Activity history

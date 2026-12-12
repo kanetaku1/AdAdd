@@ -404,7 +404,7 @@ Display:
 | Information      |
 | ---------------- |
 | Company name     |
-| Company status (Continuing/New/Dormant) |
+| Company status (Continuing/New/Do Not Contact) |
 | Sponsorship phase (Phase1–4) |
 | Assigned member  |
 | Progress         |

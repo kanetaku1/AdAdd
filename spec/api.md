@@ -373,7 +373,7 @@ Request:
 
 `editionNumber` (optional integer) is the festival edition number (回数, e.g. 46 for the 46th festival). Used in Drive file naming (`spec/domain.md#Drive File Naming`). When omitted, it is copied from the previous Year along with issuer/bank attributes. The first Year, with no previous Year, starts null.
 
-Side effect: bulk-generates a year-scoped `Company` for every existing `CompanyMaster` (see `spec/usecase.md` UC-01, `spec/domain.md#Company`). For each Company, `companyStatus` is computed automatically (Continuing/New — never Dormant, see `spec/model.md#Value Objects` → `CompanyStatus`), `phase` defaults to `PHASE_3`, `progress` defaults to `NOT_CONTACTED`, and contact fields (`postalCode`, `address`, `phoneNumber`, `website`, `contactPersonName`, `contactEmailOrForm`, `memo`) are copied from that Company.
+Side effect: bulk-generates a year-scoped `Company` for every existing `CompanyMaster` (see `spec/usecase.md` UC-01, `spec/domain.md#Company`). For each Company, `companyStatus` is computed automatically (Continuing/New — never Do Not Contact, see `spec/model.md#Value Objects` → `CompanyStatus`), `phase` defaults to `PHASE_3`, `progress` defaults to `NOT_CONTACTED`, and contact fields (`postalCode`, `address`, `phoneNumber`, `website`, `contactPersonName`, `contactEmailOrForm`, `memo`) are copied from that Company.
 
 `startDate` and `endDate` are plain `YYYY-MM-DD` dates, the same format as the response.
 
@@ -1921,3 +1921,27 @@ Potential future APIs:
 * Dashboard analytics
 
 Invoice/Receipt PDF generation (FR-015, UC-17, UC-10) needs no generation endpoint — it is generated client-side from data already returned by the existing Confirmed Sponsorship / Sponsorship Content / Payment / Company / Year GET endpoints above. The issuer information and bank transfer account come from `GET /years` (Year fields). The receipt's seal image is a static frontend file, not an API resource.
+
+---
+
+# Implementation Status (2026-12-11)
+
+This section tracks alignment between this specification and the current implementation (`refactor/model-redesign-2026` branch).
+
+## Path mapping (spec → current implementation)
+
+| Spec path | Implementation path | Notes |
+| --------- | ------------------- | ----- |
+| `/companies` (CompanyMaster) | `/company-masters` | Implementation uses explicit name |
+| `/companies/{id}/...` (year-scoped) | `/companies/:id/...` | Renamed |
+| `/confirmed-sponsorships/...` | `/confirmed-sponsorships/...` | Renamed |
+| `/sponsorship-contents/...` | `/sponsorship-contents/...` | Renamed |
+
+## New entity APIs (implemented, not yet documented above)
+
+| Entity | Routes | Authorization |
+| ------ | ------ | ------------- |
+| SponsorshipMenuMaster | `GET/POST /sponsorship-menu-masters`, `GET/PATCH/DELETE /sponsorship-menu-masters/:id` | AD_MANAGER / ADMIN |
+| YearlyUser | `GET /years/:yearId/yearly-users`, `POST /years/:yearId/yearly-users`, `GET/PATCH /yearly-users/:id`, `PUT /yearly-users/:id/roles` | ADMIN |
+| ProductionDepartment | `GET /years/:yearId/production-departments`, `POST /years/:yearId/production-departments`, `PATCH/DELETE /production-departments/:id` | AD_MANAGER / ADMIN |
+| AdDataChecklist | `GET /years/:yearId/ad-data-checklists`, `POST /years/:yearId/ad-data-checklists`, `PATCH/DELETE /ad-data-checklists/:id` | AD_MANAGER / ADMIN |

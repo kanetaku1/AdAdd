@@ -377,7 +377,7 @@ Per-year working copy of the company's contact information, taken from CompanyMa
 
 Stored as columns on the Company table. Editing CompanyContact updates only this year's Company. CompanyMaster is updated only at year finalization.
 
-`companyStatus` (Continuing / New / Dormant) reflects the company's sponsorship history, independent of `phase`.
+`companyStatus` (Continuing / New / DoNotContact) reflects the company's sponsorship history, independent of `phase`.
 
 `phase` (Phase1 – Phase4) is the outreach priority ranking set by a Sponsorship Member during the Year preparation period. It must never be confused with `companyStatus`.
 
@@ -655,7 +655,7 @@ The company's relationship history with the festival. Applies to `Company.compan
 
 * Continuing
 * New
-* Dormant
+* DoNotContact
 
 ---
 
@@ -950,3 +950,36 @@ Possible extensions include:
 * Automatic address/postal code validation
 
 These extensions should reference existing entities rather than introducing duplicate business concepts.
+
+---
+
+# Implementation Status (2026-12-12)
+
+This section tracks alignment between this specification and the current implementation (`refactor/model-redesign-2026` branch).
+
+## Completed
+
+| Area | Status |
+| ---- | ------ |
+| DB table renames (migration 0024) | 9 tables renamed to match spec naming |
+| Go struct renames | All domain structs renamed (CompanyMaster, Company, ConfirmedSponsorship, SponsorshipContent, AdData*, etc.) |
+| New tables (migration 0022) | sponsorship_menu_masters, yearly_users, yearly_user_roles, production_departments, ad_data_checklists, ad_data |
+| New entity CRUD APIs | SponsorshipMenuMaster, YearlyUser, ProductionDepartment, AdDataChecklist |
+| CompanyMaster API path | `/company-masters` (master entity) |
+| SponsorshipMenu.masterMenuId | Column and model field added |
+| PastYearWriteGuard | Covers all new year-scoped entities |
+| API path renames | `/yearly-companies` → `/companies`, `/contracts` → `/confirmed-sponsorships`, `/contract-menus` → `/sponsorship-contents` |
+| JSON field rename | `yearlyCompanyId` → `companyId` on all DTOs |
+| Frontend type renames | `YearlyCompany` → `Company`, `ContractMenu` → `SponsorshipContent`, route/file renames |
+| CompanyStatus rename | `DORMANT` → `DO_NOT_CONTACT` (連絡NG) across backend, frontend, and spec |
+
+## Pending (future phases)
+
+| Area | Detail |
+| ---- | ------ |
+| DB column renames | `yearly_company_id` → `company_id`, `contract_id` → `confirmed_sponsorship_id`, `contract_menu_id` → `sponsorship_content_id`. GORM column tags bridge the gap. |
+| AdData indirection | AdDataSubmission/File/Event still FK to SponsorshipContent directly; spec requires FK → AdData |
+| JSON field renames | `contractId` → `confirmedSponsorshipId`, `contractDate` → `confirmedDate`, `productionType` → `productionSource` |
+| ProductionDepartment FK | SponsorshipContent.productionDepartment stores a string name; spec requires UUID FK → ProductionDepartment |
+| UserMaster Go struct rename | Go `User` struct serves as UserMaster; not yet renamed to avoid auth layer disruption |
+| ActivityLog fields | `contactMethod` and `nextContactDate` not yet added |
