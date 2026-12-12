@@ -204,7 +204,7 @@ func ensureSponsorshipMenus(menus []model.SponsorshipMenu) error {
 
 func findCompanyID(yearID, companyID string) (string, error) {
 	var company model.Company
-	if err := db.DB.First(&company, "year_id = ? AND company_id = ?", yearID, companyID).Error; err != nil {
+	if err := db.DB.First(&company, "year_id = ? AND company_master_id = ?", yearID, companyID).Error; err != nil {
 		return "", fmt.Errorf("yearly company for %s in %s: %w", companyID, yearID, err)
 	}
 	return company.ID, nil
