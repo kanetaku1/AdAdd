@@ -22,8 +22,8 @@ test("入金待ちの領収書は入金日の入力が必要で、確認済み�
   await page.getByRole("button", { name: "登録", exact: true }).click()
   await expect(page).toHaveURL(/\/company-masters$/)
   const companyRow = page.getByRole("row").filter({ hasText: companyName })
-  await companyRow.getByRole("button", { name: "2026年度に登録" }).click()
-  await expect(companyRow.getByRole("button", { name: "2026年度に登録" })).toHaveCount(0)
+  await companyRow.getByRole("button", { name: "第45回年度に登録" }).click()
+  await expect(companyRow.getByRole("button", { name: "第45回年度に登録" })).toHaveCount(0)
 
   await page.goto("/companies")
   await page.getByPlaceholder("企業名で検索").fill(companyName)

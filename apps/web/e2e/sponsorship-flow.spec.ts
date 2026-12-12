@@ -22,8 +22,8 @@ test.describe.serial("協賛の一連の業務フロー", () => {
     await expect(page).toHaveURL(/\/company-masters$/)
 
     const companyRow = page.getByRole("row").filter({ hasText: companyName })
-    await companyRow.getByRole("button", { name: "2026年度に登録" }).click()
-    await expect(companyRow.getByRole("button", { name: "2026年度に登録" })).toHaveCount(0)
+    await companyRow.getByRole("button", { name: "第45回年度に登録" }).click()
+    await expect(companyRow.getByRole("button", { name: "第45回年度に登録" })).toHaveCount(0)
 
     const yearlyCompanyRow = await openYearlyCompanyRow(page, companyName)
     await expect(yearlyCompanyRow.getByText("新規", { exact: true })).toBeVisible()

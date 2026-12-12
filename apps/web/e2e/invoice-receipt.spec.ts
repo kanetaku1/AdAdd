@@ -53,8 +53,8 @@ test("メニューを変更した後に開いた請求書・領収書は、最�
   await page.getByRole("button", { name: "登録", exact: true }).click()
   await expect(page).toHaveURL(/\/company-masters$/)
   const companyRow = page.getByRole("row").filter({ hasText: companyName })
-  await companyRow.getByRole("button", { name: "2026年度に登録" }).click()
-  await expect(companyRow.getByRole("button", { name: "2026年度に登録" })).toHaveCount(0)
+  await companyRow.getByRole("button", { name: "第45回年度に登録" }).click()
+  await expect(companyRow.getByRole("button", { name: "第45回年度に登録" })).toHaveCount(0)
 
   await page.goto("/companies")
   await page.getByPlaceholder("企業名で検索").fill(companyName)
@@ -92,7 +92,7 @@ test("メニューを変更した後に開いた請求書・領収書は、最�
   await page.getByRole("link", { name: "設定" }).click()
   await expect(page).toHaveURL(/\/settings\/advisors\?yearId=year_2025/)
   await expect(
-    page.getByText("過去の年度（2025）を表示しています。変更できません。")
+    page.getByText("過去の年度（第44回）を表示しています。変更できません。")
   ).toBeVisible()
   await expect(page.getByRole("button", { name: "アドバイザーを追加" })).toHaveCount(0)
   await page.getByRole("link", { name: "書類発行情報" }).click()

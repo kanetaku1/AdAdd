@@ -47,8 +47,8 @@ test.describe("企業・協賛メニューの削除", () => {
     const companyName = uniqueCompanyName("削除使用中")
     await actAs(page, seedUsers.administrator)
     await registerCompany(page, companyName)
-    await companyRow(page, companyName).getByRole("button", { name: "2026年度に登録" }).click()
-    await expect(companyRow(page, companyName).getByRole("button", { name: "2026年度に登録" })).toHaveCount(0)
+    await companyRow(page, companyName).getByRole("button", { name: "第45回年度に登録" }).click()
+    await expect(companyRow(page, companyName).getByRole("button", { name: "第45回年度に登録" })).toHaveCount(0)
 
     await page.getByRole("button", { name: `${companyName}を削除` }).click()
     await page.getByRole("dialog").getByRole("button", { name: "削除", exact: true }).click()

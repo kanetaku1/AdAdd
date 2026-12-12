@@ -20,8 +20,8 @@ test.describe.serial("活動記録を見られるロール", () => {
     await page.getByRole("button", { name: "登録", exact: true }).click()
     await expect(page).toHaveURL(/\/company-masters$/)
     const companyRow = page.getByRole("row").filter({ hasText: companyName })
-    await companyRow.getByRole("button", { name: "2026年度に登録" }).click()
-    await expect(companyRow.getByRole("button", { name: "2026年度に登録" })).toHaveCount(0)
+    await companyRow.getByRole("button", { name: "第45回年度に登録" }).click()
+    await expect(companyRow.getByRole("button", { name: "第45回年度に登録" })).toHaveCount(0)
 
     await page.goto("/companies")
     await page.getByPlaceholder("企業名で検索").fill(companyName)
