@@ -1,10 +1,10 @@
 import { mockCompanies } from "@/lib/mock/companies"
-import { mockSponsorshipContracts } from "@/lib/mock/sponsorship-contracts"
+import { mockConfirmedSponsorships } from "@/lib/mock/confirmed-sponsorships"
 import {
-  contactSnapshotFromCompany,
-  mockYearlyCompanies,
-} from "@/lib/mock/yearly-companies"
-import type { CompanyStatus } from "@/types/yearly-company"
+  contactSnapshotFromCompanyMaster,
+  mockYearCompanies,
+} from "@/lib/mock/year-companies"
+import type { CompanyStatus } from "@/types/company"
 import {
   EMPTY_YEAR_DOCUMENT_ISSUER,
   type Year,
@@ -33,8 +33,8 @@ export const mockYears: Year[] = [
 
 /**
  * companyStatus auto-computation rule (spec/domain.md → Company Status):
- * Continuing requires a Yearly Company in the immediately preceding Year
- * AND a Sponsorship Contract on it; everything else is New. Dormant is
+ * Continuing requires a Company in the immediately preceding Year
+ * AND a Sponsorship Contract on it; everything else is New. DO_NOT_CONTACT is
  * never auto-assigned — it's always a later manual reclassification (UC-02).
  */
 function computeCompanyStatus(
@@ -42,12 +42,12 @@ function computeCompanyStatus(
   previousYearId: string | null
 ): CompanyStatus {
   if (!previousYearId) return "NEW"
-  const previousYearlyCompany = mockYearlyCompanies.find(
-    (yc) => yc.companyId === companyId && yc.yearId === previousYearId
+  const previousCompany = mockYearCompanies.find(
+    (yc) => yc.companyMasterId === companyId && yc.yearId === previousYearId
   )
-  if (!previousYearlyCompany) return "NEW"
-  const hadContract = mockSponsorshipContracts.some(
-    (c) => c.yearlyCompanyId === previousYearlyCompany.id
+  if (!previousCompany) return "NEW"
+  const hadContract = mockConfirmedSponsorships.some(
+    (c) => c.companyId === previousCompany.id
   )
   return hadContract ? "CONTINUING" : "NEW"
 }
@@ -56,7 +56,7 @@ function computeCompanyStatus(
  * Mutates the shared mock array so registering a Company into a Year
  * persists for the rest of the browser session (spec/usecase.md UC-01
  * Notes — the individual, mid-cycle registration path).
- * No-ops if the Company already has a Yearly Company for that Year
+ * No-ops if the Company already has a Company for that Year
  * (Company + Year must be unique, spec/model.md).
  * TODO: replace with POST /years/{yearId}/companies once the backend
  * exists (spec/api.md).
@@ -68,8 +68,8 @@ export function registerCompanyToYear(
   // (spec/domain.md → Company Status, history from before AdAdd).
   importedCompanyStatus?: CompanyStatus
 ): void {
-  const alreadyRegistered = mockYearlyCompanies.some(
-    (yc) => yc.companyId === companyId && yc.yearId === yearId
+  const alreadyRegistered = mockYearCompanies.some(
+    (yc) => yc.companyMasterId === companyId && yc.yearId === yearId
   )
   if (alreadyRegistered) return
 
@@ -79,18 +79,18 @@ export function registerCompanyToYear(
   const yearIndex = mockYears.findIndex((y) => y.id === yearId)
   const previousYearId = yearIndex > 0 ? mockYears[yearIndex - 1].id : null
 
-  mockYearlyCompanies.push({
+  mockYearCompanies.push({
     id: crypto.randomUUID(),
     yearId,
-    companyId,
-    ...contactSnapshotFromCompany(company),
+    companyMasterId: companyId,
+    ...contactSnapshotFromCompanyMaster(company),
     companyStatus:
       importedCompanyStatus ?? computeCompanyStatus(companyId, previousYearId),
     phase: "PHASE_3",
     progress: "NOT_CONTACTED",
     assignedMemberId: null,
     assignedMemberName: null,
-    contractTotalAmount: null,
+    confirmedTotalAmount: null,
     notes: "",
   })
 }
@@ -118,7 +118,7 @@ export function addYear(input: {
     startDate: input.startDate,
     endDate: input.endDate,
     isActive: true,
-    editionNumber: previousYear?.editionNumber != null ? previousYear.editionNumber + 1 : null,
+    editionNumber: previousYear ? previousYear.editionNumber + 1 : 1,
     ...(previousYear
       ? {
           issuerName: previousYear.issuerName,

@@ -9,17 +9,17 @@ import {
   COMPANY_STATUS_LABEL,
   SPONSORSHIP_PHASE_LABEL,
   SPONSORSHIP_PROGRESS_LABEL,
-} from "@/lib/yearly-company-labels"
+} from "@/lib/company-labels"
 import type { User } from "@/types/user"
 import type {
   CompanyStatus,
   SponsorshipPhase,
   SponsorshipProgress,
-} from "@/types/yearly-company"
+} from "@/types/company"
 
 /**
- * Assignment (担当) strip on Yearly Company Detail
- * (spec/frontend.md#Yearly Company Detail → Assignment). Compact: assigned
+ * Assignment (担当) strip on Company Detail
+ * (spec/frontend.md#Company Detail → Assignment). Compact: assigned
  * member, advisors, company status, phase, and progress in one row.
  *
  * Advisors are derived client-side from the assigned member's

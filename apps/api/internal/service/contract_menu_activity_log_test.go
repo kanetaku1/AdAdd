@@ -10,29 +10,29 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-func TestContractMenuStatusLogMessage(t *testing.T) {
-	got := contractMenuStatusLogMessage("ホームページ広告", "WAITING", "PRODUCING")
+func TestSponsorshipContentStatusLogMessage(t *testing.T) {
+	got := sponsorshipContentStatusLogMessage("ホームページ広告", "WAITING", "PRODUCING")
 	want := "ホームページ広告のステータスを「広告データ提出待ち」から「制作中」に更新"
 	if got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
-	if contractMenuStatusLogMessage("", "WAITING", "SUBMITTED") !=
+	if sponsorshipContentStatusLogMessage("", "WAITING", "SUBMITTED") !=
 		"協賛メニューのステータスを「広告データ提出待ち」から「提出済み」に更新" {
 		t.Fatal("empty menu name should fall back")
 	}
 }
 
-// seedStatusLogContractMenu creates one WAITING Contract Menu without files.
-func seedStatusLogContractMenu(t *testing.T) *model.ContractMenu {
+// seedStatusLogSponsorshipContent creates one WAITING Contract Menu without files.
+func seedStatusLogSponsorshipContent(t *testing.T) *model.SponsorshipContent {
 	t.Helper()
 	contractID, menuMasterID, _ := seedPaymentSyncContract(t, "WAITING", decimal.Zero)
 	if err := db.DB.Model(&model.Year{}).Where("id = ?", testYearID).
 		Update("is_active", true).Error; err != nil {
 		t.Fatalf("activate year: %v", err)
 	}
-	cm := &model.ContractMenu{
+	cm := &model.SponsorshipContent{
 		ID:                "test-contract-menu",
-		ContractID:        contractID,
+		ConfirmedSponsorshipID:        contractID,
 		SponsorshipMenuID: menuMasterID,
 		Quantity:          1,
 		UnitPrice:         decimal.NewFromInt(100),
@@ -48,7 +48,7 @@ func activityLogActions(t *testing.T) []string {
 	t.Helper()
 	var actions []string
 	if err := db.DB.Model(&model.ActivityLog{}).
-		Where("yearly_company_id = ?", testYearlyCompanyID).
+		Where("company_id = ?", testCompanyID).
 		Order("created_at, id").
 		Pluck("action", &actions).Error; err != nil {
 		t.Fatalf("list logs: %v", err)
@@ -62,8 +62,8 @@ func activityLogActions(t *testing.T) []string {
 // active files (see TestAddFilesSubmitsAndLogsUpload).
 func TestUpdateStatusLogsAnyStatusChangeOnce(t *testing.T) {
 	testdb.Open(t)
-	cm := seedStatusLogContractMenu(t)
-	svc := NewContractMenuService()
+	cm := seedStatusLogSponsorshipContent(t)
+	svc := NewSponsorshipContentService()
 
 	steps := []struct {
 		status   string
@@ -82,8 +82,8 @@ func TestUpdateStatusLogsAnyStatusChangeOnce(t *testing.T) {
 			t.Fatalf("after %s: got %d logs, want %d", step.status, len(actions), step.wantLogs)
 		}
 		for _, action := range actions {
-			if action != model.EventContractMenuStatusUpdated {
-				t.Fatalf("action = %q, want %q", action, model.EventContractMenuStatusUpdated)
+			if action != model.EventSponsorshipContentStatusUpdated {
+				t.Fatalf("action = %q, want %q", action, model.EventSponsorshipContentStatusUpdated)
 			}
 		}
 	}
@@ -93,10 +93,10 @@ func TestUpdateStatusLogsAnyStatusChangeOnce(t *testing.T) {
 // registered, and the rejected change writes no log.
 func TestUpdateStatusRejectsSubmittedWithoutFiles(t *testing.T) {
 	testdb.Open(t)
-	cm := seedStatusLogContractMenu(t)
+	cm := seedStatusLogSponsorshipContent(t)
 
-	if err := NewContractMenuService().UpdateStatus(cm.ID, "SUBMITTED", "user-test"); !errors.Is(err, ErrInvalidContractMenuStatus) {
-		t.Fatalf("err = %v, want ErrInvalidContractMenuStatus", err)
+	if err := NewSponsorshipContentService().UpdateStatus(cm.ID, "SUBMITTED", "user-test"); !errors.Is(err, ErrInvalidSponsorshipContentStatus) {
+		t.Fatalf("err = %v, want ErrInvalidSponsorshipContentStatus", err)
 	}
 	if actions := activityLogActions(t); len(actions) != 0 {
 		t.Fatalf("got logs %q, want none", actions)
@@ -105,13 +105,13 @@ func TestUpdateStatusRejectsSubmittedWithoutFiles(t *testing.T) {
 
 func TestUpdateStatusRequiresAcknowledgementForAutomaticState(t *testing.T) {
 	testdb.Open(t)
-	cm := seedStatusLogContractMenu(t)
-	svc := NewContractMenuService()
+	cm := seedStatusLogSponsorshipContent(t)
+	svc := NewSponsorshipContentService()
 
 	if err := svc.UpdateStatusWithAcknowledgement(cm.ID, "COMPLETED", false, "user-test"); !errors.Is(err, ErrAutomaticStatusConfirmationRequired) {
 		t.Fatalf("err = %v, want ErrAutomaticStatusConfirmationRequired", err)
 	}
-	var stored model.ContractMenu
+	var stored model.SponsorshipContent
 	if err := db.DB.First(&stored, "id = ?", cm.ID).Error; err != nil {
 		t.Fatalf("load contract menu: %v", err)
 	}
@@ -126,8 +126,8 @@ func TestUpdateStatusRequiresAcknowledgementForAutomaticState(t *testing.T) {
 		t.Fatalf("same-status no-op should not require acknowledgement: %v", err)
 	}
 	var events int64
-	if err := db.DB.Model(&model.ContractMenuWorkflowEvent{}).
-		Where("contract_menu_id = ? AND event_type = ?", cm.ID, "STATUS_CHANGED").Count(&events).Error; err != nil {
+	if err := db.DB.Model(&model.AdDataEvent{}).
+		Where("sponsorship_content_id = ? AND event_type = ?", cm.ID, "STATUS_CHANGED").Count(&events).Error; err != nil {
 		t.Fatalf("count workflow events: %v", err)
 	}
 	if events != 1 {
@@ -139,13 +139,13 @@ func TestUpdateStatusRequiresAcknowledgementForAutomaticState(t *testing.T) {
 // AD_MATERIAL_UPLOADED entry per file, not CONTRACT_MENU_STATUS_UPDATED.
 func TestAddFilesSubmitsAndLogsUpload(t *testing.T) {
 	testdb.Open(t)
-	cm := seedStatusLogContractMenu(t)
+	cm := seedStatusLogSponsorshipContent(t)
 	// addFiles accepts only the active Year.
 	if err := db.DB.Model(&model.Year{}).Where("id = ?", testYearID).Update("is_active", true).Error; err != nil {
 		t.Fatalf("activate year: %v", err)
 	}
 
-	updated, err := NewContractMenuService().AddFiles(cm.ID, []ContractMenuDriveFileInput{{
+	updated, err := NewSponsorshipContentService().AddFiles(cm.ID, []AdDataFileInput{{
 		DriveURL:      "https://drive.google.com/file/d/test-file/view",
 		DriveFileName: "ad.pdf",
 	}}, "user-test")

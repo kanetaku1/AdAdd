@@ -66,7 +66,7 @@ High
 
 ---
 
-## FR-003 Yearly Company Management
+## FR-003 Company Management (Year-scoped)
 
 ### Purpose
 
@@ -81,7 +81,7 @@ The system shall support:
 * Sponsorship progress
 * Sponsorship member assignment
 
-A Yearly Company does not store a direct reference to an Advisor. See FR-013 for advisor assignment.
+A Company (year-scoped) does not store a direct reference to an Advisor. See FR-013 for advisor assignment.
 
 ### Related Use Cases
 
@@ -95,24 +95,24 @@ High
 
 ---
 
-## FR-004 Sponsorship Contract Management
+## FR-004 Confirmed Sponsorship Management
 
 ### Purpose
 
-Manage sponsorship contracts.
+Manage confirmed sponsorships.
 
 ### Description
 
 The system shall allow users to:
 
-* Register contracts
-* Edit contracts
-* View contract history
-* Calculate contract totals (sum of quantity × unit price across the contract's Contract Menus)
-* Show the contract's Sponsorship Member — always the Yearly Company's current assignment, shared by all Contract Menus under it; the contract stores no assignee of its own (`spec/model.md#SponsorshipContract`)
-* Register a contract even when no Sponsorship Member is assigned yet
-* Keep sponsorship progress consistent with the contract and payment, enforced by the server (`spec/domain.md` → Lifecycle → Sponsorship Progress Consistency)
-* Support goods sponsorship (物品協賛) contract lines
+* Register confirmed sponsorships
+* Edit confirmed sponsorships
+* View confirmed sponsorship history
+* Calculate totals (sum of quantity × unit price across the confirmed sponsorship's SponsorshipContent)
+* Show the confirmed sponsorship's Sponsorship Member — always the Company's current assignment, shared by all SponsorshipContent under it; the confirmed sponsorship stores no assignee of its own (`spec/model.md#ConfirmedSponsorship`)
+* Register a confirmed sponsorship even when no Sponsorship Member is assigned yet
+* Keep sponsorship progress consistent with the confirmed sponsorship and payment, enforced by the server (`spec/domain.md` → Lifecycle → Sponsorship Progress Consistency)
+* Support goods sponsorship (物品協賛) lines
 
 ### Related Use Cases
 
@@ -136,10 +136,10 @@ The system shall provide:
 
 * Sponsorship Menu management (yearly master: name, default price, whether submission is required, whether currently offered)
 * Copying the previous year's Sponsorship Menus into a new year on demand, then editing them (not automatic — `spec/domain.md#Copying Menus from the Previous Year`)
-* Contract Menu management (the menus a company actually contracted for, including quantity and unit price). A menu that is not currently offered cannot be newly added to a contract.
-* Production method selection (when submission is required)
-* Production department assignment for Internal Production (資料作成部門 / 制作局 / SNS部門), by the Advertisement Management Department only
-* Progress management (Contract Menu status changed by the Advertisement Management Department only), varying by whether the menu requires submission (submission management for advertisements — including web-based formats such as a homepage banner — or booth information management for booths with no submission)
+* SponsorshipContent management (the menus a company actually contracted for, including quantity and unit price). A menu that is not currently offered cannot be newly added to a confirmed sponsorship.
+* Production source selection (when submission is required)
+* Production department assignment for Committee production (資料作成部門 / 制作局 / SNS部門), by the Advertisement Management Department only
+* Progress management (SponsorshipContent status changed by the Advertisement Management Department only), varying by whether the menu requires submission (submission management for advertisements — including web-based formats such as a homepage banner — or booth information management for booths with no submission)
 * Google Drive linkage
 
 ### Related Use Cases
@@ -164,13 +164,13 @@ Manage sponsorship payments.
 The system shall allow Finance Department users to:
 
 * Register payment confirmation, and revert it to correct a mistake
-* Record the amount actually received (`Payment.receivedAmount`, 実入金額), separately from the billed amount (`Payment.amount`, the contract total)
+* Record the amount actually received (`Payment.receivedAmount`, 実入金額), separately from the billed amount (`Payment.amount`, the confirmed sponsorship total)
 * Record the reason for a difference between the two in the payment's remarks (`Payment.remarks`, 備考)
 * View payment history
 * Track payment status
 * Update payment information only while its Year is active; past-Year Payments are read-only
 
-Progress always matches the payment status. Confirming a payment moves the Yearly Company's progress to 協賛金入金 automatically (領収書送付 is kept); reverting it moves 協賛金入金 / 領収書送付 back to 協賛確定. 協賛金入金 and 領収書送付 cannot be set by hand before the payment is confirmed. A goods-only contract, which has no payment, has no further payment-related progress stages (`spec/domain.md` → Lifecycle → Sponsorship Progress Consistency).
+Progress always matches the payment status. Confirming a payment moves the Company's progress to 協賛金入金 automatically (領収書送付 is kept); reverting it moves 協賛金入金 / 領収書送付 back to 協賛確定. 協賛金入金 and 領収書送付 cannot be set by hand before the payment is confirmed. A goods-only confirmed sponsorship, which has no payment, has no further payment-related progress stages (`spec/domain.md` → Lifecycle → Sponsorship Progress Consistency).
 
 A Payment may be confirmed even when the received amount differs from the billed amount (bank fee deducted, overpayment). The difference is shown, not blocked. A split payment is recorded by overwriting `receivedAmount` with the cumulative total each time money arrives, and the Payment is confirmed once the full amount has arrived — there is no partial-payment status (`spec/domain.md#Payment`).
 
@@ -199,15 +199,15 @@ The system shall:
 * Record important operations automatically, with no manual entry point:
   * progress, company status, and phase changes (including automatic progress changes)
   * member assignment
-  * contract creation and contract edits
-  * Contract Menu add / remove, quantity and unit price changes, and status changes
+  * confirmed sponsorship creation and edits
+  * SponsorshipContent add / remove, quantity and unit price changes, and status changes
   * payment confirmation, payment confirmation revert, and changes to the payment's actual received amount or remarks
   * company contact information changes
 * Record an operation only when a value actually changes
 * Preserve history permanently
 * Display historical records
 
-The event types are listed in `spec/api.md#List Activity Logs for a Yearly Company`.
+The event types are listed in `spec/api.md#List Activity Logs for a Company`.
 
 ### Related Use Cases
 
@@ -287,7 +287,7 @@ Users shall be able to search by:
 Search quality requirements:
 
 * Company name search shall support typo-tolerant / similar-term matching, not only exact substring matching, so users can find records that browser `Ctrl+F` would miss.
-* For Yearly Company operations (about 20 members, about 500 companies), filtering UX shall prioritize exploratory narrowing (multi-condition faceted filtering) over single long selector operations.
+* For Company operations (about 20 members, about 500 companies), filtering UX shall prioritize exploratory narrowing (multi-condition faceted filtering) over single long selector operations.
 
 ### Related Use Cases
 
@@ -303,7 +303,7 @@ Medium
 
 ### Purpose
 
-Reference Contract Menu submission files stored in Google Drive.
+Reference ad data submission files stored in Google Drive.
 
 ### Description
 
@@ -315,7 +315,7 @@ The system shall:
 * Move the Drive original to trash before deleting an AdAdd reference
 * Display uploaded file status
 
-Google Drive stores file bodies. AdAdd relays uploads, stores metadata and Drive identifiers, and requests trash operations through `POST /contract-menus/{id}/drive-upload` and the file sub-resource. There is no separate Integration Drive-link API.
+Google Drive stores file bodies. AdAdd relays uploads, stores metadata and Drive identifiers, and requests trash operations through the ad data file endpoints. There is no separate Integration Drive-link API.
 
 ### Related Use Cases
 
@@ -338,7 +338,7 @@ Allow manual contract recording from any source.
 
 The system shall:
 
-* Allow a Sponsorship Member to record a Sponsorship Contract by manual entry (UC-06)
+* Allow a Sponsorship Member to record a ConfirmedSponsorship by manual entry (UC-06)
 * Treat MySQL as the single source of truth — external sources (Google Forms, email, etc.) are input methods, not data stores
 
 ### Related Use Cases
@@ -366,7 +366,7 @@ The system shall allow the Administrator or Advertisement Manager to:
 * View the members supervised by a given Advisor
 * View the companies handled by an Advisor's assigned members
 
-An Advisor shall never be assigned directly to a Yearly Company.
+An Advisor shall never be assigned directly to a Company.
 
 ### Related Use Cases
 
@@ -389,11 +389,11 @@ Notify the Sponsorship Member assigned to a company when sponsorship is confirme
 The system shall:
 
 * Allow a User to link their Slack ID (User List / CSV — already implemented)
-* When `YearlyCompany.progress` transitions to Confirmed (`CONFIRMED`), look up the Sponsorship Member assigned to that Yearly Company (`CompanyAssignment`) and send them a Slack mention with the company name
+* When `Company.progress` transitions to Confirmed (`CONFIRMED`), look up the Sponsorship Member assigned to that Company (`CompanyAssignment`) and send them a Slack mention with the company name
 
-Confirmed is reached by setting progress to 協賛確定, or as a side effect of creating a Sponsorship Contract (UC-06). A transition from Confirmed to Confirmed must not send another mention.
+Confirmed is reached by setting progress to 協賛確定, or as a side effect of creating a ConfirmedSponsorship (UC-06). A transition from Confirmed to Confirmed must not send another mention.
 
-There is no Slack REST resource in AdAdd — sending is a side effect of those writes (`spec/api.md#Update Sponsorship Progress`, `#Create Sponsorship Contract`). Slack failure must not fail the write.
+There is no Slack REST resource in AdAdd — sending is a side effect of those writes (`spec/api.md#Update Sponsorship Progress`, `#Create Confirmed Sponsorship`). Slack failure must not fail the write.
 
 Slack is a notification target only. AdAdd does not read from Slack, and does not store Slack message contents.
 
@@ -417,12 +417,12 @@ Reduce manual document creation by generating invoice and receipt PDFs directly 
 
 The system shall:
 
-* Allow a Sponsorship Member to generate an invoice (請求書) PDF from a Sponsorship Contract whose `totalAmount > 0`, on demand, pre-filled with the company's name/contact person, the contract's paid Contract Menus (name/quantity/unit price), and the total amount
+* Allow a Sponsorship Member to generate an invoice (請求書) PDF from a ConfirmedSponsorship whose `totalAmount > 0`, on demand, pre-filled with the company's name/contact person, the confirmed sponsorship's paid SponsorshipContent (name/quantity/unit price), and the total amount
 * Allow a Sponsorship Member to generate a receipt (領収書) PDF from a Payment — `WAITING` or `CONFIRMED` — on demand, pre-filled with the company's name, the amount, and (when `CONFIRMED`) the payment confirmation date (`Payment.confirmedAt`). See Receipt Timing below
 * Allow the pre-filled content to be edited before download (e.g. remarks, payment deadline)
 * Produce a downloadable PDF file — AdAdd does not send it; sending remains a manual step via Google Groups (see UC-17, UC-10)
 
-Generated documents are not persisted — each is produced fresh from the current Contract/Payment/Company/Year data, and there is no stored Invoice/Receipt entity (see `spec/domain.md`).
+Generated documents are not persisted — each is produced fresh from the current ConfirmedSponsorship/Payment/Company/Year data, and there is no stored Invoice/Receipt entity (see `spec/domain.md`).
 
 ### Document Format
 
@@ -431,8 +431,8 @@ Decided in Issue #170:
 * **No numbering.** Neither the invoice nor the receipt carries a document number.
 * **No consumption-tax breakdown.** Only amounts are printed — no tax rate, tax amount, or tax-included/excluded split.
 * **No revenue stamp.** The receipt has no revenue stamp (収入印紙) field.
-* **Goods sponsorship lines are not printed.** Contract Menus with `isGoodsSponsorship = true` are left out of the invoice line items. A contract whose `totalAmount` is `0` (goods-sponsorship-only) gets no invoice, and — having no Payment — no receipt.
-* **Issuer information and bank transfer account come from the Year.** The committee name, postal code, address, contact email, and bank transfer account are read from the Contract's Year (`spec/model.md#Year`), maintained by an Administrator in the UI. They are not hard-coded in the frontend, so a change does not require a redeploy. If a required field is empty, generation is blocked and the UI lists the missing fields (`spec/model.md#Year` → required fields).
+* **Goods sponsorship lines are not printed.** SponsorshipContent with `isGoodsSponsorship = true` are left out of the invoice line items. A confirmed sponsorship whose `totalAmount` is `0` (goods-sponsorship-only) gets no invoice, and — having no Payment — no receipt.
+* **Issuer information and bank transfer account come from the Year.** The committee name, postal code, address, contact email, and bank transfer account are read from the ConfirmedSponsorship's Year (`spec/model.md#Year`), maintained by an Administrator in the UI. They are not hard-coded in the frontend, so a change does not require a redeploy. If a required field is empty, generation is blocked and the UI lists the missing fields (`spec/model.md#Year` → required fields).
 * **The seal image (印影) stays in the repository.** The receipt keeps using `apps/web/public/images/43rd_Stamp.png`, as today. No seal-image management feature is built. This was the user's decision on Issue #176: the seal is not moved out of the public repository (the bank account is — see above).
 
 ### Receipt Timing
@@ -448,7 +448,7 @@ In face-to-face contracts, the member brings both the invoice and the receipt an
 
 The amount is editable in the generation dialog in both cases. When a `WAITING` Payment already has a `receivedAmount` (part of a split payment), whether the default should be that value instead of the billed amount is **TBD**.
 
-A contract with `totalAmount = 0` (goods-sponsorship-only) has no Payment and still gets neither an invoice nor a receipt.
+A confirmed sponsorship with `totalAmount = 0` (goods-sponsorship-only) has no Payment and still gets neither an invoice nor a receipt.
 
 ### Related Use Cases
 
@@ -513,8 +513,8 @@ Important business operations shall be traceable through Activity Logs. The oper
 | -------------------- | --------------------- |
 | Festival Year        | UC-01, UC-15           |
 | Company              | UC-02, UC-13           |
-| Yearly Company       | UC-02, UC-04, UC-11    |
-| Sponsorship Contract | UC-06                  |
+| Company (year-scoped)| UC-02, UC-04, UC-11    |
+| Confirmed Sponsorship| UC-06                  |
 | Sponsorship Menu     | UC-07, UC-08           |
 | Payment              | UC-09                  |
 | Activity History     | UC-14                  |

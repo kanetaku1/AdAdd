@@ -8,8 +8,8 @@ import {
 } from "@/lib/mock/companies"
 import { mockYears, registerCompanyToYear } from "@/lib/mock/years"
 import type { BulkError, BulkResult } from "@/types/bulk"
-import type { Company } from "@/types/company"
-import type { CompanyStatus } from "@/types/yearly-company"
+import type { CompanyMaster } from "@/types/company-master"
+import type { CompanyStatus } from "@/types/company"
 
 export const COMPANY_CSV_HEADERS = [
   "companyName",
@@ -40,16 +40,16 @@ export const COMPANY_CSV_EXAMPLE_ROW = [
 ]
 
 /**
- * One imported Company. `companyStatus` is the status its Yearly Company
+ * One imported CompanyMaster. `companyStatus` is the status its Company
  * gets in the active Year; absent when no Year is active
  * (spec/api.md#Bulk Import Companies).
  */
-export type CompanyImportRow = Company & { companyStatus?: CompanyStatus }
+export type CompanyImportRow = CompanyMaster & { companyStatus?: CompanyStatus }
 
 const PREVIOUS_YEAR_CONTRACT_VALUES = ["あり", "なし", ""]
 
 /**
- * Data access for the Company domain (spec/frontend.md#Company Management).
+ * Data access for the CompanyMaster domain (spec/frontend.md#CompanyMaster Management).
  *
  * Modes (same convention as lib/data/sponsorship.ts, Issue #17):
  * - API mode (`NEXT_PUBLIC_API_BASE_URL` set): MySQL/API only. Errors propagate.
@@ -58,19 +58,19 @@ const PREVIOUS_YEAR_CONTRACT_VALUES = ["あり", "なし", ""]
  * Never fall back from API failures to mock reads/writes.
  */
 
-export type CompanyInput = Omit<Company, "id" | "createdAt" | "updatedAt">
+export type CompanyInput = Omit<CompanyMaster, "id" | "createdAt" | "updatedAt">
 
-export async function listCompanies(): Promise<Company[]> {
+export async function listCompanies(): Promise<CompanyMaster[]> {
   if (isApiEnabled()) {
-    return apiFetch<Company[]>("/companies")
+    return apiFetch<CompanyMaster[]>("/company-masters")
   }
   return [...mockCompanies]
 }
 
-export async function getCompany(id: string): Promise<Company | null> {
+export async function getCompanyMaster(id: string): Promise<CompanyMaster | null> {
   if (isApiEnabled()) {
     try {
-      return await apiFetch<Company>(`/companies/${id}`)
+      return await apiFetch<CompanyMaster>(`/company-masters/${id}`)
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) return null
       throw err
@@ -79,9 +79,9 @@ export async function getCompany(id: string): Promise<Company | null> {
   return mockCompanies.find((c) => c.id === id) ?? null
 }
 
-export async function createCompany(input: CompanyInput): Promise<Company> {
+export async function createCompany(input: CompanyInput): Promise<CompanyMaster> {
   if (isApiEnabled()) {
-    return apiFetch<Company>("/companies", {
+    return apiFetch<CompanyMaster>("/company-masters", {
       method: "POST",
       body: JSON.stringify(input),
     })
@@ -92,9 +92,9 @@ export async function createCompany(input: CompanyInput): Promise<Company> {
 export async function updateCompany(
   id: string,
   input: Partial<CompanyInput>
-): Promise<Company> {
+): Promise<CompanyMaster> {
   if (isApiEnabled()) {
-    return apiFetch<Company>(`/companies/${id}`, {
+    return apiFetch<CompanyMaster>(`/company-masters/${id}`, {
       method: "PATCH",
       body: JSON.stringify(input),
     })
@@ -103,13 +103,13 @@ export async function updateCompany(
 }
 
 /**
- * DELETE /companies/{id} (spec/api.md#Delete Company). Administrator only;
+ * DELETE /companies/{id} (spec/api.md#Delete CompanyMaster). Administrator only;
  * callers must gate the action with `canAccess(roles, ["ADMINISTRATOR"])`.
- * A Company with a Yearly Company is rejected by the API with 409 CONFLICT.
+ * A CompanyMaster with a Company (year-scoped) is rejected by the API with 409 CONFLICT.
  */
 export async function deleteCompany(id: string): Promise<void> {
   if (isApiEnabled()) {
-    await apiFetch(`/companies/${id}`, { method: "DELETE" })
+    await apiFetch(`/company-masters/${id}`, { method: "DELETE" })
     return
   }
   removeMockCompany(id)
@@ -232,7 +232,7 @@ export async function bulkImportCompanies(
     const body = new FormData()
     body.append("file", file)
     body.append("dryRun", dryRun ? "true" : "false")
-    return apiFetch<BulkResult<CompanyImportRow>>("/companies/bulk", {
+    return apiFetch<BulkResult<CompanyImportRow>>("/company-masters/bulk", {
       method: "POST",
       body,
     })

@@ -35,14 +35,14 @@ func TestDateUnmarshalJSONRejectsRFC3339(t *testing.T) {
 	}
 }
 
-func TestSponsorshipContractContractDateRoundTrip(t *testing.T) {
-	body := []byte(`{"contractDate":"2026-06-01","totalAmount":"1000"}`)
-	var c SponsorshipContract
+func TestConfirmedSponsorshipConfirmedDateRoundTrip(t *testing.T) {
+	body := []byte(`{"confirmedDate":"2026-06-01","totalAmount":"1000"}`)
+	var c ConfirmedSponsorship
 	if err := json.Unmarshal(body, &c); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if c.ContractDate == nil {
-		t.Fatalf("expected ContractDate to be set")
+	if c.ConfirmedDate == nil {
+		t.Fatalf("expected ConfirmedDate to be set")
 	}
 
 	out, err := json.Marshal(c)
@@ -53,7 +53,7 @@ func TestSponsorshipContractContractDateRoundTrip(t *testing.T) {
 	if err := json.Unmarshal(out, &roundTripped); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if got, want := roundTripped["contractDate"], "2026-06-01"; got != want {
+	if got, want := roundTripped["confirmedDate"], "2026-06-01"; got != want {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 }

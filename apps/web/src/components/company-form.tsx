@@ -20,11 +20,11 @@ import { useCurrentUser } from "@/components/current-user-provider"
 import { createCompany, updateCompany } from "@/lib/data/companies"
 import { getErrorMessage } from "@/lib/errors"
 import { canAccess } from "@/lib/auth/roles"
-import type { Company } from "@/types/company"
+import type { CompanyMaster } from "@/types/company-master"
 
 const ALLOWED_ROLES = ["SPONSORSHIP_MEMBER", "ADMINISTRATOR"]
 
-type CompanyFormValues = Omit<Company, "id" | "createdAt" | "updatedAt">
+type CompanyFormValues = Omit<CompanyMaster, "id" | "createdAt" | "updatedAt">
 
 const EMPTY_VALUES: CompanyFormValues = {
   companyName: "",
@@ -40,7 +40,7 @@ const EMPTY_VALUES: CompanyFormValues = {
 }
 
 /**
- * Create/edit form for Company (spec/model.md#Company).
+ * Create/edit form for CompanyMaster (spec/model.md#CompanyMaster).
  * Shared by /companies/new and /companies/[id] so the two screens never drift apart.
  */
 export function CompanyForm({
@@ -48,7 +48,7 @@ export function CompanyForm({
   initialValue,
 }: {
   mode: "create" | "edit"
-  initialValue?: Company
+  initialValue?: CompanyMaster
 }) {
   const router = useRouter()
   const { currentUser } = useCurrentUser()
@@ -79,7 +79,7 @@ export function CompanyForm({
         }
         await updateCompany(initialValue.id, diff)
       }
-      router.push("/companies")
+      router.push("/company-masters")
       router.refresh()
     } catch (e) {
       setError(getErrorMessage(e, { fallback: "保存に失敗しました" }))
@@ -212,7 +212,7 @@ export function CompanyForm({
           <Button
             type="button"
             variant="outline"
-            render={<Link href="/companies" />}
+            render={<Link href="/company-masters" />}
           >
             キャンセル
           </Button>

@@ -6,10 +6,10 @@ test("過去年度は財務情報も含めて閲覧専用", async ({ page }) => 
   await actAs(page, seedUsers.finance)
   await page.goto("/years")
 
-  await page.getByRole("link", { name: "2025", exact: true }).click()
-  await expect(page).toHaveURL(/\/yearly-companies\?yearId=/)
+  await page.getByRole("link", { name: "第44回（2025）", exact: true }).click()
+  await expect(page).toHaveURL(/\/companies\?yearId=/)
   await expect(page.getByRole("status")).toHaveText(
-    "過去の年度（2025）を表示しています。変更できません。"
+    "過去の年度（第44回）を表示しています。変更できません。"
   )
 
   const companyRow = page
@@ -27,15 +27,15 @@ test("過去年度は財務情報も含めて閲覧専用", async ({ page }) => 
 
   await page.getByRole("link", { name: "ダッシュボード", exact: true }).click()
   await expect(page).toHaveURL(/\?yearId=/)
-  await expect(page.getByText("2025年度 協賛活動サマリ")).toBeVisible()
+  await expect(page.getByText("第44回 協賛活動サマリ")).toBeVisible()
   await expect(
-    page.getByRole("status").filter({ hasText: "過去の年度（2025）" })
+    page.getByRole("status").filter({ hasText: "過去の年度（第44回）" })
   ).toBeVisible()
 
   await page.getByRole("link", { name: "企業一覧", exact: true }).click()
-  await expect(page).toHaveURL("/companies")
+  await expect(page).toHaveURL("/company-masters")
   await expect(
-    page.getByRole("status").filter({ hasText: "過去の年度（2025）" })
+    page.getByRole("status").filter({ hasText: "過去の年度（第44回）" })
   ).toHaveCount(0)
   await expect(
     page.getByRole("link", { name: "企業一覧", exact: true })
@@ -44,16 +44,16 @@ test("過去年度は財務情報も含めて閲覧専用", async ({ page }) => 
 
   await page.getByRole("link", { name: "年度", exact: true }).click()
   await expect(page.getByText("表示対象", { exact: true })).toHaveCount(0)
-  await page.getByRole("link", { name: "2025", exact: true }).click()
-  await expect(page).toHaveURL(/\/yearly-companies\?yearId=/)
+  await page.getByRole("link", { name: "第44回（2025）", exact: true }).click()
+  await expect(page).toHaveURL(/\/companies\?yearId=/)
   await expect(
-    page.getByRole("status").filter({ hasText: "過去の年度（2025）" })
+    page.getByRole("status").filter({ hasText: "過去の年度（第44回）" })
   ).toBeVisible()
 
   await page.getByRole("link", { name: "財務", exact: true }).click()
   await expect(page).toHaveURL(/\/finance\?yearId=/)
   await expect(
-    page.getByRole("status").filter({ hasText: "過去の年度（2025）" })
+    page.getByRole("status").filter({ hasText: "過去の年度（第44回）" })
   ).toBeVisible()
 
   for (const column of ["実入金額", "差額", "備考"]) {

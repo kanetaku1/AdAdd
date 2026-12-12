@@ -59,7 +59,7 @@ func newAPI(t *testing.T) *echo.Echo {
 	testdb.Open(t)
 
 	handler.InitAuth(testSessionIssuer, nil)
-	handler.SetContractMenuDriveOperatorFactory(func() handler.ContractMenuDriveOperator {
+	handler.SetSponsorshipContentDriveOperatorFactory(func() handler.SponsorshipContentDriveOperator {
 		return integrationDriveOperator{}
 	})
 	server := echo.New()

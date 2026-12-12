@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestContractMenuDriveFileMigrationPreservesLegacyDataBeforeDroppingColumns(t *testing.T) {
+func TestAdDataFileMigrationPreservesLegacyDataBeforeDroppingColumns(t *testing.T) {
 	_, file, _, _ := runtime.Caller(0)
 	path := filepath.Join(filepath.Dir(file), "..", "..", "migrations", "0002_create_contract_menu_drive_files.up.sql")
 	contents, err := os.ReadFile(path)

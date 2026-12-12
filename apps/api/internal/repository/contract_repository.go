@@ -6,12 +6,12 @@ import (
 	"gorm.io/gorm"
 )
 
-type ContractRepository struct{}
+type ConfirmedSponsorshipRepository struct{}
 
-func NewContractRepository() *ContractRepository { return &ContractRepository{} }
+func NewConfirmedSponsorshipRepository() *ConfirmedSponsorshipRepository { return &ConfirmedSponsorshipRepository{} }
 
-func (r *ContractRepository) GetByID(id string) (*model.SponsorshipContract, error) {
-	var c model.SponsorshipContract
+func (r *ConfirmedSponsorshipRepository) GetByID(id string) (*model.ConfirmedSponsorship, error) {
+	var c model.ConfirmedSponsorship
 	if db.DB == nil {
 		return nil, gorm.ErrRecordNotFound
 	}
@@ -21,16 +21,16 @@ func (r *ContractRepository) GetByID(id string) (*model.SponsorshipContract, err
 	return &c, nil
 }
 
-func (r *ContractRepository) GetByYearlyCompanyID(yearlyCompanyId string) (*model.SponsorshipContract, error) {
-	var c model.SponsorshipContract
+func (r *ConfirmedSponsorshipRepository) GetByCompanyID(companyId string) (*model.ConfirmedSponsorship, error) {
+	var c model.ConfirmedSponsorship
 	// If DB is not initialized (unit tests), return record not found to let caller proceed safely
 	if db.DB == nil {
 		return nil, gorm.ErrRecordNotFound
 	}
-	if err := db.DB.First(&c, "yearly_company_id = ?", yearlyCompanyId).Error; err != nil {
+	if err := db.DB.First(&c, "company_id = ?", companyId).Error; err != nil {
 		return nil, err
 	}
 	return &c, nil
 }
 
-func (r *ContractRepository) Create(c *model.SponsorshipContract) error { return db.DB.Create(c).Error }
+func (r *ConfirmedSponsorshipRepository) Create(c *model.ConfirmedSponsorship) error { return db.DB.Create(c).Error }

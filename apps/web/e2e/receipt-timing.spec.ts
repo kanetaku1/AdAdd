@@ -16,16 +16,16 @@ test("入金待ちの領収書は入金日の入力が必要で、確認済み�
   // Set up document issuer info so the receipt download button is enabled.
   await setUpDocumentIssuer(page, "year_2026")
 
-  await page.goto("/companies/new")
+  await page.goto("/company-masters/new")
   await page.getByLabel("会社名").fill(companyName)
   await page.getByLabel("フリガナ").fill("イーツーイーリョウシュウショ")
   await page.getByRole("button", { name: "登録", exact: true }).click()
-  await expect(page).toHaveURL(/\/companies$/)
+  await expect(page).toHaveURL(/\/company-masters$/)
   const companyRow = page.getByRole("row").filter({ hasText: companyName })
-  await companyRow.getByRole("button", { name: "2026年度に登録" }).click()
-  await expect(companyRow.getByRole("button", { name: "2026年度に登録" })).toHaveCount(0)
+  await companyRow.getByRole("button", { name: "第45回年度に登録" }).click()
+  await expect(companyRow.getByRole("button", { name: "第45回年度に登録" })).toHaveCount(0)
 
-  await page.goto("/yearly-companies")
+  await page.goto("/companies")
   await page.getByPlaceholder("企業名で検索").fill(companyName)
   await page.getByRole("link", { name: companyName, exact: true }).click()
   await expect(page.getByRole("heading", { level: 1, name: companyName })).toBeVisible()

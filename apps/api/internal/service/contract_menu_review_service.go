@@ -15,7 +15,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-type ContractMenuChecklistItem struct {
+type SponsorshipContentChecklistItem struct {
 	Code        string `json:"code"`
 	Label       string `json:"label"`
 	Description string `json:"description"`
@@ -25,24 +25,24 @@ const (
 	ReviewItemPass                  = "PASS"
 	ReviewItemFail                  = "FAIL"
 	ReviewItemNotApplicable         = "NOT_APPLICABLE"
-	MaxContractMenuReviewNoteLength = 2000
+	MaxSponsorshipContentReviewNoteLength = 2000
 )
 
-var commonPDFReviewChecklist = []ContractMenuChecklistItem{
+var commonPDFReviewChecklist = []SponsorshipContentChecklistItem{
 	{Code: "TEXT_OUTLINED", Label: "テキストがアウトライン化されている", Description: "PDF提出時に確認します。フォントトラブルを防止するための項目です。"},
 	{Code: "COLOR_MODE_CMYK", Label: "カラーモードがCMYKになっている", Description: "PDF提出時に確認します。印刷時の色再現性を確保するための項目です。"},
 	{Code: "PHOTOS_EMBEDDED", Label: "写真がある場合は埋め込まれている", Description: "PDF内に写真がある場合に確認します。写真を使用していない場合は「対象外」を選択します。"},
 	{Code: "LOGO_BACKGROUND_TRANSPARENT", Label: "ロゴデータの背景が透過されている", Description: "ロゴデータはPDFまたはPNGで提出できます。ロゴデータを含まない場合は「対象外」を選択します。"},
 }
 
-var adDataReviewChecklist = append(append([]ContractMenuChecklistItem{}, commonPDFReviewChecklist...), ContractMenuChecklistItem{
+var adDataReviewChecklist = append(append([]SponsorshipContentChecklistItem{}, commonPDFReviewChecklist...), SponsorshipContentChecklistItem{
 	Code:  "MEDIA_REQUIREMENTS_MET",
 	Label: "契約した広告枠のサイズ・比率・枚数を満たしている",
 	Description: "パンフレット: 1/8ページ 44×62mm (22:31)、1/4ページ 44×130mm (22:65)、1/2ページ 92×130mm (46:65)、1ページ 190×130mm (19:13)、2ページ見開き (190×130mm)×2。" +
 		"ホームページ: 2:3。ステージ裏横断幕: 2378×841mm、1枚のデータ。総合研究棟横断幕: 4000×1000mm。うちわ: 指定テンプレート。SNS: 4:5の縦長、2～3枚。",
 })
 
-func contractMenuReviewChecklist(kind string) []ContractMenuChecklistItem {
+func sponsorshipContentReviewChecklist(kind string) []SponsorshipContentChecklistItem {
 	if kind == "MATERIAL" {
 		return commonPDFReviewChecklist
 	}
@@ -52,30 +52,30 @@ func contractMenuReviewChecklist(kind string) []ContractMenuChecklistItem {
 	return nil
 }
 
-type ContractMenuFileReviewInput struct {
+type AdDataReviewInput struct {
 	FileID string
 	Items  map[string]string
 }
 
-type ContractMenuReviewWorkflow struct {
-	Checklist   []ContractMenuChecklistItem       `json:"checklist"`
-	Submissions []model.ContractMenuSubmission    `json:"submissions"`
-	Events      []model.ContractMenuWorkflowEvent `json:"events"`
+type SponsorshipContentReviewWorkflow struct {
+	Checklist   []SponsorshipContentChecklistItem       `json:"checklist"`
+	Submissions []model.AdDataSubmission    `json:"submissions"`
+	Events      []model.AdDataEvent `json:"events"`
 }
 
-type ContractMenuReviewResult struct {
+type SponsorshipContentReviewResult struct {
 	Status        string                      `json:"status"`
 	SlackDelivery SlackDeliveryResult         `json:"slackDelivery"`
-	Workflow      *ContractMenuReviewWorkflow `json:"workflow"`
+	Workflow      *SponsorshipContentReviewWorkflow `json:"workflow"`
 }
 
-func (s *ContractMenuService) GetReviewWorkflow(contractMenuID string) (*ContractMenuReviewWorkflow, error) {
-	if _, err := s.repo.GetByID(contractMenuID); err != nil {
+func (s *SponsorshipContentService) GetReviewWorkflow(sponsorshipContentID string) (*SponsorshipContentReviewWorkflow, error) {
+	if _, err := s.repo.GetByID(sponsorshipContentID); err != nil {
 		return nil, err
 	}
 
-	var submissions []model.ContractMenuSubmission
-	if err := db.DB.Where("contract_menu_id = ?", contractMenuID).
+	var submissions []model.AdDataSubmission
+	if err := db.DB.Where("sponsorship_content_id = ?", sponsorshipContentID).
 		Preload("Files", func(q *gorm.DB) *gorm.DB { return q.Order("created_at ASC, id ASC") }).
 		Preload("Reviews", func(q *gorm.DB) *gorm.DB { return q.Order("reviewed_at ASC, id ASC") }).
 		Preload("Reviews.Items", func(q *gorm.DB) *gorm.DB { return q.Order("created_at ASC, id ASC") }).
@@ -83,38 +83,38 @@ func (s *ContractMenuService) GetReviewWorkflow(contractMenuID string) (*Contrac
 		return nil, err
 	}
 
-	var events []model.ContractMenuWorkflowEvent
-	if err := db.DB.Table("contract_menu_workflow_events AS events").
+	var events []model.AdDataEvent
+	if err := db.DB.Table("ad_data_events AS events").
 		Select("events.*, users.name AS actor_name").
 		Joins("LEFT JOIN users ON users.id = events.actor_id AND users.deleted_at IS NULL").
-		Where("events.contract_menu_id = ?", contractMenuID).
+		Where("events.sponsorship_content_id = ?", sponsorshipContentID).
 		Order("events.created_at ASC, events.id ASC").Scan(&events).Error; err != nil {
 		return nil, err
 	}
 
-	checklist := []ContractMenuChecklistItem{}
+	checklist := []SponsorshipContentChecklistItem{}
 	if len(submissions) > 0 {
-		checklist = contractMenuReviewChecklist(submissions[len(submissions)-1].Kind)
+		checklist = sponsorshipContentReviewChecklist(submissions[len(submissions)-1].Kind)
 	}
-	return &ContractMenuReviewWorkflow{
+	return &SponsorshipContentReviewWorkflow{
 		Checklist:   checklist,
 		Submissions: submissions,
 		Events:      events,
 	}, nil
 }
 
-func validateContractMenuReviewInputs(files []model.ContractMenuDriveFile, checklist []ContractMenuChecklistItem, inputs []ContractMenuFileReviewInput) (map[string]ContractMenuFileReviewInput, bool, []string, error) {
+func validateSponsorshipContentReviewInputs(files []model.AdDataFile, checklist []SponsorshipContentChecklistItem, inputs []AdDataReviewInput) (map[string]AdDataReviewInput, bool, []string, error) {
 	if len(files) == 0 || len(inputs) != len(files) {
-		return nil, false, nil, fmt.Errorf("%w: every file must be reviewed", ErrInvalidContractMenuReview)
+		return nil, false, nil, fmt.Errorf("%w: every file must be reviewed", ErrInvalidSponsorshipContentReview)
 	}
 
-	byFile := make(map[string]ContractMenuFileReviewInput, len(inputs))
+	byFile := make(map[string]AdDataReviewInput, len(inputs))
 	for _, input := range inputs {
 		if input.FileID == "" {
-			return nil, false, nil, fmt.Errorf("%w: fileId is required", ErrInvalidContractMenuReview)
+			return nil, false, nil, fmt.Errorf("%w: fileId is required", ErrInvalidSponsorshipContentReview)
 		}
 		if _, duplicate := byFile[input.FileID]; duplicate {
-			return nil, false, nil, fmt.Errorf("%w: duplicate fileId", ErrInvalidContractMenuReview)
+			return nil, false, nil, fmt.Errorf("%w: duplicate fileId", ErrInvalidSponsorshipContentReview)
 		}
 		byFile[input.FileID] = input
 	}
@@ -124,15 +124,15 @@ func validateContractMenuReviewInputs(files []model.ContractMenuDriveFile, check
 	for _, file := range files {
 		input, ok := byFile[file.ID]
 		if !ok || len(input.Items) != len(checklist) {
-			return nil, false, nil, fmt.Errorf("%w: checklist is incomplete", ErrInvalidContractMenuReview)
+			return nil, false, nil, fmt.Errorf("%w: checklist is incomplete", ErrInvalidSponsorshipContentReview)
 		}
 		for _, definition := range checklist {
 			result, exists := input.Items[definition.Code]
 			if !exists {
-				return nil, false, nil, fmt.Errorf("%w: checklist is incomplete", ErrInvalidContractMenuReview)
+				return nil, false, nil, fmt.Errorf("%w: checklist is incomplete", ErrInvalidSponsorshipContentReview)
 			}
 			if result != ReviewItemPass && result != ReviewItemFail && result != ReviewItemNotApplicable {
-				return nil, false, nil, fmt.Errorf("%w: invalid checklist result", ErrInvalidContractMenuReview)
+				return nil, false, nil, fmt.Errorf("%w: invalid checklist result", ErrInvalidSponsorshipContentReview)
 			}
 			if result == ReviewItemFail {
 				allPassed = false
@@ -143,44 +143,44 @@ func validateContractMenuReviewInputs(files []model.ContractMenuDriveFile, check
 	return byFile, allPassed, missingLabels, nil
 }
 
-func (s *ContractMenuService) ReviewSubmission(contractMenuID, submissionID, reviewerID, note string, inputs []ContractMenuFileReviewInput) (*ContractMenuReviewResult, error) {
+func (s *SponsorshipContentService) ReviewSubmission(sponsorshipContentID, submissionID, reviewerID, note string, inputs []AdDataReviewInput) (*SponsorshipContentReviewResult, error) {
 	note = strings.TrimSpace(note)
-	if utf8.RuneCountInString(note) > MaxContractMenuReviewNoteLength {
-		return nil, fmt.Errorf("%w: note must be at most %d characters", ErrInvalidContractMenuReview, MaxContractMenuReviewNoteLength)
+	if utf8.RuneCountInString(note) > MaxSponsorshipContentReviewNoteLength {
+		return nil, fmt.Errorf("%w: note must be at most %d characters", ErrInvalidSponsorshipContentReview, MaxSponsorshipContentReviewNoteLength)
 	}
 	var reviewNote *string
 	if note != "" {
 		reviewNote = &note
 	}
 	targetStatus := ""
-	yearlyCompanyID := ""
+	companyID := ""
 	missingItems := make([]string, 0)
 	err := db.WithTx(func(tx *gorm.DB) error {
-		if err := ensureContractMenuActiveYear(tx, contractMenuID); err != nil {
+		if err := ensureSponsorshipContentActiveYear(tx, sponsorshipContentID); err != nil {
 			return err
 		}
 
-		var menu model.ContractMenu
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&menu, "id = ?", contractMenuID).Error; err != nil {
+		var menu model.SponsorshipContent
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&menu, "id = ?", sponsorshipContentID).Error; err != nil {
 			return err
 		}
-		var current model.ContractMenuSubmission
+		var current model.AdDataSubmission
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("contract_menu_id = ?", contractMenuID).
+			Where("sponsorship_content_id = ?", sponsorshipContentID).
 			Order("submission_sequence DESC").First(&current).Error; err != nil {
 			return err
 		}
 		if current.ID != submissionID || current.ReviewStatus != "PENDING" || current.Kind == "FINAL_DATA" {
-			return fmt.Errorf("%w: submission is not reviewable", ErrInvalidContractMenuReview)
+			return fmt.Errorf("%w: submission is not reviewable", ErrInvalidSponsorshipContentReview)
 		}
 
-		var files []model.ContractMenuDriveFile
+		var files []model.AdDataFile
 		if err := tx.Where("submission_id = ?", submissionID).
 			Order("created_at ASC, id ASC").Find(&files).Error; err != nil {
 			return err
 		}
-		checklist := contractMenuReviewChecklist(current.Kind)
-		byFile, allPassed, missingLabels, err := validateContractMenuReviewInputs(files, checklist, inputs)
+		checklist := sponsorshipContentReviewChecklist(current.Kind)
+		byFile, allPassed, missingLabels, err := validateSponsorshipContentReviewInputs(files, checklist, inputs)
 		if err != nil {
 			return err
 		}
@@ -199,9 +199,9 @@ func (s *ContractMenuService) ReviewSubmission(contractMenuID, submissionID, rev
 					break
 				}
 			}
-			review := &model.ContractMenuFileReview{
+			review := &model.AdDataReview{
 				SubmissionID:            submissionID,
-				ContractMenuDriveFileID: file.ID,
+				AdDataFileID: file.ID,
 				ReviewerID:              optionalUserID(reviewerID),
 				Result:                  result,
 				ReviewedAt:              now,
@@ -210,7 +210,7 @@ func (s *ContractMenuService) ReviewSubmission(contractMenuID, submissionID, rev
 				return err
 			}
 			for _, definition := range checklist {
-				item := &model.ContractMenuFileReviewItem{
+				item := &model.AdDataReviewItem{
 					ReviewID: review.ID, ItemCode: definition.Code, Label: definition.Label,
 					Result: input.Items[definition.Code],
 				}
@@ -225,7 +225,7 @@ func (s *ContractMenuService) ReviewSubmission(contractMenuID, submissionID, rev
 		if allPassed {
 			reviewStatus = "APPROVED"
 			targetStatus = "COMPLETED"
-			if menu.ProductionType != nil && *menu.ProductionType == "INTERNAL" {
+			if menu.ProductionSource != nil && *menu.ProductionSource == "INTERNAL" {
 				targetStatus = "MATERIAL_COMPLETED"
 			}
 		}
@@ -241,22 +241,22 @@ func (s *ContractMenuService) ReviewSubmission(contractMenuID, submissionID, rev
 			return err
 		}
 
-		logContext, err := loadContractMenuFileLogContext(tx, contractMenuID)
+		logContext, err := loadSponsorshipContentFileLogContext(tx, sponsorshipContentID)
 		if err != nil {
 			return err
 		}
 		if menu.Status != targetStatus {
-			if err := writeActivityLog(tx, logContext.YearlyCompanyID, reviewerID, model.EventContractMenuStatusUpdated,
-				contractMenuStatusLogMessage(logContext.MenuName, menu.Status, targetStatus)); err != nil {
+			if err := writeActivityLog(tx, logContext.CompanyID, reviewerID, model.EventSponsorshipContentStatusUpdated,
+				sponsorshipContentStatusLogMessage(logContext.MenuName, menu.Status, targetStatus)); err != nil {
 				return err
 			}
 		}
-		yearlyCompanyID = logContext.YearlyCompanyID
+		companyID = logContext.CompanyID
 		details, _ := json.Marshal(map[string]interface{}{
 			"result": reviewStatus, "status": targetStatus, "missingItems": missingLabels, "note": note,
 		})
-		return tx.Create(&model.ContractMenuWorkflowEvent{
-			ContractMenuID: contractMenuID,
+		return tx.Create(&model.AdDataEvent{
+			SponsorshipContentID: sponsorshipContentID,
 			SubmissionID:   &submissionID,
 			EventType:      "SUBMISSION_REVIEWED",
 			ActorID:        optionalUserID(reviewerID),
@@ -270,7 +270,7 @@ func (s *ContractMenuService) ReviewSubmission(contractMenuID, submissionID, rev
 	delivery := SlackDeliveryResult{Status: "NOT_REQUIRED"}
 	if len(missingItems) > 0 || note != "" {
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-		delivery = NotifyAssigneeReviewChanges(ctx, yearlyCompanyID, missingItems, note)
+		delivery = NotifyAssigneeReviewChanges(ctx, companyID, missingItems, note)
 		cancel()
 		details, _ := json.Marshal(map[string]interface{}{
 			"status": delivery.Status, "reason": delivery.Reason,
@@ -281,8 +281,8 @@ func (s *ContractMenuService) ReviewSubmission(contractMenuID, submissionID, rev
 		// temporary DB failure here is logged but must not make a successful
 		// review appear to have failed. If delivery-event audit durability becomes
 		// mandatory, move this follow-up to a transactional outbox with retries.
-		if err := db.DB.Create(&model.ContractMenuWorkflowEvent{
-			ContractMenuID: contractMenuID,
+		if err := db.DB.Create(&model.AdDataEvent{
+			SponsorshipContentID: sponsorshipContentID,
 			SubmissionID:   &submissionID,
 			EventType:      "SLACK_NOTIFICATION_" + delivery.Status,
 			ActorID:        optionalUserID(reviewerID),
@@ -292,9 +292,9 @@ func (s *ContractMenuService) ReviewSubmission(contractMenuID, submissionID, rev
 		}
 	}
 
-	workflow, err := s.GetReviewWorkflow(contractMenuID)
+	workflow, err := s.GetReviewWorkflow(sponsorshipContentID)
 	if err != nil {
 		return nil, err
 	}
-	return &ContractMenuReviewResult{Status: targetStatus, SlackDelivery: delivery, Workflow: workflow}, nil
+	return &SponsorshipContentReviewResult{Status: targetStatus, SlackDelivery: delivery, Workflow: workflow}, nil
 }

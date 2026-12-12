@@ -14,13 +14,13 @@ func TestNotFoundAndBusinessRuleErrorsAreNotServerErrors(t *testing.T) {
 	actor := newActors(t)
 	member := actor.sponsorshipMember
 
-	companyID := createCompany(t, actor.administrator, "エラー確認株式会社")
+	companyID := createCompanyMaster(t, actor.administrator, "エラー確認株式会社")
 	previousYearID := createYear(t, actor.administrator, "2025", festivalDate(2025, 4, 1), festivalDate(2025, 11, 30))
 	previousMenuID := createSponsorshipMenu(t, actor.administrator, previousYearID, "前年度メニュー", 50000)
 	yearID := createYear(t, actor.administrator, "2026", festivalDate(2026, 4, 1), festivalDate(2026, 11, 30))
 	pamphletMenuID := createSponsorshipMenu(t, actor.administrator, yearID, "パンフレット広告", 80000)
-	contract := createContract(t, member, loadYearlyCompany(t, yearID, companyID).ID,
-		map[string]any{"sponsorshipMenuId": pamphletMenuID, "quantity": 1, "productionType": "COMPANY"})
+	contract := createContract(t, member, loadCompany(t, yearID, companyID).ID,
+		map[string]any{"sponsorshipMenuId": pamphletMenuID, "quantity": 1, "productionSource": "COMPANY"})
 
 	cases := []struct {
 		name    string
@@ -33,20 +33,20 @@ func TestNotFoundAndBusinessRuleErrorsAreNotServerErrors(t *testing.T) {
 	}{
 		{
 			"add Contract Menu to an unknown contract", member,
-			http.MethodPost, "/contracts/" + unknownID + "/menus",
-			map[string]any{"sponsorshipMenuId": pamphletMenuID, "quantity": 1, "productionType": "COMPANY"},
+			http.MethodPost, "/confirmed-sponsorships/" + unknownID + "/sponsorship-contents",
+			map[string]any{"sponsorshipMenuId": pamphletMenuID, "quantity": 1, "productionSource": "COMPANY"},
 			http.StatusNotFound, "契約が見つかりません",
 		},
 		{
 			"add an unknown Sponsorship Menu", member,
-			http.MethodPost, "/contracts/" + contract.ID + "/menus",
-			map[string]any{"sponsorshipMenuId": unknownID, "quantity": 1, "productionType": "COMPANY"},
+			http.MethodPost, "/confirmed-sponsorships/" + contract.ID + "/sponsorship-contents",
+			map[string]any{"sponsorshipMenuId": unknownID, "quantity": 1, "productionSource": "COMPANY"},
 			http.StatusBadRequest, "協賛メニューが見つかりません: sponsorship menu not found",
 		},
 		{
 			"add another Year's Sponsorship Menu", member,
-			http.MethodPost, "/contracts/" + contract.ID + "/menus",
-			map[string]any{"sponsorshipMenuId": previousMenuID, "quantity": 1, "productionType": "COMPANY"},
+			http.MethodPost, "/confirmed-sponsorships/" + contract.ID + "/sponsorship-contents",
+			map[string]any{"sponsorshipMenuId": previousMenuID, "quantity": 1, "productionSource": "COMPANY"},
 			http.StatusBadRequest, "契約と異なる年度の協賛メニューは追加できません: sponsorship menu year does not match contract year",
 		},
 		{
@@ -57,8 +57,8 @@ func TestNotFoundAndBusinessRuleErrorsAreNotServerErrors(t *testing.T) {
 		},
 		{
 			"create a contract for an unknown Yearly Company", member,
-			http.MethodPost, "/yearly-companies/" + unknownID + "/contract",
-			map[string]any{"contractMenus": []map[string]any{{"sponsorshipMenuId": pamphletMenuID, "quantity": 1, "productionType": "COMPANY"}}},
+			http.MethodPost, "/companies/" + unknownID + "/confirmed-sponsorship",
+			map[string]any{"sponsorshipContents": []map[string]any{{"sponsorshipMenuId": pamphletMenuID, "quantity": 1, "productionSource": "COMPANY"}}},
 			http.StatusNotFound, "年度別企業が見つかりません",
 		},
 	}

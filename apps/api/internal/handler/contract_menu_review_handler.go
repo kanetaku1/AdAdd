@@ -9,8 +9,8 @@ import (
 	"gorm.io/gorm"
 )
 
-func getContractMenuReviewWorkflow(c echo.Context) error {
-	workflow, err := service.NewContractMenuService().GetReviewWorkflow(c.Param("id"))
+func getSponsorshipContentReviewWorkflow(c echo.Context) error {
+	workflow, err := service.NewSponsorshipContentService().GetReviewWorkflow(c.Param("id"))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return respondNotFound(c, "contract menu not found")
@@ -20,7 +20,7 @@ func getContractMenuReviewWorkflow(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": workflow, "message": "success"})
 }
 
-func reviewContractMenuSubmission(c echo.Context) error {
+func reviewAdDataSubmission(c echo.Context) error {
 	var body struct {
 		Note  string `json:"note"`
 		Files []struct {
@@ -32,12 +32,12 @@ func reviewContractMenuSubmission(c echo.Context) error {
 		return respondRequestBodyError(c, err, "invalid request body")
 	}
 
-	inputs := make([]service.ContractMenuFileReviewInput, 0, len(body.Files))
+	inputs := make([]service.AdDataReviewInput, 0, len(body.Files))
 	for _, file := range body.Files {
-		inputs = append(inputs, service.ContractMenuFileReviewInput{FileID: file.FileID, Items: file.Items})
+		inputs = append(inputs, service.AdDataReviewInput{FileID: file.FileID, Items: file.Items})
 	}
 	userID, _ := c.Get("userId").(string)
-	result, err := service.NewContractMenuService().ReviewSubmission(
+	result, err := service.NewSponsorshipContentService().ReviewSubmission(
 		c.Param("id"), c.Param("submissionId"), userID, body.Note, inputs,
 	)
 	if err != nil {
@@ -45,7 +45,7 @@ func reviewContractMenuSubmission(c echo.Context) error {
 		case errors.Is(err, gorm.ErrRecordNotFound):
 			return respondNotFound(c, "contract menu or submission not found")
 		case errors.Is(err, service.ErrPastYearReadOnly),
-			errors.Is(err, service.ErrInvalidContractMenuReview):
+			errors.Is(err, service.ErrInvalidSponsorshipContentReview):
 			return respondConflict(c, err.Error())
 		default:
 			return respondInternalServerError(c, err)

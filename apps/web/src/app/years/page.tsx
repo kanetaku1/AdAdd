@@ -72,12 +72,16 @@ function YearsPageContent() {
     setCreating(true)
     setCreateError(null)
     try {
-      const editionNumber = form.editionNumber ? parseInt(form.editionNumber, 10) : undefined
+      const editionNumber = form.editionNumber ? parseInt(form.editionNumber, 10) : 0
+      if (!editionNumber || isNaN(editionNumber)) {
+        setCreateError("回数を入力してください")
+        return
+      }
       await createYear({
         name: form.name,
         startDate: form.startDate,
         endDate: form.endDate,
-        editionNumber: editionNumber != null && !isNaN(editionNumber) ? editionNumber : undefined,
+        editionNumber,
       })
       await refresh()
       setForm(emptyForm())
@@ -194,8 +198,7 @@ function YearsPageContent() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>年度名</TableHead>
-              <TableHead>回数</TableHead>
+              <TableHead>年度</TableHead>
               <TableHead>開始日</TableHead>
               <TableHead>終了日</TableHead>
               <TableHead>状態</TableHead>
@@ -214,13 +217,12 @@ function YearsPageContent() {
                 <TableRow key={year.id}>
                   <TableCell className="font-medium">
                     <Link
-                      href={`/yearly-companies?yearId=${encodeURIComponent(year.id)}`}
+                      href={`/companies?yearId=${encodeURIComponent(year.id)}`}
                       className="hover:underline"
                     >
-                      {year.name}
+                      第{year.editionNumber}回（{year.name}）
                     </Link>
                   </TableCell>
-                  <TableCell>{year.editionNumber != null ? `第${year.editionNumber}回` : "—"}</TableCell>
                   <TableCell>{year.startDate}</TableCell>
                   <TableCell>{year.endDate}</TableCell>
                   <TableCell>

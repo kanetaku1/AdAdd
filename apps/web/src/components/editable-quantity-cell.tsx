@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * Inline-editable quantity cell (spec/frontend.md UI Principle 4;
- * Contract Menu List / Yearly Company Detail). Click-to-edit number;
+ * Contract Menu List / Company Detail). Click-to-edit number;
  * saves on blur or Enter. Values <= 0 are rejected locally. Uses the same
  * badge affordance as EditableProductionTypeCell so every editable cell in
  * the table reads alike at rest.

@@ -7,19 +7,19 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-func TestPatchContractMenuDetailsFallback(t *testing.T) {
+func TestPatchSponsorshipContentDetailsFallback(t *testing.T) {
 	testdb.Open(t)
 
 	contractID, menuID, paymentID := seedPaymentSyncContract(t, "WAITING", decimal.Zero)
-	svc := NewContractMenuService()
+	svc := NewSponsorshipContentService()
 
 	// 1. Create a Goods Sponsorship (unitPrice = 0). The total stays 0, so
 	// the WAITING Payment is removed (a goods-only contract has no Payment).
-	menu, err := svc.Add(contractID, ContractMenuInput{
+	menu, err := svc.Add(contractID, SponsorshipContentInput{
 		SponsorshipMenuID:  menuID,
 		Quantity:           1,
 		IsGoodsSponsorship: true,
-		ProductionType:     stringPointer("COMPANY"),
+		ProductionSource:     stringPointer("COMPANY"),
 	}, "user-test")
 	if err != nil {
 		t.Fatalf("create contract menu: %v", err)
@@ -30,7 +30,7 @@ func TestPatchContractMenuDetailsFallback(t *testing.T) {
 	// 2. Patch: change IsGoodsSponsorship to false, leaving unitPrice nil.
 	// Expectation: it falls back to the DefaultPrice (100) from the SponsorshipMenu
 	falseVal := false
-	updated, err := svc.PatchDetails(menu.ID, nil, nil, &falseVal, ProductionTypeChange{}, "user-test")
+	updated, err := svc.PatchDetails(menu.ID, nil, nil, &falseVal, ProductionSourceChange{}, "user-test")
 	if err != nil {
 		t.Fatalf("patch details failed: %v", err)
 	}
@@ -44,7 +44,7 @@ func TestPatchContractMenuDetailsFallback(t *testing.T) {
 	// 3. Patch: change IsGoodsSponsorship back to true, leaving unitPrice nil.
 	// Expectation: it should force unitPrice to 0.
 	trueVal := true
-	updated2, err2 := svc.PatchDetails(menu.ID, nil, nil, &trueVal, ProductionTypeChange{}, "user-test")
+	updated2, err2 := svc.PatchDetails(menu.ID, nil, nil, &trueVal, ProductionSourceChange{}, "user-test")
 	if err2 != nil {
 		t.Fatalf("patch details failed: %v", err2)
 	}

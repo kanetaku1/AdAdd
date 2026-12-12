@@ -8,7 +8,7 @@ Accepted — 2026-10-09
 
 ## Context
 
-Issue #129 allows multiple ad material files per Contract Menu.
+Issue #129 allows multiple ad material files per SponsorshipContent.
 PR #139 implements it, including file deletion.
 
 ### Business decisions (confirmed 2026-10-09)
@@ -60,7 +60,7 @@ a dedicated AdAdd identity, not with the operator's token.
 * Deleting a file in AdAdd moves the Drive original to the shared drive's trash
   (`trashed = true`). It is not permanently deleted.
   The shared drive trash keeps it for 30 days, so mistakes can be recovered in Drive.
-* The Contract Menu File reference is soft-deleted in MySQL (`deleted_at`),
+* The AdDataFile reference is soft-deleted in MySQL (`deleted_at`),
   consistent with other entities.
 * Each upload and deletion is recorded in the Activity Log.
 * If moving to the trash fails, AdAdd does not remove the reference and returns an error.
@@ -68,7 +68,7 @@ a dedicated AdAdd identity, not with the operator's token.
 
 ### Linking a Drive folder
 
-Any folder inside the shared drive can be linked to a Contract Menu (`driveFolderId`),
+Any folder inside the shared drive can be linked to a SponsorshipContent (`driveFolderId`),
 including folders created directly in Drive without AdAdd.
 The browser only sends the folder ID; `apps/api` accesses it with the AdAdd identity.
 
@@ -85,7 +85,7 @@ its query values must be safely escaped.
 `spec/api.md#Authorization Matrix` makes deletion Administrator-only.
 Ad material file deletion is an explicit exception, because handling ad material
 is the daily work of Sponsorship Members.
-Deleting a Contract Menu itself stays Administrator-only.
+Deleting a SponsorshipContent itself stays Administrator-only.
 
 ---
 
@@ -139,8 +139,8 @@ Kept as a fallback if neither identity in item 1 is allowed.
 
 ## Consequences
 
-* `spec/model.md`: remove "File uploads are append-only". Define soft deletion of Contract Menu Files.
-* `spec/api.md`: document `DELETE /contract-menus/{id}/files/{fileId}`, the upload endpoint
+* `spec/model.md`: remove "File uploads are append-only". Define soft deletion of Ad Data Files.
+* `spec/api.md`: document `DELETE /sponsorship-contents/{id}/files/{fileId}`, the upload endpoint
   without an access token, and the Authorization Matrix exception.
 * `spec/requirements.md` FR-011: reflect that AdAdd uploads to and trashes files in Drive.
 * `spec/architecture.md`: document the AdAdd Drive identity and how its credentials are managed.

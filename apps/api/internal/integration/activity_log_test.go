@@ -14,9 +14,9 @@ import (
 // (spec/api.md#Authorization Matrix, Issue #167).
 func TestActivityLogViewersByRole(t *testing.T) {
 	actor := newActors(t)
-	companyID := createCompany(t, actor.administrator, "活動記録閲覧テスト株式会社")
+	companyID := createCompanyMaster(t, actor.administrator, "活動記録閲覧テスト株式会社")
 	yearID := createYear(t, actor.administrator, "2026", festivalDate(2026, 4, 1), festivalDate(2026, 11, 30))
-	path := "/yearly-companies/" + loadYearlyCompany(t, yearID, companyID).ID + "/activity-logs"
+	path := "/companies/" + loadCompany(t, yearID, companyID).ID + "/activity-logs"
 
 	cases := []struct {
 		name   string
@@ -40,10 +40,10 @@ func TestActivityLogViewersByRole(t *testing.T) {
 // value writes nothing (spec/api.md#List Activity Logs for a Yearly Company).
 func TestSavingTheSameValueWritesNoActivityLog(t *testing.T) {
 	actor := newActors(t)
-	companyID := createCompany(t, actor.administrator, "同値更新テスト株式会社")
+	companyID := createCompanyMaster(t, actor.administrator, "同値更新テスト株式会社")
 	yearID := createYear(t, actor.administrator, "2026", festivalDate(2026, 4, 1), festivalDate(2026, 11, 30))
-	yearlyCompany := loadYearlyCompany(t, yearID, companyID)
-	path := "/yearly-companies/" + yearlyCompany.ID
+	company := loadCompany(t, yearID, companyID)
+	path := "/companies/" + company.ID
 
 	cases := []struct {
 		name     string
@@ -51,22 +51,22 @@ func TestSavingTheSameValueWritesNoActivityLog(t *testing.T) {
 		body     map[string]any
 		action   string
 	}{
-		{"progress", "/progress", map[string]any{"progress": yearlyCompany.Progress}, model.EventProgressUpdated},
-		{"company status", "/company-status", map[string]any{"companyStatus": yearlyCompany.CompanyStatus}, model.EventCompanyStatusUpdated},
-		{"phase", "/phase", map[string]any{"phase": yearlyCompany.Phase}, model.EventPhaseUpdated},
+		{"progress", "/progress", map[string]any{"progress": company.Progress}, model.EventProgressUpdated},
+		{"company status", "/company-status", map[string]any{"companyStatus": company.CompanyStatus}, model.EventCompanyStatusUpdated},
+		{"phase", "/phase", map[string]any{"phase": company.Phase}, model.EventPhaseUpdated},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			expectStatus(t, actor.sponsorshipMember.do(http.MethodPatch, path+c.endpoint, c.body), http.StatusOK)
-			if got := countActivityLogs(t, yearlyCompany.ID, c.action); got != 0 {
+			if got := countActivityLogs(t, company.ID, c.action); got != 0 {
 				t.Fatalf("activity logs = %d, want 0", got)
 			}
 		})
 	}
 
 	// A real change is still recorded once.
-	expectStatus(t, actor.sponsorshipMember.do(http.MethodPatch, path+"/phase", map[string]any{"phase": otherPhase(yearlyCompany.Phase)}), http.StatusOK)
-	if got := countActivityLogs(t, yearlyCompany.ID, model.EventPhaseUpdated); got != 1 {
+	expectStatus(t, actor.sponsorshipMember.do(http.MethodPatch, path+"/phase", map[string]any{"phase": otherPhase(company.Phase)}), http.StatusOK)
+	if got := countActivityLogs(t, company.ID, model.EventPhaseUpdated); got != 1 {
 		t.Fatalf("phase activity logs = %d, want 1", got)
 	}
 }
@@ -75,14 +75,14 @@ func TestSavingTheSameValueWritesNoActivityLog(t *testing.T) {
 // changes nothing: 200, not 201, and no entry (Issue #167).
 func TestAssignmentActivityLogNamesTheMembers(t *testing.T) {
 	actor := newActors(t)
-	companyID := createCompany(t, actor.administrator, "担当記録テスト株式会社")
+	companyMasterID := createCompanyMaster(t, actor.administrator, "担当記録テスト株式会社")
 	yearID := createYear(t, actor.administrator, "2026", festivalDate(2026, 4, 1), festivalDate(2026, 11, 30))
-	yearlyCompanyID := loadYearlyCompany(t, yearID, companyID).ID
-	path := "/yearly-companies/" + yearlyCompanyID + "/assignments"
+	companyID := loadCompany(t, yearID, companyMasterID).ID
+	path := "/companies/" + companyID + "/assignments"
 
 	expectStatus(t, actor.administrator.do(http.MethodPost, path, map[string]any{"userId": sponsorshipMemberID}), http.StatusCreated)
 	expectStatus(t, actor.administrator.do(http.MethodPost, path, map[string]any{"userId": sponsorshipMemberID}), http.StatusOK)
-	expectAssignees(t, yearlyCompanyID, sponsorshipMemberID)
+	expectAssignees(t, companyID, sponsorshipMemberID)
 	expectStatus(t, actor.administrator.do(http.MethodPost, path, map[string]any{"userId": sponsorshipMember2ID}), http.StatusCreated)
 	expectStatus(t, actor.administrator.do(http.MethodPost, path, map[string]any{"userId": nil}), http.StatusOK)
 	expectStatus(t, actor.administrator.do(http.MethodPost, path, map[string]any{"userId": nil}), http.StatusOK)
@@ -96,7 +96,7 @@ func TestAssignmentActivityLogNamesTheMembers(t *testing.T) {
 	// The entries are written within the same second, so compare them as a set.
 	var got []string
 	if err := db.DB.Model(&model.ActivityLog{}).
-		Where("yearly_company_id = ? AND action = ?", yearlyCompanyID, model.EventAssignmentUpdated).
+		Where("company_id = ? AND action = ?", companyID, model.EventAssignmentUpdated).
 		Pluck("description", &got).Error; err != nil {
 		t.Fatalf("load activity logs: %v", err)
 	}

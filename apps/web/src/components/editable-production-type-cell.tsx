@@ -11,18 +11,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { CONTRACT_MENU_PRODUCTION_TYPE_LABEL } from "@/lib/contract-menu-labels"
+import { SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL } from "@/lib/sponsorship-content-labels"
 import { cn } from "@/lib/utils"
-import type { ContractMenuProductionType } from "@/types/contract-menu"
+import type { SponsorshipContentProductionSource } from "@/types/sponsorship-content"
 
 /**
  * Inline-editable production type cell (spec/frontend.md UI Principle 4;
- * Contract Menu List / Yearly Company Detail). Editable values use the same
+ * Contract Menu List / Company Detail). Editable values use the same
  * badge affordance as status/progress, plus a chevron so the control reads
  * as a picker at rest.
  *
  * Whether it can be edited follows the Sponsorship Menu's current
- * `requiresSubmission` (spec/model.md#ContractMenuProductionType):
+ * `requiresSubmission` (spec/model.md#SponsorshipContentProductionSource):
  * - not required — no production type: "-", or a value stored before the
  *   menu stopped requiring submission, shown read-only;
  * - required — editable; a line with no value yet shows "未設定".
@@ -33,10 +33,10 @@ export function EditableProductionTypeCell({
   onChange,
   disabled,
 }: {
-  value: ContractMenuProductionType | null
+  value: SponsorshipContentProductionSource | null
   /** The referenced Sponsorship Menu's current requiresSubmission. */
   requiresSubmission: boolean
-  onChange: (value: ContractMenuProductionType) => void
+  onChange: (value: SponsorshipContentProductionSource) => void
   disabled?: boolean
 }) {
   const [editing, setEditing] = useState(false)
@@ -51,12 +51,12 @@ export function EditableProductionTypeCell({
         title="提出不要の協賛メニューのため変更できません"
         className="font-normal opacity-50"
       >
-        {CONTRACT_MENU_PRODUCTION_TYPE_LABEL[value]}
+        {SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL[value]}
       </Badge>
     )
   }
 
-  const label = value ? CONTRACT_MENU_PRODUCTION_TYPE_LABEL[value] : "未設定"
+  const label = value ? SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL[value] : "未設定"
 
   if (editing) {
     return (
@@ -65,7 +65,7 @@ export function EditableProductionTypeCell({
         defaultOpen
         onValueChange={(next) => {
           if (next) {
-            onChange(next as ContractMenuProductionType)
+            onChange(next as SponsorshipContentProductionSource)
           }
           setEditing(false)
         }}
@@ -77,7 +77,7 @@ export function EditableProductionTypeCell({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {Object.entries(CONTRACT_MENU_PRODUCTION_TYPE_LABEL).map(
+          {Object.entries(SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL).map(
             ([v, label]) => (
               <SelectItem key={v} value={v}>
                 {label}

@@ -23,10 +23,10 @@ import { PAYMENT_STATUS_BADGE_VARIANT, PAYMENT_STATUS_LABEL } from "@/lib/paymen
 import {
   SPONSORSHIP_PROGRESS_BADGE_VARIANT,
   SPONSORSHIP_PROGRESS_LABEL,
-} from "@/lib/yearly-company-labels"
-import type { ContractMenuAcrossYear } from "@/types/contract-menu"
+} from "@/lib/company-labels"
+import type { SponsorshipContentAcrossYear } from "@/types/sponsorship-content"
 import type { PaymentAcrossYear } from "@/types/payment"
-import type { SponsorshipProgress, YearlyCompany } from "@/types/yearly-company"
+import type { SponsorshipProgress, Company } from "@/types/company"
 
 const currencyFormatter = new Intl.NumberFormat("ja-JP", {
   style: "currency",
@@ -71,10 +71,10 @@ function StatTile({ label, value }: { label: string; value: string }) {
 
 /**
  * Dashboard (spec/frontend.md#Dashboard). Aggregates data already shown
- * elsewhere (Yearly Companies, Contract Menus, Payments) rather than
+ * elsewhere (Companies, Contract Menus, Payments) rather than
  * introducing new persisted state — scoped to the active Year via
- * `GET /years/{yearId}/companies` (which now joins `contractTotalAmount`,
- * spec/api.md#List Yearly Companies), `GET /years/{yearId}/contract-menus`,
+ * `GET /years/{yearId}/companies` (which now joins `confirmedTotalAmount`,
+ * spec/api.md#List Companies), `GET /years/{yearId}/sponsorship-contents`,
  * and `GET /years/{yearId}/payments`. All counts/sums below are computed
  * client-side from those lists — no dedicated aggregation endpoint (see
  * Issue #21 discussion).
@@ -108,26 +108,26 @@ function DashboardPageContent() {
   const currentUserId = currentUser?.id ?? null
   const {
     advisorAssignments: advisorAssignmentsCache,
-    contractMenusAcrossYear: contractMenusCache,
-    yearlyCompanies: yearlyCompaniesCache,
+    sponsorshipContentsAcrossYear: sponsorshipContentsCache,
+    companies: companiesCache,
     payments: paymentsCache,
   } = useYearCatalog()
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const yearlyCompanies = yearlyCompaniesCache.data(activeYearId)
+  const companies = companiesCache.data(activeYearId)
   const payments = paymentsCache.data(activeYearId)
   const advisorAssignments = advisorAssignmentsCache.data(activeYearId)
-  const contractMenus = contractMenusCache.data(activeYearId)
+  const sponsorshipContents = sponsorshipContentsCache.data(activeYearId)
   const catalogLoading =
     Boolean(activeYearId && advisorAssignmentsCache.isLoading(activeYearId)) ||
-    Boolean(activeYearId && contractMenusCache.isLoading(activeYearId)) ||
-    Boolean(activeYearId && yearlyCompaniesCache.isLoading(activeYearId)) ||
+    Boolean(activeYearId && sponsorshipContentsCache.isLoading(activeYearId)) ||
+    Boolean(activeYearId && companiesCache.isLoading(activeYearId)) ||
     Boolean(activeYearId && paymentsCache.isLoading(activeYearId))
   const catalogError = activeYearId
     ? advisorAssignmentsCache.error(activeYearId) ||
-      contractMenusCache.error(activeYearId) ||
-      yearlyCompaniesCache.error(activeYearId) ||
+      sponsorshipContentsCache.error(activeYearId) ||
+      companiesCache.error(activeYearId) ||
       paymentsCache.error(activeYearId)
     : null
 
@@ -143,9 +143,9 @@ function DashboardPageContent() {
       setError(null)
       try {
         await Promise.all([
-          yearlyCompaniesCache.ensure(yearId),
+          companiesCache.ensure(yearId),
           paymentsCache.ensure(yearId),
-          contractMenusCache.ensure(yearId),
+          sponsorshipContentsCache.ensure(yearId),
           advisorAssignmentsCache.ensure(yearId),
         ])
         if (cancelled) return
@@ -161,11 +161,11 @@ function DashboardPageContent() {
     return () => {
       cancelled = true
     }
-  }, [activeYearId, yearlyCompaniesCache, paymentsCache, contractMenusCache, advisorAssignmentsCache])
+  }, [activeYearId, companiesCache, paymentsCache, sponsorshipContentsCache, advisorAssignmentsCache])
 
-  const totalCompanies = yearlyCompanies.length
-  const totalContractAmount = yearlyCompanies.reduce(
-    (sum, yc) => sum + (yc.contractTotalAmount ?? 0),
+  const totalCompanies = companies.length
+  const totalContractAmount = companies.reduce(
+    (sum, yc) => sum + (yc.confirmedTotalAmount ?? 0),
     0
   )
   const confirmedPayments = payments.filter(
@@ -175,22 +175,22 @@ function DashboardPageContent() {
 
   const progressCounts = PROGRESS_ORDER.map((progress) => ({
     progress,
-    count: yearlyCompanies.filter((yc) => yc.progress === progress).length,
+    count: companies.filter((yc) => yc.progress === progress).length,
   })).filter(({ count }) => count > 0)
   const maxProgressCount = Math.max(1, ...progressCounts.map((p) => p.count))
 
   const myScopeMemberIds = getMyScopeMemberIds(advisorAssignments, currentUserId)
-  const contractMenusByYearlyCompanyId = new Map<string, ContractMenuAcrossYear[]>()
-  for (const cm of contractMenus) {
-    const list = contractMenusByYearlyCompanyId.get(cm.yearlyCompanyId) ?? []
+  const contractMenusByCompanyId = new Map<string, SponsorshipContentAcrossYear[]>()
+  for (const cm of sponsorshipContents) {
+    const list = contractMenusByCompanyId.get(cm.companyId) ?? []
     list.push(cm)
-    contractMenusByYearlyCompanyId.set(cm.yearlyCompanyId, list)
+    contractMenusByCompanyId.set(cm.companyId, list)
   }
-  const paymentByYearlyCompanyId = new Map(
-    payments.map((p) => [p.yearlyCompanyId, p])
+  const paymentByCompanyId = new Map(
+    payments.map((p) => [p.companyId, p])
   )
 
-  const myCompanies = yearlyCompanies
+  const myCompanies = companies
     .filter(
       (yc) => yc.assignedMemberId !== null && myScopeMemberIds.has(yc.assignedMemberId)
     )
@@ -205,7 +205,7 @@ function DashboardPageContent() {
       <div>
         <h1 className="text-2xl font-semibold">ダッシュボード</h1>
         <p className="text-muted-foreground">
-          {selectedYear?.name ?? ""}年度 協賛活動サマリ
+          {selectedYear ? `第${selectedYear.editionNumber}回` : ""} 協賛活動サマリ
         </p>
       </div>
       <PastYearNotice year={selectedYear} />
@@ -283,16 +283,16 @@ function DashboardPageContent() {
                 </TableHeader>
                 <TableBody>
                   {myCompanies.map((yc) => {
-                    const menus = contractMenusByYearlyCompanyId.get(yc.id) ?? []
+                    const menus = contractMenusByCompanyId.get(yc.id) ?? []
                     const submittedCount = menus.filter(
                       (m) => m.status === "SUBMITTED"
                     ).length
-                    const payment = paymentByYearlyCompanyId.get(yc.id)
+                    const payment = paymentByCompanyId.get(yc.id)
                     return (
                       <TableRow key={yc.id}>
                         <TableCell className="font-medium">
                           <Link
-                            href={`/yearly-companies/${yc.id}?yearId=${encodeURIComponent(activeYearId ?? "")}`}
+                            href={`/companies/${yc.id}?yearId=${encodeURIComponent(activeYearId ?? "")}`}
                             className="hover:underline"
                           >
                             {yc.companyName}

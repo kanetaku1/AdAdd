@@ -1,10 +1,10 @@
-import type { Company } from "@/types/company"
+import type { CompanyMaster } from "@/types/company-master"
 
 /**
  * Placeholder data matching the GET /companies response shape (spec/api.md).
- * Replace with a real fetch to the API once the backend Company endpoints exist.
+ * Replace with a real fetch to the API once the backend CompanyMaster endpoints exist.
  */
-export const mockCompanies: Company[] = [
+export const mockCompanies: CompanyMaster[] = [
   {
     id: "c_001",
     companyName: "株式会社長岡テクノ",
@@ -46,7 +46,7 @@ export const mockCompanies: Company[] = [
     contactPersonName: "鈴木一郎",
     contactEmailOrForm: "suzuki@example.jp",
     firstSponsorshipYear: "2018",
-    memo: "2025年度は協賛なし(休眠)",
+    memo: "2025年度は協賛なし(連絡NG)",
     createdAt: "2018-04-01T00:00:00Z",
     updatedAt: "2025-03-01T00:00:00Z",
   },
@@ -84,13 +84,13 @@ export const mockCompanies: Company[] = [
 
 /**
  * Mutates the shared mock array so newly added/edited Companies persist for
- * the rest of the browser session (spec/frontend.md#Company Management).
+ * the rest of the browser session (spec/frontend.md#CompanyMaster Management).
  */
 export function addCompany(
-  input: Omit<Company, "id" | "createdAt" | "updatedAt">
-): Company {
+  input: Omit<CompanyMaster, "id" | "createdAt" | "updatedAt">
+): CompanyMaster {
   const now = new Date().toISOString()
-  const company: Company = {
+  const company: CompanyMaster = {
     id: crypto.randomUUID(),
     ...input,
     createdAt: now,
@@ -102,8 +102,8 @@ export function addCompany(
 
 export function updateCompany(
   id: string,
-  input: Omit<Company, "id" | "createdAt" | "updatedAt">
-): Company {
+  input: Omit<CompanyMaster, "id" | "createdAt" | "updatedAt">
+): CompanyMaster {
   const company = mockCompanies.find((c) => c.id === id)
   if (!company) throw new Error("company not found")
   Object.assign(company, input, { updatedAt: new Date().toISOString() })

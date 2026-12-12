@@ -6,7 +6,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-func TestContractMenuLineTotal(t *testing.T) {
+func TestSponsorshipContentLineTotal(t *testing.T) {
 	unit := decimal.NewFromInt(10000)
 	qty := 3
 	got := unit.Mul(decimal.NewFromInt(int64(qty)))

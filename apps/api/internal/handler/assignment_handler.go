@@ -11,7 +11,7 @@ import (
 func RegisterAssignmentRoutes(e *echo.Echo) {
 	rAdmin := e.Group("")
 	rAdmin.Use(RequireRoles("ADMINISTRATOR"))
-	rAdmin.POST("/yearly-companies/:id/assignments", createAssignment)
+	rAdmin.POST("/companies/:id/assignments", createAssignment)
 }
 
 func createAssignment(c echo.Context) error {
@@ -23,7 +23,7 @@ func createAssignment(c echo.Context) error {
 		return respondRequestBodyError(c, err, "invalid request body")
 	}
 
-	ycRepo := repository.NewYearlyCompanyRepository()
+	ycRepo := repository.NewCompanyRepository()
 	if _, err := ycRepo.GetByIDRaw(ycId); err != nil {
 		return respondNotFound(c, "yearly company not found")
 	}

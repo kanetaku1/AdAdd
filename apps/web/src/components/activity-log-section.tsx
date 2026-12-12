@@ -18,8 +18,8 @@ import {
 } from "@/types/activity-log"
 
 /**
- * 活動記録 block on Yearly Company Detail
- * (spec/frontend.md#Yearly Company Detail → 活動記録).
+ * 活動記録 block on Company Detail
+ * (spec/frontend.md#Company Detail → 活動記録).
  * Collapsed by default — it is a supplementary view, not a primary one.
  * System-generated only; there is no manual entry action.
  */

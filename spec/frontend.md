@@ -51,8 +51,8 @@ master data, Sponsorship Menu management) moved to Sponsorship Member
 holding no Role at all is now the baseline, view-only state.
 
 Advertisement Manager (`ADVERTISEMENT_MANAGER`, 広告管理部門) was then added as a 5th Role
-(Issue #126, #127): Contract Menu status and the production department of
-委員 Contract Menus belong to the 広告管理部門 alone.
+(Issue #126, #127): SponsorshipContent status and the production department of
+委員 SponsorshipContent belong to the 広告管理部門 alone.
 
 ## (No Role)
 
@@ -64,12 +64,12 @@ Purpose:
 Accessible features:
 
 * Assigned company list, Company detail (view only)
-* Contract information view
+* Confirmed sponsorship information view
 * Sponsorship progress view
 
 Restrictions:
 
-* Cannot update sponsorship progress, contracts, contract menus, or any
+* Cannot update sponsorship progress, confirmed sponsorships, sponsorship content, or any
   master data — these require the Sponsorship Member Role
 
 ---
@@ -85,9 +85,9 @@ Accessible features:
 * Assigned company dashboard
 * Company communication history
 * Company master management (create/edit Company)
-* Yearly company creation and phase management
-* Contract management
-* Contract menu quantity, production type (including 委員), and Drive
+* Year-scoped company creation and phase management
+* Confirmed sponsorship management
+* SponsorshipContent quantity, production source (including 委員), and Drive
   submission — status and production department are read-only (see
   Advertisement Manager below)
 * Sponsorship menu management
@@ -131,7 +131,7 @@ Accessible features:
 Restrictions:
 
 * Cannot modify sponsorship progress
-* Cannot modify contracts
+* Cannot modify confirmed sponsorships
 
 ---
 
@@ -141,34 +141,33 @@ Display name 広告管理部門 (`ADVERTISEMENT_MANAGER`).
 
 Purpose:
 
-* Manage the progress and production destination of each contracted
+* Manage the progress and production destination of each confirmed
   advertisement (広告管理部門)
 
 Accessible features:
 
-* 広告管理 (Contract Menu List)
-* Contract Menu status change (`spec/api.md#Update Contract Menu Status`)
-* Production department assignment for 委員 Contract Menus — 資料作成部門 /
-  制作局 / SNS部門 (`spec/api.md#Assign Contract Menu Production Department`)
+* 広告管理 (SponsorshipContent List)
+* SponsorshipContent status change
+* Production department assignment for 委員 SponsorshipContent — 資料作成部門 /
+  制作局 / SNS部門
 * Production information (remarks, Drive URL) and Drive upload on the 広告管理
   screen
 
-Production type is set by Sponsorship Members and Administrators. It is
-read-only on the 広告管理 list; only the production department of an `INTERNAL`
-Contract Menu is editable there by Advertisement Manager / Administrator.
+Production source is set by Sponsorship Members and Administrators. It is
+read-only on the 広告管理 list; only the production department of a `COMMITTEE`
+SponsorshipContent is editable there by Advertisement Manager / Administrator.
 
 Usually held together with Sponsorship Member, but may be held alone
 (cooperation with other bureaus such as the SNS部門). On its own it covers
-the 広告管理 screen only. Contracts, companies, and payments need
+the 広告管理 screen only. Confirmed sponsorships, companies, and payments need
 Sponsorship Member.
 
 Restrictions:
 
 * Cannot edit quantity, unit price, or goods sponsorship — they change the
-  Contract's amount and stay Sponsorship Member / Administrator work. On
+  ConfirmedSponsorship's amount and stay Sponsorship Member / Administrator work. On
   the 広告管理 screen, a User holding this Role alone sees quantity
-  read-only; the API returns `403` if such a User sends those fields
-  (`spec/api.md#Update Contract Menu`).
+  read-only; the API returns `403` if such a User sends those fields.
 
 ---
 
@@ -257,18 +256,18 @@ Provide users with an overview of their responsibilities.
 
 Display:
 
-* 自分の担当企業 (my assigned companies) — every `YearlyCompany` assigned to the
+* 自分の担当企業 (my assigned companies) — every `Company` assigned to the
   signed-in Member (`CompanyAssignment`), always scoped (no unscoped
   "全件" fallback — this is the Member's own working list for planning next
-  actions, not a shared aggregate; see Yearly Company List / Ad Material
+  actions, not a shared aggregate; see Company List / Ad Material
   Progress for the all-companies view). One row per company:
-  * 進捗 (`YearlyCompany.progress`) — sorted with action-needed stages
+  * 進捗 (`Company.progress`) — sorted with action-needed stages
     (未連絡/保留) first, then business pipeline order, 見送り(DECLINED) last.
-  * 広告進捗 — aggregate submitted/total Contract Menu count for the company
-    (e.g. "2/5"), from the same Contract Menu data source as Ad Material
-    Progress. "契約なし" when the company has no Contract Menu yet.
-  * 入金状況 — `Payment.status` badge. "-" when the Contract has no Payment
-    record (no contract yet, or goods-sponsorship-only with `totalAmount = 0`).
+  * 広告進捗 — aggregate submitted/total SponsorshipContent count for the company
+    (e.g. "2/5"), from the same SponsorshipContent data source as Ad Material
+    Progress. "契約なし" when the company has no SponsorshipContent yet.
+  * 入金状況 — `Payment.status` badge. "-" when the ConfirmedSponsorship has no Payment
+    record (no confirmed sponsorship yet, or goods-sponsorship-only with `totalAmount = 0`).
 
 ---
 
@@ -284,8 +283,8 @@ Display:
   distinguishable.
 
 Data source (both Dashboards): `GET /years/{yearId}/companies` joined
-client-side with `GET /years/{yearId}/contract-menus` and
-`GET /years/{yearId}/payments` on `yearlyCompanyId`, and with
+client-side with `GET /years/{yearId}/sponsorship-content` and
+`GET /years/{yearId}/payments` on `companyId`, and with
 `GET /advisor-assignments?yearId={yearId}` for the signed-in User's
 supervised Members — no additional backend endpoint required. Same
 member-scoping join as Ad Material Progress's default follow-up view
@@ -309,7 +308,7 @@ Display:
 
 Purpose:
 
-Track Contract Menu production/submission status across every Sponsorship
+Track SponsorshipContent production/submission status across every Sponsorship
 Menu for the active Year, and surface which Sponsorship Members to follow
 up with (UC-07/UC-08). Not restricted to a specific Role — any Sponsorship
 Member or Advisor can use it to track their own or their supervised
@@ -318,24 +317,24 @@ ad-material management, and Advisors).
 
 Display:
 
-* Status summary — count of Contract Menus per `ContractMenuStatus`,
+* Status summary — count of SponsorshipContents per `SponsorshipContentStatus`,
   across all Sponsorship Menus.
 * Per-menu breakdown — one row per Sponsorship Menu (master data for the
   active Year, spec/model.md#SponsorshipMenu), with a count per
-  `ContractMenuStatus` and a submitted/total ratio. Sorted by submitted
+  `SponsorshipContentStatus` and a submitted/total ratio. Sorted by submitted
   ratio ascending (menus needing the most attention first). Each non-zero
-  status count links to Contract Menu List (see Contract Menu Management
-  below), pre-filtered to that Sponsorship Menu + `ContractMenuStatus`.
+  status count links to SponsorshipContent List (see SponsorshipContent Management
+  below), pre-filtered to that Sponsorship Menu + `SponsorshipContentStatus`.
   For a menu with `maxQuantity` set (`spec/model.md#SponsorshipMenu`),
-  additionally show contracted-quantity-so-far (sum of `ContractMenu.quantity`
+  additionally show confirmed-quantity-so-far (sum of `SponsorshipContent.quantity`
   for that menu, not the row count) vs. `maxQuantity` (fill ratio), so
   approaching-capacity menus are visible before they're full.
   A Slack alert when a capped menu nears capacity is a Future Extension
   (see below), not implemented now.
-* Follow-up list — every Company with at least one Contract Menu not yet
-  `SUBMITTED`, along with that Contract Menu's `ContractMenuStatus`,
+* Follow-up list — every Company with at least one SponsorshipContent not yet
+  `SUBMITTED`, along with that SponsorshipContent's `SponsorshipContentStatus`,
   grouped by the assigned Sponsorship Member
-  (`YearlyCompany.assignedMemberId`/`assignedMemberName`, see Company
+  (`Company.assignedMemberId`/`assignedMemberName`, see Company
   Assignment API). A Company with multiple pending items appears once,
   listing each. Companies with no assigned Member are grouped separately,
   last.
@@ -348,9 +347,9 @@ Display:
   view only if the signed-in User has a stake (an assignment, or a
   supervised Member) in the active Year, otherwise the unscoped view.
 
-Data source: `GET /years/{yearId}/contract-menus` (see spec/api.md)
+Data source: `GET /years/{yearId}/sponsorship-content` (see spec/api.md)
 joined client-side with `GET /years/{yearId}/companies` on
-`yearlyCompanyId` for the assigned Member, and with
+`companyId` for the assigned Member, and with
 `GET /advisor-assignments?yearId={yearId}` for the signed-in User's
 supervised Members — no additional backend endpoint required. The
 signed-in User's identity comes from `GET /users/me`
@@ -358,9 +357,9 @@ signed-in User's identity comes from `GET /users/me`
 
 ---
 
-# Company Management
+# CompanyMaster Management
 
-## Company List
+## CompanyMaster List
 
 Purpose:
 
@@ -386,15 +385,15 @@ Actions:
 * CSV bulk import (toolbar — Preview → Confirm; `spec/frontend.md#CSV Import / Export`)
 * CSV export (toolbar, next to company-name search) writes the currently filtered rows (`visibleCompanies` — substring company-name search; no query means every Company). Japanese headers matching the import template keys. UTF-8 with BOM. Built client-side from the already-loaded list — no extra fetch, no export API (`spec/frontend.md#CSV Import / Export`).
 * Edit company
-* View sponsorship history (past Yearly Companies)
-* Register the company into the active Year as a Yearly Company (per row, only shown when it isn't already registered for that Year) — the individual registration path noted in `spec/usecase.md` UC-01 Notes.
-* Delete company (per row, shown only to Administrator, guarded by a confirmation step — `DELETE /companies/{id}`). A Company with a Yearly Company is rejected (`409`) and the reason is shown.
+* View sponsorship history (past Companies)
+* Register the company into the active Year as a Company (per row, only shown when it isn't already registered for that Year) — the individual registration path noted in `spec/usecase.md` UC-01 Notes.
+* Delete company (per row, shown only to Administrator, guarded by a confirmation step — `DELETE /companies/{id}`). A CompanyMaster with an existing year-scoped Company is rejected (`409`) and the reason is shown.
 
 ---
 
-# Yearly Company Management
+# Year-scoped Company Management
 
-## Yearly Company List
+## Company List (Year-scoped)
 
 Purpose:
 
@@ -405,7 +404,7 @@ Display:
 | Information      |
 | ---------------- |
 | Company name     |
-| Company status (Continuing/New/Dormant) |
+| Company status (Continuing/New/Do Not Contact) |
 | Sponsorship phase (Phase1–4) |
 | Assigned member  |
 | Progress         |
@@ -418,7 +417,7 @@ Filters:
 * Assigned member (FR-010)
 * Advisor (FR-010; matches if the assigned member has the selected Advisor among their `AdvisorAssignment` rows for the active Year — a member may have more than one)
 * Sponsorship Progress (FR-010)
-* Contract existence (FR-010; has contract / no contract)
+* Confirmed sponsorship existence (FR-010; has confirmed sponsorship / none)
 
 Filter UX for operational scale (about 20 committee members, about 500 companies):
 
@@ -427,19 +426,19 @@ Filter UX for operational scale (about 20 committee members, about 500 companies
 * Company-name filtering should support approximate matching (e.g., notation differences, partial typo, close token) and show matched-highlight snippets to explain why each row matched.
 * Keep the list optimized for "filter first, inspect later": filters stay visible while scrolling, and active conditions are always shown as removable chips.
 
-Contract existence is used only as a filter condition; it is not shown as a dedicated column in the table.
+Confirmed sponsorship existence is used only as a filter condition; it is not shown as a dedicated column in the table.
 
-CSV export (toolbar) writes the currently filtered rows (`visibleRows` — including Advisor / contract-existence filters, which affect which rows are exported but are not themselves CSV columns). Japanese headers. Columns: company name, company status, sponsorship phase, assigned member, progress, contract existence (契約あり / 契約なし), contract amount (empty when none), plus Company master postal code, address, phone, website, and memo (引継ぎ事項). Advisor, company-name kana, company-side contact person, contact email/form, and first sponsorship year are omitted. UTF-8 with BOM. Built client-side from the filtered list joined with `GET /companies` on `companyId` — no export API (`spec/frontend.md#CSV Import / Export`).
+CSV export (toolbar) writes the currently filtered rows (`visibleRows` — including Advisor / confirmed-sponsorship-existence filters, which affect which rows are exported but are not themselves CSV columns). Japanese headers. Columns: company name, company status, sponsorship phase, assigned member, progress, confirmed sponsorship existence (契約あり / 契約なし), confirmed sponsorship amount (empty when none), plus CompanyMaster postal code, address, phone, website, and memo (引継ぎ事項). Advisor, company-name kana, company-side contact person, contact email/form, and first sponsorship year are omitted. UTF-8 with BOM. Built client-side from the filtered list joined with `GET /companies` on `companyId` — no export API (`spec/frontend.md#CSV Import / Export`).
 
-The Assigned Member column/edit surfaces and edits the Yearly Company's single assignee (inline, cell-level, per Principle 4). `CompanyAssignment` is domain-modeled as 0..1 per Yearly Company (`spec/model.md#CompanyAssignment`) — a Yearly Company has at most one assigned member, so this is the actual cardinality, not a UI simplification.
+The Assigned Member column/edit surfaces and edits the Company's single assignee (inline, cell-level, per Principle 4). `CompanyAssignment` is domain-modeled as 0..1 per Company (`spec/model.md#CompanyAssignment`) — a Company has at most one assigned member, so this is the actual cardinality, not a UI simplification.
 
-Company status, Sponsorship phase, and Progress are each editable inline (cell-level, per Principle 4) directly from this list, the same as on Yearly Company Detail — there is no separate "actions" column, since the only other per-row action (viewing/creating the Contract) is already reachable via the Company name link. CSV export is a toolbar action, not a per-row action.
+Company status, Sponsorship phase, and Progress are each editable inline (cell-level, per Principle 4) directly from this list, the same as on Company Detail — there is no separate "actions" column, since the only other per-row action (viewing/creating the ConfirmedSponsorship) is already reachable via the Company name link. CSV export is a toolbar action, not a per-row action.
 
 ---
 
-## Yearly Company Detail
+## Company Detail (Year-scoped)
 
-Main operation screen — the single working surface for a Sponsorship Member handling one company, consolidating everything previously spread across separate screens (company info, assignment, contract, Contract Menus, status history, invoice/receipt generation).
+Main operation screen — the single working surface for a Sponsorship Member handling one company, consolidating everything previously spread across separate screens (company info, assignment, confirmed sponsorship, SponsorshipContent, status history, invoice/receipt generation).
 
 Display order:
 
@@ -456,11 +455,11 @@ Assignment (担当 — member + advisor + company status + phase + progress, com
 
 ↓
 
-Contract Menu (editable)
+SponsorshipContent (editable)
 
 ↓
 
-Contract (payment status + total, invoice/receipt actions)
+ConfirmedSponsorship (payment status + total, invoice/receipt actions)
 
 ↓
 
@@ -473,47 +472,47 @@ Heading is `companyName` with `companyNameKana` and the snapshot `website` as a 
 
 ### Company Information
 
-One consolidated card, inline-editable (Principle 4), from this Year's Yearly Company snapshot (`spec/model.md#YearlyCompany`): address (`postalCode` + `address`), phone, company-side contact person, contact (email or form URL), and `memo` (引継ぎ事項). Website is edited in the identity heading.
+One consolidated card, inline-editable (Principle 4), from this Year's Company snapshot (`spec/model.md#Company`): address (`postalCode` + `address`), phone, company-side contact person, contact (email or form URL), and `memo` (引継ぎ事項). Website is edited in the identity heading.
 
-Saving a field calls `PATCH /yearly-companies/{id}/company-contact` (writes this snapshot and the Company master; other Years are unchanged). Read-only for Roles that cannot update Company master.
+Saving a field calls `PATCH /companies/{id}/company-contact` (writes this snapshot and the Company master; other Years are unchanged). Read-only for Roles that cannot update Company master.
 
 ### Assignment (担当)
 
-Compact — not full sub-sections: assigned Sponsorship Member (`CompanyAssignment`), the same company's Sponsorship Advisor(s) (derived client-side via `AdvisorAssignment` on the assigned member, same join as `spec/frontend.md#Ad Material Progress`), `companyStatus`, `phase`, and `progress`, together in one row/strip rather than stacked sections. Company status, phase, and progress are each inline-editable here the same as on Yearly Company List (Principle 4), for `SPONSORSHIP_MEMBER` / `ADMINISTRATOR`. A progress value that contradicts the contract or Payment (協賛確定 without a contract; 未連絡 / 資料送付 / 見送り / 保留 with one — delete the contract first if the company declines after contracting; 協賛金入金 / 領収書送付 before the Payment is confirmed) is rejected by the API with 409, and the reason is shown at the progress cell (Principle 6). Progress also changes on its own when the Payment is confirmed or reverted (`spec/domain.md` → Lifecycle → Sponsorship Progress Consistency).
+Compact — not full sub-sections: assigned Sponsorship Member (`CompanyAssignment`), the same company's Sponsorship Advisor(s) (derived client-side via `AdvisorAssignment` on the assigned member, same join as `spec/frontend.md#Ad Material Progress`), `companyStatus`, `phase`, and `progress`, together in one row/strip rather than stacked sections. Company status, phase, and progress are each inline-editable here the same as on Company List (Principle 4), for `SPONSORSHIP_MEMBER` / `ADMINISTRATOR`. A progress value that contradicts the confirmed sponsorship or Payment (協賛確定 without a confirmed sponsorship; 未連絡 / 資料送付 / 見送り / 保留 with one — delete the confirmed sponsorship first if the company declines after contracting; 協賛金入金 / 領収書送付 before the Payment is confirmed) is rejected by the API with 409, and the reason is shown at the progress cell (Principle 6). Progress also changes on its own when the Payment is confirmed or reverted (`spec/domain.md` → Lifecycle → Sponsorship Progress Consistency).
 
-The assigned member shown here is also the assignee of the contract and every Contract Menu; the contract has no assignee of its own (`spec/model.md#SponsorshipContract`).
+The assigned member shown here is also the assignee of the confirmed sponsorship and every SponsorshipContent; the confirmed sponsorship has no assignee of its own (`spec/model.md#ConfirmedSponsorship`).
 
-### Contract Menu (editable)
+### SponsorshipContent (editable)
 
-Shown before Contract (production/status work happens more often than contract-level edits). The Contract Menu table is both the creation point (no contract yet — see below) and the ongoing edit point for a Contract's Contract Menus:
+Shown before ConfirmedSponsorship (production/status work happens more often than sponsorship-level edits). The SponsorshipContent table is both the creation point (no confirmed sponsorship yet — see below) and the ongoing edit point for a ConfirmedSponsorship's SponsorshipContents:
 
-* No contract yet — a "契約を作成" action expands an inline creation form (contract date, remarks, one or more Contract Menu line items) in place; no page navigation. Each line item's production type offers 委員 the same as the other values. The form has no production department field — a new Contract Menu starts unassigned, and the department is assigned later by the Advertisement Management Department. Creating a contract also sets `YearlyCompany.progress` to Confirmed. The form requires at least one line item and sends the contract and its lines in one request (`spec/api.md#Create Contract`); if it fails, nothing is created and the form can be submitted again. The total shown in the form is a preview only — the saved `totalAmount` is calculated by the server. A `Payment` record is created separately once a Contract Menu exists and `totalAmount > 0` (`POST /contracts/{contractId}/payment`); goods-sponsorship-only contracts (`totalAmount = 0`) get no Payment record. Field-level validation errors are highlighted at the specific field, not just a generic banner (see UI Design Principles below).
-* A contract exists — each line is editable in place (quantity, production type, status, production department, Drive submission — `spec/api.md#Update Contract Menu` / `#Update Contract Menu Status` / `#Assign Contract Menu Production Department` / `#Add Contract Menu Files`). Files use the same compact `資料 N件` summary as Contract Menu List; opening it shows file names/links and per-file delete actions. Upload/delete controls follow the API-provided `allowUpload` / `allowDelete` flags, so they disappear for past Years. Upload opens the Drive Upload Dialog (see below), which presents an in-app folder browser instead of Google Picker — no member Google token or OAuth consent is involved. File deletion moves the Drive body to trash before disappearing from AdAdd; a Drive failure is shown and the item remains. `isGoodsSponsorship` is set only at creation or when adding a menu line. Contract Menu entity deletion remains Administrator-only and separate from file-reference deletion. After any line is added, edited, or deleted, the screen reads the contract and Payment again from the API rather than recalculating the total in the browser (the Payment may have been resynchronized or removed).
-* Menu choices — when creating a contract or adding a line, only Sponsorship Menus with `isActive = true` are offered. The API also rejects an inactive menu (`spec/api.md#Add Contract Menu`). Existing lines that reference a menu turned inactive later stay as they are.
-* Production type — offered only for a Sponsorship Menu with `requiresSubmission = true`, with the choices 企業 / 委員 / 継続. For a menu that does not require submission, the line has no production type: the creation form shows no production type field, and an existing line shows `-` and cannot be edited. An existing line whose menu has since stopped requiring submission shows its stored production type read-only; one whose menu now requires submission but has no production type offers the choices (`spec/model.md#ContractMenuProductionType`).
-* Capacity warning — for a Sponsorship Menu with `maxQuantity`, the creation form and "メニューを追加" show a warning beside the quantity when the Year's contracted quantity for that menu plus the quantity being entered would exceed `maxQuantity` (e.g. `上限 8 のうち 7 が契約済みです。この数量で上限を超えます`). It is a warning only: the line can still be saved (`spec/model.md#SponsorshipMenu`).
+* No confirmed sponsorship yet — a "契約を作成" action expands an inline creation form (contract date, remarks, one or more SponsorshipContent line items) in place; no page navigation. Each line item's production source offers 委員 the same as the other values. The form has no production department field — a new SponsorshipContent starts unassigned, and the department is assigned later by the Advertisement Management Department. Creating a confirmed sponsorship also sets `Company.progress` to Confirmed. The form requires at least one line item and sends the confirmed sponsorship and its lines in one request; if it fails, nothing is created and the form can be submitted again. The total shown in the form is a preview only — the saved `totalAmount` is calculated by the server. A `Payment` record is created separately once a SponsorshipContent exists and `totalAmount > 0`; goods-sponsorship-only confirmed sponsorships (`totalAmount = 0`) get no Payment record. Field-level validation errors are highlighted at the specific field, not just a generic banner (see UI Design Principles below).
+* A confirmed sponsorship exists — each line is editable in place (quantity, production source, status, production department, Drive submission). Files use the same compact `資料 N件` summary as SponsorshipContent List; opening it shows file names/links and per-file delete actions. Upload/delete controls follow the API-provided `allowUpload` / `allowDelete` flags, so they disappear for past Years. Upload opens the Drive Upload Dialog (see below), which presents an in-app folder browser instead of Google Picker — no member Google token or OAuth consent is involved. File deletion moves the Drive body to trash before disappearing from AdAdd; a Drive failure is shown and the item remains. `isGoodsSponsorship` is set only at creation or when adding a menu line. SponsorshipContent entity deletion remains Administrator-only and separate from file-reference deletion. After any line is added, edited, or deleted, the screen reads the confirmed sponsorship and Payment again from the API rather than recalculating the total in the browser (the Payment may have been resynchronized or removed).
+* Menu choices — when creating a confirmed sponsorship or adding a line, only Sponsorship Menus with `isActive = true` are offered. The API also rejects an inactive menu (`spec/api.md#Add SponsorshipContent`). Existing lines that reference a menu turned inactive later stay as they are.
+* Production source — offered only for a Sponsorship Menu with `requiresSubmission = true`, with the choices 企業 / 委員 / 継続. For a menu that does not require submission, the line has no production source: the creation form shows no production source field, and an existing line shows `-` and cannot be edited. An existing line whose menu has since stopped requiring submission shows its stored production source read-only; one whose menu now requires submission but has no production source offers the choices (`spec/model.md#SponsorshipContentProductionType`).
+* Capacity warning — for a Sponsorship Menu with `maxQuantity`, the creation form and "メニューを追加" show a warning beside the quantity when the Year's confirmed quantity for that menu plus the quantity being entered would exceed `maxQuantity` (e.g. `上限 8 のうち 7 が契約済みです。この数量で上限を超えます`). It is a warning only: the line can still be saved (`spec/model.md#SponsorshipMenu`).
 
-### Contract
+### ConfirmedSponsorship
 
-Below Contract Menu. Shows payment status and `totalAmount` only (line-item detail already lives in Contract Menu above) — status changes themselves happen on Finance (read-only here). Invoice/receipt generation actions (FR-015) sit next to this summary.
+Below SponsorshipContent. Shows payment status and `totalAmount` only (line-item detail already lives in SponsorshipContent above) — status changes themselves happen on Finance (read-only here). Invoice/receipt generation actions (FR-015) sit next to this summary.
 
-`contractDate` is shown as a caption under `totalAmount`. It is not part of the summary proper, but Yearly Company Detail is the only screen that surfaces it at all, so dropping it entirely would make the agreed contract date unreachable from the UI. `remarks` is not shown here — it is carried into the generated invoice (FR-015) and does not drive day-to-day work on this screen. The Contract's committee assignee is not repeated either; it is the Yearly Company's assignment already shown in the Assignment strip above.
+`contractDate` is shown as a caption under `totalAmount`. It is not part of the summary proper, but Company Detail is the only screen that surfaces it at all, so dropping it entirely would make the agreed contract date unreachable from the UI. `remarks` is not shown here — it is carried into the generated invoice (FR-015) and does not drive day-to-day work on this screen. The ConfirmedSponsorship's committee assignee is not repeated either; it is the Company's assignment already shown in the Assignment strip above.
 
 When a Payment exists, the summary also shows its received amount (実入金額) and, when it differs from the billed amount, the difference and the payment remarks (備考) — read-only here, as with the status.
 
 ### Invoice and Receipt Documents
 
-Rules for the generation actions next to the Contract summary (FR-015 → Document Format, Issue #170):
+Rules for the generation actions next to the ConfirmedSponsorship summary (FR-015 → Document Format, Issue #170):
 
-* **Invoice action** — shown only when the Contract's `totalAmount > 0`. A goods-sponsorship-only contract gets no invoice.
-* **Receipt action** — shown whenever a Payment exists, `WAITING` or `CONFIRMED` (FR-015 → Receipt Timing). This replaces the earlier "`CONFIRMED` only" rule (Issue #159): in a face-to-face contract the member hands over the receipt when receiving the money, before Finance confirms it.
+* **Invoice action** — shown only when the ConfirmedSponsorship's `totalAmount > 0`. A goods-sponsorship-only confirmed sponsorship gets no invoice.
+* **Receipt action** — shown whenever a Payment exists, `WAITING` or `CONFIRMED` (FR-015 → Receipt Timing). This replaces the earlier "`CONFIRMED` only" rule (Issue #159): in a face-to-face sponsorship the member hands over the receipt when receiving the money, before Finance confirms it.
   * `CONFIRMED` — amount defaults to `Payment.receivedAmount`; payment date (入金日) defaults to `Payment.confirmedAt`.
   * `WAITING` — amount defaults to `Payment.amount` (billed amount); payment date has no default and must be entered before download.
   * The amount stays editable in the dialog in both cases.
-* **Addressee** — the company name followed by `御中`, underlined; on the line below, in smaller text and not underlined, the company-side contact person (`YearlyCompany.contactPersonName`) as `ご担当： <contact person> 様`. Both are pre-filled in the dialog and can be overwritten there, like the other fields. When the contact person is empty, that line is not printed (Issue #168).
-* **Invoice line items** — the Contract Menus with `isGoodsSponsorship = false`. Goods sponsorship lines are not printed.
+* **Addressee** — the company name followed by `御中`, underlined; on the line below, in smaller text and not underlined, the company-side contact person (`Company.contactPersonName`) as `ご担当： <contact person> 様`. Both are pre-filled in the dialog and can be overwritten there, like the other fields. When the contact person is empty, that line is not printed (Issue #168).
+* **Invoice line items** — the SponsorshipContents with `isGoodsSponsorship = false`. Goods sponsorship lines are not printed.
 * **No document number, no consumption-tax breakdown, no revenue stamp field.** The documents print amounts only.
-* **Issuer block and bank transfer account** — read from the Contract's Year (`GET /years`, `spec/model.md#Year`), not from constants in the frontend source.
+* **Issuer block and bank transfer account** — read from the ConfirmedSponsorship's Year (`GET /years`, `spec/model.md#Year`), not from constants in the frontend source.
 * **Missing issuer information** — if a field the document requires is empty (`spec/model.md#Year` → Required fields for document generation), generation is blocked and the dialog lists the missing fields by their Japanese labels, so the user can ask an Administrator to fill them in under Settings → Document Issuer Information.
 * **Seal image** — the receipt keeps using the static file `apps/web/public/images/43rd_Stamp.png`, as today (Issue #176, the user's decision).
 
@@ -521,9 +520,9 @@ When a `WAITING` Payment already has a `receivedAmount` (part of a split payment
 
 ### 活動記録
 
-Shown only to Sponsorship Member, Advisor, Advertisement Manager, and Administrator (`spec/api.md#List Activity Logs for a Yearly Company`). For a User whose only Role is Finance, or who has no Role, the block is not shown and its data is not requested; the rest of Yearly Company Detail opens as usual (Finance reaches it from Payment List). Issue #167.
+Shown only to Sponsorship Member, Advisor, Advertisement Manager, and Administrator (`spec/api.md#List Activity Logs for a Company`). For a User whose only Role is Finance, or who has no Role, the block is not shown and its data is not requested; the rest of Company Detail opens as usual (Finance reaches it from Payment List). Issue #167.
 
-Collapsed by default (expand on demand) — degrade to hidden entirely if rendering it costs noticeable load time, since it is a supplementary view, not a primary one. System-generated only (the operations listed in `spec/domain.md#Activity Log` — status changes, assignment, contract and Contract Menu changes, payment confirmation and its revert, contact changes); there is no manual entry action. A handover note that isn't one of those recorded changes belongs on the Yearly Company's contact `memo` (copied to `Company.memo` on save), not 活動記録.
+Collapsed by default (expand on demand) — degrade to hidden entirely if rendering it costs noticeable load time, since it is a supplementary view, not a primary one. System-generated only (the operations listed in `spec/domain.md#Activity Log` — status changes, assignment, confirmed sponsorship and SponsorshipContent changes, payment confirmation and its revert, contact changes); there is no manual entry action. A handover note that isn't one of those recorded changes belongs on the Company's contact `memo` (copied to `Company.memo` on save), not 活動記録.
 
 The heading and empty state use 活動記録. Each row shows `eventType` as a Japanese badge, `message` (already Japanese business language), `createdAt` in JST (`ja-JP` / `Asia/Tokyo`), and the actor's name.
 
@@ -548,7 +547,7 @@ Status:
  └─ 請求書送付 → 協賛金入金 → 領収書送付
 ```
 
-協賛金入金 is reached only by confirming the Payment, and 領収書送付 only after that (`spec/domain.md` → Lifecycle → Sponsorship Progress Consistency). Goods-sponsorship-only contracts (`totalAmount = 0`) have no Payment, so the payment stages do not apply.
+協賛金入金 is reached only by confirming the Payment, and 領収書送付 only after that (`spec/domain.md` → Lifecycle → Sponsorship Progress Consistency). Goods-sponsorship-only confirmed sponsorships (`totalAmount = 0`) have no Payment, so the payment stages do not apply.
 
 Display:
 
@@ -559,15 +558,15 @@ Display:
 
 ---
 
-# Contract Menu Management
+# Ad Data Management
 
-## Contract Menu List
+## SponsorshipContent List
 
 Purpose:
 
-Manage each contracted sponsorship item — the primary working screen for Sponsorship Members handling ad-material production/collection (informally "広告管理") across every company at once. The Advertisement Manager Role (`spec/business.md#Roles`) works here too: it alone changes status and assigns the production department.
+Manage each confirmed sponsorship content — the primary working screen for Sponsorship Members handling ad-material production/collection (informally "広告管理") across every company at once. The Advertisement Manager Role (`spec/business.md#Roles`) works here too: it alone changes status and assigns the production department.
 
-Quantity is edited inline on this list (`spec/api.md#Update Contract Menu`). The production type is read-only. For an `INTERNAL` Contract Menu, Advertisement Manager / Administrator may assign, change, or clear the production department in the same cell; all other users see it read-only. `COMPANY` and `CONTINUED` are also read-only. Submission is derived from active Drive-file references: `fileCount > 0` is submitted. The list never renders long file names in the table cell; it shows `資料 N件` (or `未提出`) and exposes names/links in a compact detail/popover.
+Quantity is edited inline on this list (`spec/api.md#Update SponsorshipContent`). The production source is read-only. For an `COMMITTEE` SponsorshipContent, Advertisement Manager / Administrator may assign, change, or clear the production department in the same cell; all other users see it read-only. `COMPANY` and `CONTINUED` are also read-only. Submission is derived from active Drive-file references: `fileCount > 0` is submitted. The list never renders long file names in the table cell; it shows `資料 N件` (or `未提出`) and exposes names/links in a compact detail/popover.
 
 Display:
 
@@ -577,63 +576,63 @@ Display:
 | Assignee        |
 | Menu name       |
 | Quantity        |
-| Production type |
+| Production source |
 | Status          |
 | Materials count |
 
-Scoped to the active Year (`GET /years/{yearId}/contract-menus`, see
-spec/api.md#List Contract Menus Across a Year).
+Scoped to the active Year (`GET /years/{yearId}/sponsorship-content`, see
+spec/api.md#List SponsorshipContents Across a Year).
 
 Filters:
 
 * Company name (search, substring match)
 * Sponsorship Menu
 * Status — the choices follow the current review workflow. Obsolete `PRODUCING` is not offered in the filter, progress dashboard, or status editor. A legacy row that already stores it remains readable as `制作中` until moved to a current status.
-* Production type
+* Production source
 
-The production type filter keeps `委員` as the aggregate filter for all `INTERNAL` rows. Hovering or focusing `委員` opens department-specific filters for 資料作成部門 / 制作局 / SNS部門. The aggregate includes unassigned `INTERNAL` rows; department filters include only rows assigned to that department.
+The production source filter keeps `委員` as the aggregate filter for all `COMMITTEE` rows. Hovering or focusing `委員` opens department-specific filters for 資料作成部門 / 制作局 / SNS部門. The aggregate includes unassigned `COMMITTEE` rows; department filters include only rows assigned to that department.
 
 Sponsorship Menu and Status accept an initial value from the URL
 (`?menuId=&status=`), so the per-menu status breakdown on Ad Material
 Progress (see above) can link directly into this list pre-filtered to a
-given Sponsorship Menu + `ContractMenuStatus` cell.
+given Sponsorship Menu + `SponsorshipContentStatus` cell.
 
-Status is editable via `PATCH /contract-menus/{id}/status` only by Advertisement Manager / Administrator (Issue #126), subject to the production-type rules in `spec/api.md#Update Contract Menu Status`. `COMPANY` / `CONTINUED` show a read-only `広告データ提出待ち` badge until Drive files make them `提出済み`. An `INTERNAL` row without a production department has a read-only status; when a department is assigned, its status can be changed between `広告データ提出待ち` and `制作依頼済み`. `SUBMITTED` is not manually selectable. Other Roles see the same status label and color without an editor. When the production type is `null` and the producer cell displays `-`, the status cell and CSV status value also display `-`; the stored status remains unchanged. The API enforces the same rules.
+Status is editable via `PATCH /sponsorship-content/{id}/status` only by Advertisement Manager / Administrator (Issue #126), subject to the production-type rules in `spec/api.md#Update SponsorshipContent Status`. `COMPANY` / `CONTINUED` show a read-only `広告データ提出待ち` badge until Drive files make them `提出済み`. An `COMMITTEE` row without a production department has a read-only status; when a department is assigned, its status can be changed between `広告データ提出待ち` and `制作依頼済み`. `SUBMITTED` is not manually selectable. Other Roles see the same status label and color without an editor. When the production source is `null` and the producer cell displays `-`, the status cell and CSV status value also display `-`; the stored status remains unchanged. The API enforces the same rules.
 
-The producer cell shows `企業`, `継続`, or `委員` with its assigned department (Issue #127). Production type itself is not editable on the 広告管理 list. For Advertisement Manager / Administrator, an `INTERNAL` row's cell offers exactly one department choice — 資料作成部門 / 制作局 / SNS部門, or unassigned (`PATCH /contract-menus/{id}/production-department`). Other Roles see the value read-only. Changing `productionType` through its existing API clears `productionDepartment` when the type changes away from `INTERNAL` (`spec/api.md#Update Contract Menu`). The department does not change the Drive-upload filename, which continues to use the `委員` production-type prefix.
+The producer cell shows `企業`, `継続`, or `委員` with its assigned department (Issue #127). Production source itself is not editable on the 広告管理 list. For Advertisement Manager / Administrator, an `COMMITTEE` row's cell offers exactly one department choice — 資料作成部門 / 制作局 / SNS部門, or unassigned (`PATCH /sponsorship-content/{id}/production-department`). Other Roles see the value read-only. Changing `productionSource` through its existing API clears `productionDepartment` when the type changes away from `COMMITTEE` (`spec/api.md#Update SponsorshipContent`). The department does not change the Drive-upload filename, which continues to use the `委員` production-type prefix.
 
-These frontend changes apply only to the 広告管理 Contract Menu List. Other pages, including Yearly Company Detail and contract creation, keep their existing UI in this Issue.
+These frontend changes apply only to the 広告管理 SponsorshipContent List. Other pages, including Company Detail and confirmed sponsorship creation, keep their existing UI in this Issue.
 
 This production department is the production destination. It is separate
-from the Assignee column (the Yearly Company's assigned Sponsorship Member,
+from the Assignee column (the Company's assigned Sponsorship Member,
 Issue #128).
 
 Quantity and production
-type are editable inline via `PATCH /contract-menus/{id}`
-(`spec/api.md#Update Contract Menu`) — the same cell-level pattern as
+type are editable inline via `PATCH /sponsorship-content/{id}`
+(`spec/api.md#Update SponsorshipContent`) — the same cell-level pattern as
 status (Principle 4). Quantity is editable for Sponsorship Member /
 Administrator only; a User holding Advertisement Manager alone sees it
-read-only. Production type is editable for Sponsorship Member,
-Advertisement Manager, and Administrator. Production type is only editable when the referenced
+read-only. Production source is editable for Sponsorship Member,
+Advertisement Manager, and Administrator. Production source is only editable when the referenced
 Sponsorship Menu has `requiresSubmission = true` (otherwise it stays
 null/`-`). Adding a new reviewable submission changes the displayed state to
 `PROVISIONAL_SUBMITTED`; deleting the final active reference returns it to `WAITING`.
 Upload/delete controls are driven by `allowUpload` / `allowDelete` and are
 therefore unavailable for past Years. Sponsorship Members, Advisors,
 Advertisement Managers, and Administrators may upload or update file references
-in the active Year. The `INTERNAL` final-artwork upload remains limited to
-Advertisement Manager / Administrator. Contract Menu entity deletion stays
+in the active Year. The `COMMITTEE` final-artwork upload remains limited to
+Advertisement Manager / Administrator. SponsorshipContent entity deletion stays
 Administrator-only.
 
 CSV export uses the same summary instead of concatenating file names: the
 資料列 is `資料N件` when `fileCount > 0`, otherwise `未提出`. The status column
-uses the same file-derived state as the screen and Yearly Company Detail.
+uses the same file-derived state as the screen and Company Detail.
 
 ---
 
 ## Ad Material Review Workflow
 
-The file cell remains count-first (`資料 N件`) and exposes links in a compact popover. Beside it, Advertisement Manager / Administrator sees a Review button for the current reviewable submission. Every other Role may see the review-state dot but does not receive the Review button and cannot open the review operation. The API independently rejects their review request with `403 Forbidden`. A red dot means the current submission has not been reviewed; green means it was reviewed; no dot is shown before any submission. The same count and state are used in Contract Menu List, Yearly Company Detail, and CSV.
+The file cell remains count-first (`資料 N件`) and exposes links in a compact popover. Beside it, Advertisement Manager / Administrator sees a Review button for the current reviewable submission. Every other Role may see the review-state dot but does not receive the Review button and cannot open the review operation. The API independently rejects their review request with `403 Forbidden`. A red dot means the current submission has not been reviewed; green means it was reviewed; no dot is shown before any submission. The same count and state are used in SponsorshipContent List, Company Detail, and CSV.
 
 The Review modal shows one checklist card per file and a commit-history-style timeline. Every item requires one explicit choice: 適合 (`PASS`), 不適合 (`FAIL`), or 対象外 (`NOT_APPLICABLE`). A separate `その他（チェックリスト外の不適合）` control is collapsed by default; selecting it expands the optional free-text note field (maximum 2,000 characters), so the field does not occupy space during ordinary reviews. Submit is disabled until every checklist item has a choice and, when `その他` is selected, the note is non-empty. `FAIL` items and a non-empty note appear in the Slack preview. A note may be sent by itself when all items are `PASS` or `NOT_APPLICABLE`; because the note represents a checklist-external problem, that review requests changes and does not complete the stage. The logo item states that PDF and PNG are accepted. The timeline identifies uploader, reviewer, manual status changer, timestamps, affected files, result, Slack delivery result, and a compact summary of failed items and/or the note. Reviewed historical submissions remain readable.
 
@@ -641,13 +640,13 @@ Status filters include the context-sensitive labels 広告データ提出待ち,
 
 ## Drive Upload Dialog
 
-The dialog for uploading ad material files to Google Drive. It is opened from the Contract Menu line in Yearly Company Detail and from Contract Menu List (wherever the upload action icon appears). It replaces the former Google Picker–based dialog (Issue #225).
+The dialog for uploading ad material files to Google Drive. It is opened from the SponsorshipContent line in Company Detail and from SponsorshipContent List (wherever the upload action icon appears). It replaces the former Google Picker–based dialog (Issue #225).
 
 ### Two upload modes
 
 The dialog supports two modes:
 
-* **Auto mode** (default) — the folder is determined automatically from the Contract Menu's context. The member only selects a data category (データ区分).
+* **Auto mode** (default) — the folder is determined automatically from the SponsorshipContent's context. The member only selects a data category (データ区分).
 * **Manual mode** — the member navigates a full folder browser to pick any folder under the root. A toggle ("フォルダを手動で選択" / "自動選択に戻る") switches between modes.
 
 ### Auto mode flow
@@ -655,9 +654,9 @@ The dialog supports two modes:
 1. The dialog opens. It shows a file dropzone.
 2. The member drops or selects files.
 3. A data category selector appears: **素材** / **仮完成** / **完成**.
-4. On category selection, the dialog calls `POST /contract-menus/{id}/drive-folder` (`spec/api.md#Auto-generate Drive Folder Structure`) to ensure the folder hierarchy exists, then auto-selects the matching subfolder.
+4. On category selection, the dialog calls `POST /sponsorship-content/{id}/drive-folder` (`spec/api.md#Auto-generate Drive Folder Structure`) to ensure the folder hierarchy exists, then auto-selects the matching subfolder.
 5. The member presses "アップロード".
-6. The upload is sent to the API (`POST /contract-menus/{id}/drive-upload` with `folderId` and file bodies).
+6. The upload is sent to the API (`POST /sponsorship-content/{id}/drive-upload` with `folderId` and file bodies).
 7. After success, the full breadcrumb path from root to the upload folder is displayed.
 
 ### Manual mode flow
@@ -707,7 +706,7 @@ Only the root folder's children are fetched on initial load. Children of other f
 | Pressing "フォルダを選択してアップロード" opened Google Picker (external Google UI) with a possible OAuth consent popup | Default: auto mode with data category selection. Optional: inline Linux-style folder browser. No OAuth popup. |
 | Picker showed the member's own Google Drive view, scoped to the root folder but navigable beyond it | The folder browser shows only the root folder's subtree. Folders outside the root are unreachable. |
 | Picker used `NEXT_PUBLIC_GOOGLE_CLIENT_ID` and `NEXT_PUBLIC_GOOGLE_API_KEY` | No browser-side Google credentials are needed. The API uses the dedicated account. |
-| Member had to manually navigate to the correct subfolder every time | Auto mode determines the correct folder from the Contract Menu context. |
+| Member had to manually navigate to the correct subfolder every time | Auto mode determines the correct folder from the SponsorshipContent context. |
 
 ### Removed browser-side environment variables
 
@@ -720,9 +719,9 @@ After this change, the following are no longer used by the frontend and can be r
 
 ---
 
-## Contract Menu Detail
+## SponsorshipContent Detail
 
-Display depends on production type.
+Display depends on production source.
 
 ---
 
@@ -740,7 +739,7 @@ Display:
 
 Display:
 
-* Assigned production department (`ContractMenu.productionDepartment` — 資料作成部門 / 制作局 / SNS部門, or unassigned)
+* Assigned production department (`SponsorshipContent.productionDepartment` — 資料作成部門 / 制作局 / SNS部門, or unassigned)
 * Request status
 * Completion status
 
@@ -767,9 +766,9 @@ Display:
 Actions:
 
 * Copy from the previous Year (前年度からコピー — toolbar, Sponsorship Member / Administrator, active Year only). Calls `POST /years/{yearId}/sponsorship-menus/copy-from-previous-year`; the list then shows the copied menus for editing (e.g. prices). It is never run automatically.
-* Delete menu (per row, shown only to Administrator, guarded by a confirmation step — `DELETE /sponsorship-menus/{menuId}`). A menu used by a Contract Menu is rejected (`409`) and the reason is shown; turn off Active status instead.
+* Delete menu (per row, shown only to Administrator, guarded by a confirmation step — `DELETE /sponsorship-menus/{menuId}`). A menu used by a SponsorshipContent is rejected (`409`) and the reason is shown; turn off Active status instead.
 
-Turning off Active status keeps the menu out of new contracts; existing Contract Menus are unaffected. Changing Submission required does not change existing Contract Menus either (`spec/domain.md#Sponsorship Menu`).
+Turning off Active status keeps the menu out of new confirmed sponsorships; existing SponsorshipContents are unaffected. Changing Submission required does not change existing SponsorshipContents either (`spec/domain.md#Sponsorship Menu`).
 
 ---
 
@@ -798,7 +797,7 @@ Display:
 | ------------------------ |
 | Company (+ companyNameKana, カタカナ表記 — for matching against bank passbook records) |
 | Assigned Sponsorship Member |
-| Contract amount (billed amount, `Payment.amount`) |
+| Confirmed sponsorship amount (billed amount, `Payment.amount`) |
 | Payment status          |
 | Payment confirmation date |
 | Confirmed by             |
@@ -816,7 +815,7 @@ The Finance Payment List does not provide a separate payment-details update dial
 
 There is no partial-payment status. A split payment stays 入金待ち until the full amount has arrived (`spec/domain.md#Payment`).
 
-Confirming a payment moves the company's progress to 協賛金入金 (領収書送付 is kept). Moving it back to waiting moves 協賛金入金 / 領収書送付 back to 協賛確定. The server does both (`spec/api.md#Update Payment Status`); the list and Yearly Company views show the new progress after refetching.
+Confirming a payment moves the company's progress to 協賛金入金 (領収書送付 is kept). Moving it back to waiting moves 協賛金入金 / 領収書送付 back to 協賛確定. The server does both (`spec/api.md#Update Payment Status`); the list and Company views show the new progress after refetching.
 
 ---
 
@@ -892,13 +891,13 @@ be created. Confirm is disabled when there are no valid rows.
 
 Export (client-side, UTF-8 BOM; Shift-JIS is not produced):
 
-### Yearly Company List export
+### Company List export
 
-Actor: anyone who can open Yearly Company List. Entry: toolbar on
-`spec/frontend.md#Yearly Company List`.
+Actor: anyone who can open Company List. Entry: toolbar on
+`spec/frontend.md#Company List`.
 
 Writes the currently filtered rows (active Year). Filters including
-Advisor and contract existence narrow the row set; those two are not CSV
+Advisor and confirmed sponsorship existence narrow the row set; those two are not CSV
 columns. Japanese labels, not enum tokens.
 
 Columns: 会社名, 企業ステータス, 協賛フェーズ, 担当者, 進捗, 協賛可否
@@ -919,7 +918,7 @@ company-name search on `spec/frontend.md#Company List`.
 
 Writes the currently filtered rows (substring company-name search; no
 query means every Company). Year-independent master dump — not the
-Yearly Company List export above. Japanese labels, not API header
+Company List export above. Japanese labels, not API header
 tokens.
 
 Columns: 会社名, 会社名カナ, 郵便番号, 住所, 電話番号, Webサイト,
@@ -953,23 +952,23 @@ Display:
 
 Actions:
 
-* Create a new Year — copies every Company forward as a Yearly Company for the new Year (`companyStatus` auto-computed, see `spec/domain.md` → Company Status), and makes the new Year active in place of whichever Year was active before. The issuer information and bank transfer account are copied from the previous Year.
+* Create a new Year — copies every Company forward as a Company for the new Year (`companyStatus` auto-computed, see `spec/domain.md` → Company Status), and makes the new Year active in place of whichever Year was active before. The issuer information and bank transfer account are copied from the previous Year.
 * Correct the active Year's name, start date, and end date (Administrator — `PATCH /years/{yearId}`, `spec/domain.md#Correcting a Year`). Past Years are not editable (see Viewing a Past Year).
-* Click a Year name to open that Year's Yearly Company List (`/yearly-companies?yearId=`, current or past), scoped to that Year regardless of which Year is active. The selected Year is carried only between year-scoped pages. Navigating to a page that is not filtered by Year clears the selection and returns to the active Year context.
+* Click a Year name to open that Year's Company List (`/companies?yearId=`, current or past), scoped to that Year regardless of which Year is active. The selected Year is carried only between year-scoped pages. Navigating to a page that is not filtered by Year clears the selection and returns to the active Year context.
 * The Year List does not show document issuer status or a Settings action. Administrators manage year-scoped settings from Settings after selecting a Year.
 
 There is no seal-image action; the seal stays a static file in the repository (Issue #176).
 
-Only one Year is active at a time. `/yearly-companies` and `/sponsorship-menus` scope to the active Year (or the clicked-through Year, per above).
+Only one Year is active at a time. `/companies` and `/sponsorship-menus` scope to the active Year (or the clicked-through Year, per above).
 
 ### Viewing a Past Year
 
 A past Year is read-only, including its Payments (`spec/domain.md#Active Year and Past Years`, `spec/api.md#Past Years Are Read-Only`).
 
-* Dashboard, Yearly Company List, Yearly Company Detail, Sponsorship Menu, Contract Menu List, Advertisement Progress, Payment List, and year-scoped Settings can show any Year. They default to the active Year. Clicking a Year name in Year List switches to that Year; the `yearId` query is preserved between these pages, including Advisor and Document Issuer Settings. Navigating to Company List or Year List clears the past-Year filter.
+* Dashboard, Company List, Company Detail, Sponsorship Menu, SponsorshipContent List, Advertisement Progress, Payment List, and year-scoped Settings can show any Year. They default to the active Year. Clicking a Year name in Year List switches to that Year; the `yearId` query is preserved between these pages, including Advisor and Document Issuer Settings. Navigating to Company List or Year List clears the past-Year filter.
 * On a year-scoped page showing a past Year, a fixed notice says: 過去の年度（{name}）を表示しています。変更できません。
 * The sidebar shows the selected Year while a past-Year filter is active, and uses a blue accent for year-scoped navigation items only while a past-Year notice is displayed. Outside a year-scoped page the filter is cleared; Company List and Year List use the normal active-Year context. Year List marks its active Year in the table.
-* Every edit control is hidden, including inline-editable cells, Payment status and details controls, Administrator-only delete actions, and all Year-scoped Settings actions. Year-scoped Settings can display past-Year Advisor Assignments and document issuer information read-only. The Finance Payment List shows past-Year Payment data read-only. The Yearly Company Detail keeps payment status read-only.
+* Every edit control is hidden, including inline-editable cells, Payment status and details controls, Administrator-only delete actions, and all Year-scoped Settings actions. Year-scoped Settings can display past-Year Advisor Assignments and document issuer information read-only. The Finance Payment List shows past-Year Payment data read-only. The Company Detail keeps payment status read-only.
 * Invoice / receipt PDF and CSV export stay available.
 * The backend rejects past-Year changes on its own. Hiding the controls is for clarity, not the enforcement.
 
@@ -1012,7 +1011,7 @@ Actions:
 * CSV bulk import (toolbar — Preview → Confirm; `spec/frontend.md#CSV Import / Export`). Year-turnover scale is about 100 Users.
 * Edit any field inline
 * Disable / re-enable (Active toggle)
-* Roles cell: chips, one per current `UserRole` grant (`spec/model.md#UserRole`), matching the Advisor Assignment pattern below — a "+" opens a dropdown of the 5 fixed Roles (`GET /roles`, `spec/api.md#List Roles`) not already granted; clicking a chip's "×" revokes that Role (`DELETE /users/{userId}/roles/{roleId}`). A User may hold zero Roles (e.g. immediately after being added, before an Administrator grants one) — they can still authenticate but see none of the role-gated navigation (Navigation Structure below).
+* Roles cell: chips, one per granted Role, matching the Advisor Assignment pattern below — a "+" opens a dropdown of the 5 fixed Roles (`GET /roles`, `spec/api.md#List Roles`) not already granted; clicking a chip's "×" revokes that Role. A User may hold zero Roles (e.g. immediately after being added, before an Administrator grants one) — they can still authenticate but see none of the role-gated navigation (Navigation Structure below).
 
 ---
 
@@ -1037,7 +1036,7 @@ Actions:
 
 Below the table, a read-only summary groups members by their current Advisor(s) — a member with multiple Advisors appears under each — covering FR-013's "view the members supervised by a given Advisor." Viewing the companies an Advisor's members handle (FR-013's 4th bullet) is not built here — that belongs to a future Advisor Dashboard, out of scope for now (see Dashboard → Department view decision).
 
-Assignments do not carry over when a new Year is created — reassignment is a fresh per-Year action, same as the Yearly Company assigned-member picker. The Administrator is the responsible operator for these assignments.
+Assignments do not carry over when a new Year is created — reassignment is a fresh per-Year action, same as the Company assigned-member picker. The Administrator is the responsible operator for these assignments.
 
 ## Document Issuer Information
 
@@ -1054,11 +1053,11 @@ The document issuer and bank transfer information are edited on the Document Iss
 │
 ├── 企業一覧               Companies
 │
-├── 協賛企業(年度別)        Yearly Companies
+├── 協賛企業(年度別)        Companies (year-scoped)
 │
 ├── 協賛メニュー           Sponsorship Menus
 │
-├── 広告管理               Contract Menus
+├── 広告管理               SponsorshipContent
 │
 ├── 広告進捗               Ad Material Progress
 │
@@ -1076,9 +1075,9 @@ Sidebar labels are Japanese (right column above is the internal/route name only,
 
 `広告進捗` sits with `広告管理` because both are daily production work (UC-07/UC-08), not master-data management. Users, Advisors, and Document Issuer Information are Settings tabs, not top-level sidebar items — one Administrator-only entry keeps the sidebar short. Users is global; year-scoped Settings tabs preserve the selected Year context.
 
-Each item is shown only to the Roles that can use it (`spec/frontend.md` → User Roles, `spec/domain.md#Role`) — e.g. Finance is hidden unless the signed-in User holds the Finance Department Role, 広告管理 is shown to Sponsorship Member and Advertisement Manager, Settings (and its Users / Advisors / Document Issuer Information tabs) unless they hold Administrator. Administrator sees everything (superuser, `spec/model.md#UserRole`). This gating, and read-vs-edit restriction within a visible page, is implemented (`apps/web/src/components/app-sidebar.tsx` `allowedRoles` + `canAccess`, matching backend `RequireRoles`).
+Each item is shown only to the Roles that can use it (`spec/frontend.md` → User Roles, `spec/domain.md#Role`) — e.g. Finance is hidden unless the signed-in User holds the Finance Department Role, 広告管理 is shown to Sponsorship Member and Advertisement Manager, Settings (and its Users / Advisors / Document Issuer Information tabs) unless they hold Administrator. Administrator sees everything (superuser, `spec/model.md#Role`). This gating, and read-vs-edit restriction within a visible page, is implemented (`apps/web/src/components/app-sidebar.tsx` `allowedRoles` + `canAccess`, matching backend `RequireRoles`).
 
-When a past Year is selected on a year-scoped page, the sidebar displays its name and gives year-scoped items (Dashboard, Yearly Companies, Sponsorship Menus, Contract Menus, Advertisement Progress, Finance, and Advisor / Document Issuer Settings) a blue accent. The `yearId` is carried only between these scoped pages. Navigating to Company List or Year List clears the past-Year filter and returns to the active Year context. The Years table marks the active Year, and clicking a Year name explicitly selects that Year again.
+When a past Year is selected on a year-scoped page, the sidebar displays its name and gives year-scoped items (Dashboard, Companies, Sponsorship Menus, SponsorshipContents, Advertisement Progress, Finance, and Advisor / Document Issuer Settings) a blue accent. The `yearId` is carried only between these scoped pages. Navigating to Company List or Year List clears the past-Year filter and returns to the active Year context. The Years table marks the active Year, and clicking a Year name explicitly selects that Year again.
 
 ---
 
@@ -1103,7 +1102,7 @@ Example:
 Instead of:
 
 ```text
-ContractMenu.status = WAITING
+SponsorshipContent.status = WAITING
 ```
 
 Display:
@@ -1130,7 +1129,7 @@ Examples:
 
 AdAdd replaces a spreadsheet-based workflow. If editing business data in AdAdd is harder than editing the spreadsheet was, people will keep using the spreadsheet instead.
 
-* Prefer inline, cell-level editing over full-page forms with a separate save step, for list/table screens (e.g. Yearly Company list).
+* Prefer inline, cell-level editing over full-page forms with a separate save step, for list/table screens (e.g. Company list).
 * New rows may be created mostly blank and filled in over time. Only validate the field(s) that would otherwise break data integrity (e.g. Company name uniqueness) — do not require an entire row to be complete before it can be saved.
 * Bulk initial data entry should go through CSV Import (see CSV Import / Export above), not one-by-one UI entry.
 * Keep permission restrictions limited to what business rules actually require (see `spec/business.md` Organization, `spec/api.md` Authorization Matrix). Do not add new restrictions beyond documented business rules for the sake of caution.
@@ -1141,13 +1140,13 @@ AdAdd replaces a spreadsheet-based workflow. If editing business data in AdAdd i
 
 ## Principle 5: Actions Are Icons, Not Text Buttons
 
-Row-level and toolbar actions (edit, delete, add, upload, etc.) use icons with a tooltip label, not text buttons — keeps dense tables (Yearly Company List, Contract Menu List) scannable at the ~500-company/20-member scale noted above.
+Row-level and toolbar actions (edit, delete, add, upload, etc.) use icons with a tooltip label, not text buttons — keeps dense tables (Company List, SponsorshipContent List) scannable at the ~500-company/20-member scale noted above.
 
 ---
 
 ## Principle 6: Point at the Error, Not Just at the Form
 
-When a submission is rejected (e.g. Create Contract validation), highlight the specific invalid field(s) inline, not just a generic top-of-form error banner — the user should not have to guess which of several inputs is wrong.
+When a submission is rejected (e.g. Create ConfirmedSponsorship validation), highlight the specific invalid field(s) inline, not just a generic top-of-form error banner — the user should not have to guess which of several inputs is wrong.
 
 Error messages are Japanese business language, never a developer-facing or English string (Principle 2). In particular (Issue #168):
 
@@ -1161,7 +1160,7 @@ Error messages are Japanese business language, never a developer-facing or Engli
 Potential improvements:
 
 * Mobile-friendly sponsorship member interface
-* Automatic contract application import from external sources (members transcribe today — UC-06)
+* Automatic sponsorship application import from external sources (members transcribe today — UC-06)
 * A Slack alert when a capped Sponsorship Menu (`maxQuantity`) nears capacity, see Ad Material Progress above
 * Analytics dashboard
 * Calendar integration

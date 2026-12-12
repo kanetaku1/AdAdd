@@ -69,11 +69,11 @@ Instead, understand the business concepts.
 Important domain objects include:
 
 * Year
-* Company
-* Yearly Company
-* Sponsorship Contract
-* Sponsorship Menu
-* Contract Menu
+* CompanyMaster / Company (year-scoped)
+* UserMaster / User (year-scoped)
+* SponsorshipMenuMaster / SponsorshipMenu (year-scoped)
+* ConfirmedSponsorship
+* SponsorshipContent
 * Payment
 * Activity Log（活動記録）
 
@@ -108,23 +108,23 @@ If conflicts exist, follow the specification.
 
 # Business Rules
 
-## Yearly Company
+## Company (Year-scoped)
 
-A company exists independently of a festival year.
+A CompanyMaster exists independently of a festival year.
 
-A Yearly Company represents one company's activity during a specific festival year.
+A Company (year-scoped) represents one company's activity during a specific festival year.
 
-Business progress belongs to the Yearly Company.
+Business progress belongs to the Company.
 
 ---
 
-## Sponsorship Contract
+## Confirmed Sponsorship
 
-A contract belongs to a Yearly Company.
+A confirmed sponsorship belongs to a Company.
 
-A Yearly Company has at most one contract (zero before it is created). Multiple Sponsorship Menus may be bundled into that single contract — the company/organization is invoiced and receipted once per Year, not once per menu.
+A Company has at most one confirmed sponsorship (zero before it is created). Multiple Sponsorship Menus may be bundled into that single confirmed sponsorship — the company/organization is invoiced and receipted once per Year, not once per menu.
 
-A company may be contacted without creating a contract.
+A company may be contacted without creating a confirmed sponsorship.
 
 ---
 
@@ -132,17 +132,17 @@ A company may be contacted without creating a contract.
 
 A Sponsorship Menu is master data defined per festival Year (e.g. Pamphlet advertisement, Homepage banner advertisement, Company booth).
 
-A Contract Menu may be a goods sponsorship (物品協賛) return — the company sponsors with goods instead of money, and the advertising given in exchange is marked `isGoodsSponsorship` with `unitPrice = 0`. This is a property of the Contract Menu, not the Sponsorship Menu (see `spec/domain.md`).
+A SponsorshipContent may be a goods sponsorship (物品協賛) return — the company sponsors with goods instead of money, and the advertising given in exchange is marked `isGoodsSponsorship` with `unitPrice = 0`. This is a property of the SponsorshipContent, not the Sponsorship Menu (see `spec/domain.md`).
 
-A Sponsorship Menu never belongs to a specific company or contract.
+A Sponsorship Menu never belongs to a specific company or confirmed sponsorship.
 
 ---
 
-## Contract Menu
+## Sponsorship Content
 
-A Contract Menu belongs to a Sponsorship Contract and references exactly one Sponsorship Menu.
+A SponsorshipContent belongs to a ConfirmedSponsorship and references exactly one Sponsorship Menu.
 
-Contract Menu files are stored in Google Drive.
+Sponsorship Content files are stored in Google Drive.
 
 The system stores only metadata and Drive references.
 
@@ -150,7 +150,7 @@ The system stores only metadata and Drive references.
 
 ## Payment
 
-Payments belong to Sponsorship Contracts.
+Payments belong to Confirmed Sponsorships.
 
 The Finance Department confirms payments manually.
 
@@ -180,14 +180,13 @@ MySQL is always the source of truth.
 
 The system manages:
 
-* Company Management
-* Yearly Company Management
-* Sponsorship Contracts
-* Sponsorship Menus
+* CompanyMaster / Company Management
+* Confirmed Sponsorships
+* Sponsorship Menus / Sponsorship Contents
 * Payments
 * Activity Logs（活動記録）
 * Permissions
-* Invoice and Receipt PDF generation (on-demand, from existing Contract/Payment data — see FR-015)
+* Invoice and Receipt PDF generation (on-demand, from existing ConfirmedSponsorship/Payment data — see FR-015)
 
 The system does NOT manage:
 
@@ -230,10 +229,10 @@ Use explicit names.
 
 Good:
 
-* YearlyCompany
-* SponsorshipContract
+* CompanyMaster / Company
+* ConfirmedSponsorship
 * SponsorshipMenu
-* ContractMenu
+* SponsorshipContent
 * ActivityLog
 
 Bad:

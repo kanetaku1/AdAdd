@@ -37,7 +37,7 @@ func isFileUploadRequest(request *http.Request) bool {
 	}
 	segments := strings.Split(strings.Trim(path, "/"), "/")
 	return len(segments) == 3 &&
-		segments[0] == "contract-menus" &&
+		segments[0] == "sponsorship-contents" &&
 		segments[1] != "" &&
 		segments[2] == "drive-upload"
 }
