@@ -9,7 +9,7 @@ import { actAs, seedUsers, signSessionToken, uniqueCompanyName, webBaseUrl } fro
  */
 test.describe("セッション", () => {
   test("セッションが無いと、ログイン画面に誘導される", async ({ page }) => {
-    await page.goto("/companies")
+    await page.goto("/company-masters")
     await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByText("Googleでログイン")).toBeVisible()
   })
@@ -17,7 +17,7 @@ test.describe("セッション", () => {
   test("ログインしていると、企業一覧と企業編集を表示できる", async ({ page }) => {
     await actAs(page, seedUsers.sponsorshipMember)
 
-    await page.goto("/companies")
+    await page.goto("/company-masters")
     const row = page.getByRole("row").filter({ hasText: "株式会社長岡テクノ" })
     await expect(row).toHaveCount(1)
 
@@ -30,7 +30,7 @@ test.describe("セッション", () => {
     // A cookie the API cannot verify (expired, or signed with another secret).
     await page.context().addCookies([{ name: "adadd_session", value: "not-a-valid-token", url: webBaseUrl }])
 
-    await page.goto("/companies")
+    await page.goto("/company-masters")
     await expect(page).toHaveURL(/\/login$/)
   })
 
@@ -38,7 +38,7 @@ test.describe("セッション", () => {
     // Issue #168: a write rejected with 401 does not leave the screen.
     const companyName = uniqueCompanyName("セッション切れ")
     await actAs(page, seedUsers.administrator)
-    await page.goto("/companies/new")
+    await page.goto("/company-masters/new")
     await page.getByLabel("会社名").fill(companyName)
     await page.getByLabel("フリガナ").fill("イーツーイーセッションギレ")
 
@@ -50,7 +50,7 @@ test.describe("セッション", () => {
     const dialog = page.getByRole("dialog", { name: "ログインし直してください" })
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole("button", { name: "新しいタブでログイン" })).toBeVisible()
-    await expect(page).toHaveURL(/\/companies\/new$/)
+    await expect(page).toHaveURL(/\/company-masters\/new$/)
     await page.keyboard.press("Escape")
     await expect(dialog).toBeHidden()
     await expect(page.getByLabel("会社名")).toHaveValue(companyName)
@@ -59,7 +59,7 @@ test.describe("セッション", () => {
     // same screen can save.
     await actAs(page, seedUsers.administrator)
     await page.getByRole("button", { name: "登録", exact: true }).click()
-    await expect(page).toHaveURL(/\/companies$/)
+    await expect(page).toHaveURL(/\/company-masters$/)
     await expect(page.getByRole("row").filter({ hasText: companyName })).toHaveCount(1)
   })
 
@@ -68,7 +68,7 @@ test.describe("セッション", () => {
     const oldToken = signSessionToken(seedUsers.sponsorshipMember.id, 2 * 24 * 60 * 60)
     await page.context().addCookies([{ name: "adadd_session", value: oldToken, url: webBaseUrl, httpOnly: true }])
 
-    await page.goto("/companies")
+    await page.goto("/company-masters")
     await expect(page.getByRole("row").filter({ hasText: "株式会社長岡テクノ" })).toHaveCount(1)
 
     const session = (await page.context().cookies(webBaseUrl)).find((cookie) => cookie.name === "adadd_session")
@@ -82,7 +82,7 @@ test.describe("セッション", () => {
     // A correctly signed session for a User whose access was removed.
     await actAs(page, seedUsers.inactive)
 
-    await page.goto("/companies")
+    await page.goto("/company-masters")
     await expect(page).toHaveURL(/\/login$/)
   })
 })

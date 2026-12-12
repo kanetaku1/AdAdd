@@ -97,10 +97,10 @@ test.describe("企業・協賛メニューの削除", () => {
 })
 
 async function registerCompany(page: Page, companyName: string) {
-  await page.goto("/companies/new")
+  await page.goto("/company-masters/new")
   await page.getByLabel("会社名").fill(companyName)
   await page.getByRole("button", { name: "登録", exact: true }).click()
-  await expect(page).toHaveURL(/\/companies$/)
+  await expect(page).toHaveURL(/\/company-masters$/)
   await expect(companyRow(page, companyName)).toHaveCount(1)
 }
 

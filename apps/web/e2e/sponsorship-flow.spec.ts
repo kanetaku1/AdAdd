@@ -15,11 +15,11 @@ test.describe.serial("協賛の一連の業務フロー", () => {
   test("企業を登録し、今年度の協賛企業に追加する", async ({ page }) => {
     await actAs(page, seedUsers.sponsorshipMember)
 
-    await page.goto("/companies/new")
+    await page.goto("/company-masters/new")
     await page.getByLabel("会社名").fill(companyName)
     await page.getByLabel("フリガナ").fill("イーツーイーフロー")
     await page.getByRole("button", { name: "登録", exact: true }).click()
-    await expect(page).toHaveURL(/\/companies$/)
+    await expect(page).toHaveURL(/\/company-masters$/)
 
     const companyRow = page.getByRole("row").filter({ hasText: companyName })
     await companyRow.getByRole("button", { name: "2026年度に登録" }).click()
@@ -122,7 +122,7 @@ test.describe.serial("協賛の一連の業務フロー", () => {
 })
 
 async function openYearlyCompanyRow(page: Page, companyName: string) {
-  await page.goto("/yearly-companies")
+  await page.goto("/companies")
   await page.getByPlaceholder("企業名で検索").fill(companyName)
   const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: companyName, exact: true }) })
   await expect(row).toHaveCount(1)

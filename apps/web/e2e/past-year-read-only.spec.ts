@@ -7,7 +7,7 @@ test("過去年度は財務情報も含めて閲覧専用", async ({ page }) => 
   await page.goto("/years")
 
   await page.getByRole("link", { name: "2025", exact: true }).click()
-  await expect(page).toHaveURL(/\/yearly-companies\?yearId=/)
+  await expect(page).toHaveURL(/\/companies\?yearId=/)
   await expect(page.getByRole("status")).toHaveText(
     "過去の年度（2025）を表示しています。変更できません。"
   )
@@ -33,7 +33,7 @@ test("過去年度は財務情報も含めて閲覧専用", async ({ page }) => 
   ).toBeVisible()
 
   await page.getByRole("link", { name: "企業一覧", exact: true }).click()
-  await expect(page).toHaveURL("/companies")
+  await expect(page).toHaveURL("/company-masters")
   await expect(
     page.getByRole("status").filter({ hasText: "過去の年度（2025）" })
   ).toHaveCount(0)
@@ -45,7 +45,7 @@ test("過去年度は財務情報も含めて閲覧専用", async ({ page }) => 
   await page.getByRole("link", { name: "年度", exact: true }).click()
   await expect(page.getByText("表示対象", { exact: true })).toHaveCount(0)
   await page.getByRole("link", { name: "2025", exact: true }).click()
-  await expect(page).toHaveURL(/\/yearly-companies\?yearId=/)
+  await expect(page).toHaveURL(/\/companies\?yearId=/)
   await expect(
     page.getByRole("status").filter({ hasText: "過去の年度（2025）" })
   ).toBeVisible()

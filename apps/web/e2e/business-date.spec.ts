@@ -13,11 +13,11 @@ test("日本時間0時台に作成しても、契約日・請求日・振込締�
   const companyName = uniqueCompanyName("日付")
   await actAs(page, seedUsers.administrator)
 
-  await page.goto("/companies/new")
+  await page.goto("/company-masters/new")
   await page.getByLabel("会社名").fill(companyName)
   await page.getByLabel("フリガナ").fill("イーツーイーヒヅケ")
   await page.getByRole("button", { name: "登録", exact: true }).click()
-  await expect(page).toHaveURL(/\/companies$/)
+  await expect(page).toHaveURL(/\/company-masters$/)
   const companyRow = page.getByRole("row").filter({ hasText: companyName })
   await companyRow.getByRole("button", { name: "2026年度に登録" }).click()
   await expect(companyRow.getByRole("button", { name: "2026年度に登録" })).toHaveCount(0)
@@ -25,7 +25,7 @@ test("日本時間0時台に作成しても、契約日・請求日・振込締�
   // 2026-11-04 00:30 JST = 2026-11-03 15:30 UTC.
   await page.clock.setFixedTime(new Date("2026-11-03T15:30:00Z"))
 
-  await page.goto("/yearly-companies")
+  await page.goto("/companies")
   await page.getByPlaceholder("企業名で検索").fill(companyName)
   await page.getByRole("link", { name: companyName, exact: true }).click()
   await expect(page.getByRole("heading", { level: 1, name: companyName })).toBeVisible()

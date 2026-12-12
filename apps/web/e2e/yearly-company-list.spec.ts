@@ -6,7 +6,7 @@ import { actAs, seedUsers } from "./support"
 // companyStatus computed at Year generation (spec/domain.md#Company Status).
 test("協賛企業一覧に、シードした今年度の企業が継続・新規つきで表示される", async ({ page }) => {
   await actAs(page, seedUsers.sponsorshipMember)
-  await page.goto("/yearly-companies")
+  await page.goto("/companies")
 
   await expect(page.getByRole("heading", { name: "協賛企業(年度別)" })).toBeVisible()
   await expect(page.getByText("2026年度 協賛企業の管理")).toBeVisible()
