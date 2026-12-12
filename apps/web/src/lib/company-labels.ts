@@ -2,7 +2,7 @@ import type {
   CompanyStatus,
   SponsorshipPhase,
   SponsorshipProgress,
-} from "@/types/yearly-company"
+} from "@/types/company"
 
 /**
  * UI Design Principle 2 (spec/frontend.md): show business language, not raw enum values.
@@ -10,7 +10,7 @@ import type {
 export const COMPANY_STATUS_LABEL: Record<CompanyStatus, string> = {
   CONTINUING: "継続",
   NEW: "新規",
-  DORMANT: "休眠",
+  DO_NOT_CONTACT: "連絡NG",
 }
 
 export const SPONSORSHIP_PHASE_LABEL: Record<SponsorshipPhase, string> = {

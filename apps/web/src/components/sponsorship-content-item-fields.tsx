@@ -10,16 +10,16 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { CONTRACT_MENU_PRODUCTION_TYPE_LABEL } from "@/lib/contract-menu-labels"
-import type { ContractMenuProductionType } from "@/types/contract-menu"
+import { SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL } from "@/lib/sponsorship-content-labels"
+import type { SponsorshipContentProductionSource } from "@/types/sponsorship-content"
 import type { SponsorshipMenu } from "@/types/sponsorship-menu"
 
-export type ContractMenuItemValue = {
+export type SponsorshipContentItemValue = {
   sponsorshipMenuId: string
   quantity: number
   unitPrice: number
   isGoodsSponsorship: boolean
-  productionType: ContractMenuProductionType | null
+  productionSource: SponsorshipContentProductionSource | null
 }
 
 /**
@@ -29,7 +29,7 @@ export type ContractMenuItemValue = {
  * Detail, so the Sponsorship Menu / requiresSubmission conditional logic
  * only lives in one place.
  */
-export function ContractMenuItemFields({
+export function SponsorshipContentItemFields({
   value,
   menus,
   onChange,
@@ -37,9 +37,9 @@ export function ContractMenuItemFields({
   invalid,
   contractedQuantity,
 }: {
-  value: ContractMenuItemValue
+  value: SponsorshipContentItemValue
   menus: SponsorshipMenu[]
-  onChange: (patch: Partial<ContractMenuItemValue>) => void
+  onChange: (patch: Partial<SponsorshipContentItemValue>) => void
   onRemove?: () => void
   /** Highlights the menu picker, e.g. when submission failed because no menu was selected on this row. */
   invalid?: boolean
@@ -64,8 +64,8 @@ export function ContractMenuItemFields({
     onChange({
       sponsorshipMenuId,
       unitPrice: selected?.defaultPrice ?? value.unitPrice,
-      productionType: selected?.requiresSubmission
-        ? value.productionType ?? "COMPANY"
+      productionSource: selected?.requiresSubmission
+        ? value.productionSource ?? "COMPANY"
         : null,
     })
   }
@@ -122,17 +122,17 @@ export function ContractMenuItemFields({
         <div className="flex min-w-36 flex-col gap-1">
           <label className="text-xs text-muted-foreground">制作者</label>
           <Select
-            value={value.productionType ?? "COMPANY"}
+            value={value.productionSource ?? "COMPANY"}
             onValueChange={(v) =>
-              onChange({ productionType: v as ContractMenuProductionType })
+              onChange({ productionSource: v as SponsorshipContentProductionSource })
             }
-            items={CONTRACT_MENU_PRODUCTION_TYPE_LABEL}
+            items={SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL}
           >
             <SelectTrigger size="sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(CONTRACT_MENU_PRODUCTION_TYPE_LABEL).map(
+              {Object.entries(SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL).map(
                 ([v, label]) => (
                   <SelectItem key={v} value={v}>
                     {label}

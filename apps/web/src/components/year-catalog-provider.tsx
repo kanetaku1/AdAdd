@@ -4,9 +4,9 @@ import { createContext, useContext, useMemo } from "react"
 
 import { listAdvisorAssignmentsByYear } from "@/lib/data/advisor-assignments"
 import {
-  listContractMenusAcrossYear,
+  listSponsorshipContentsAcrossYear,
   listPaymentsByYear,
-  listYearlyCompaniesByYear,
+  listCompaniesByYear,
 } from "@/lib/data/sponsorship"
 import { listSponsorshipMenus } from "@/lib/data/sponsorship-menus"
 import {
@@ -14,16 +14,16 @@ import {
   type ResourceCache,
 } from "@/hooks/use-resource-cache"
 import type { AdvisorAssignment } from "@/types/advisor-assignment"
-import type { ContractMenuAcrossYear } from "@/types/contract-menu"
+import type { SponsorshipContentAcrossYear } from "@/types/sponsorship-content"
 import type { PaymentAcrossYear } from "@/types/payment"
 import type { SponsorshipMenu } from "@/types/sponsorship-menu"
-import type { YearlyCompany } from "@/types/yearly-company"
+import type { Company } from "@/types/company"
 
 type YearCatalogContextValue = {
   advisorAssignments: ResourceCache<AdvisorAssignment>
   sponsorshipMenus: ResourceCache<SponsorshipMenu>
-  contractMenusAcrossYear: ResourceCache<ContractMenuAcrossYear>
-  yearlyCompanies: ResourceCache<YearlyCompany>
+  sponsorshipContentsAcrossYear: ResourceCache<SponsorshipContentAcrossYear>
+  companies: ResourceCache<Company>
   payments: ResourceCache<PaymentAcrossYear>
 }
 
@@ -48,12 +48,12 @@ export function YearCatalogProvider({
     listSponsorshipMenus,
     "協賛メニューの取得に失敗しました"
   )
-  const contractMenusAcrossYear = useResourceCache(
-    listContractMenusAcrossYear,
+  const sponsorshipContentsAcrossYear = useResourceCache(
+    listSponsorshipContentsAcrossYear,
     "契約メニュー一覧の取得に失敗しました"
   )
-  const yearlyCompanies = useResourceCache(
-    listYearlyCompaniesByYear,
+  const companies = useResourceCache(
+    listCompaniesByYear,
     "年度企業一覧の取得に失敗しました"
   )
   const payments = useResourceCache(
@@ -65,15 +65,15 @@ export function YearCatalogProvider({
     () => ({
       advisorAssignments,
       sponsorshipMenus,
-      contractMenusAcrossYear,
-      yearlyCompanies,
+      sponsorshipContentsAcrossYear,
+      companies,
       payments,
     }),
     [
       advisorAssignments,
       sponsorshipMenus,
-      contractMenusAcrossYear,
-      yearlyCompanies,
+      sponsorshipContentsAcrossYear,
+      companies,
       payments,
     ]
   )

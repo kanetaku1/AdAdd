@@ -15,14 +15,14 @@ import { canAccess } from "@/lib/auth/roles"
 const ALLOWED_ROLES = ["SPONSORSHIP_MEMBER", "ADMINISTRATOR"]
 
 /**
- * Client-state wrapper for the Company List's per-row "register into the
+ * Client-state wrapper for the CompanyMaster List's per-row "register into the
  * active Year" action (spec/usecase.md UC-01 Notes — individual, mid-cycle
  * registration path) so the (server) Companies page doesn't itself need to
  * become a client component. Connected to POST /years/{yearId}/companies via
  * lib/data/years.ts (Issue #18) — same API/mock mode switch as the rest of
  * the app, so this no longer silently writes to mock data in API mode.
  */
-export function RegisterYearlyCompanyButton({
+export function RegisterCompanyButton({
   companyId,
   yearId,
   yearName,

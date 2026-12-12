@@ -217,7 +217,7 @@ function YearsPageContent() {
                 <TableRow key={year.id}>
                   <TableCell className="font-medium">
                     <Link
-                      href={`/yearly-companies?yearId=${encodeURIComponent(year.id)}`}
+                      href={`/companies?yearId=${encodeURIComponent(year.id)}`}
                       className="hover:underline"
                     >
                       第{year.editionNumber}回（{year.name}）

@@ -11,33 +11,33 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import {
-  CONTRACT_MENU_STATUS_BADGE_VARIANT,
-  CONTRACT_MENU_STATUS_LABEL,
-  getContractMenuStatusLabel,
-} from "@/lib/contract-menu-labels"
+  SPONSORSHIP_CONTENT_STATUS_BADGE_VARIANT,
+  SPONSORSHIP_CONTENT_STATUS_LABEL,
+  getSponsorshipContentStatusLabel,
+} from "@/lib/sponsorship-content-labels"
 import type {
-  ContractMenuProductionType,
-  ContractMenuStatus,
-} from "@/types/contract-menu"
+  SponsorshipContentProductionSource,
+  SponsorshipContentStatus,
+} from "@/types/sponsorship-content"
 
 /**
- * Inline-editable ContractMenu.status badge (spec/frontend.md UI Principle 4;
+ * Inline-editable SponsorshipContent.status badge (spec/frontend.md UI Principle 4;
  * Contract Menu Management > Contract Menu List). Same click-to-edit pattern
  * as EditablePaymentStatusBadge/EditableProgressBadge.
  */
-export function EditableContractMenuStatusBadge({
+export function EditableSponsorshipContentStatusBadge({
   value,
   onChange,
   disabled,
-  productionType,
-  availableStatuses = (Object.keys(CONTRACT_MENU_STATUS_LABEL) as ContractMenuStatus[])
+  productionSource,
+  availableStatuses = (Object.keys(SPONSORSHIP_CONTENT_STATUS_LABEL) as SponsorshipContentStatus[])
     .filter((status) => status !== "SUBMITTED"),
 }: {
-  value: ContractMenuStatus
-  onChange: (value: ContractMenuStatus) => void
+  value: SponsorshipContentStatus
+  onChange: (value: SponsorshipContentStatus) => void
   disabled?: boolean
-  productionType?: ContractMenuProductionType | null
-  availableStatuses?: ContractMenuStatus[]
+  productionSource?: SponsorshipContentProductionSource | null
+  availableStatuses?: SponsorshipContentStatus[]
 }) {
   const [editing, setEditing] = useState(false)
   const submissionDerived = value === "SUBMITTED"
@@ -49,8 +49,8 @@ export function EditableContractMenuStatusBadge({
         value={availableStatuses.includes(value) ? value : null}
         defaultOpen
         onValueChange={(next) => {
-          if (availableStatuses.includes(next as ContractMenuStatus)) {
-            onChange(next as ContractMenuStatus)
+          if (availableStatuses.includes(next as SponsorshipContentStatus)) {
+            onChange(next as SponsorshipContentStatus)
           }
           setEditing(false)
         }}
@@ -64,7 +64,7 @@ export function EditableContractMenuStatusBadge({
         <SelectContent>
           {availableStatuses.map((status) => (
             <SelectItem key={status} value={status}>
-              {getContractMenuStatusLabel(status, productionType)}
+              {getSponsorshipContentStatusLabel(status, productionSource)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -74,13 +74,13 @@ export function EditableContractMenuStatusBadge({
 
   return (
     <Badge
-      variant={CONTRACT_MENU_STATUS_BADGE_VARIANT[value]}
+      variant={SPONSORSHIP_CONTENT_STATUS_BADGE_VARIANT[value]}
       className={isEditable ? "cursor-pointer" : undefined}
       onClick={() => {
         if (isEditable) setEditing(true)
       }}
     >
-      {getContractMenuStatusLabel(value, productionType)}
+      {getSponsorshipContentStatusLabel(value, productionSource)}
     </Badge>
   )
 }

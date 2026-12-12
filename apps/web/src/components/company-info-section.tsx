@@ -1,11 +1,11 @@
 "use client"
 
 import { EditableTextField } from "@/components/editable-text-field"
-import type { YearlyCompanyContact } from "@/types/yearly-company"
+import type { CompanyContact } from "@/types/company"
 
 /**
- * Company Information card on Yearly Company Detail
- * (spec/frontend.md#Yearly Company Detail → Company Information).
+ * Company Information card on Company Detail
+ * (spec/frontend.md#Company Detail → Company Information).
  * One consolidated block of this Year's contact snapshot; click a cell to
  * edit (Principle 4). Website is edited in the identity heading, not here.
  */
@@ -14,8 +14,8 @@ export function CompanyInfoSection({
   onChange,
   disabled,
 }: {
-  contact: YearlyCompanyContact
-  onChange: (patch: Partial<YearlyCompanyContact>) => void
+  contact: CompanyContact
+  onChange: (patch: Partial<CompanyContact>) => void
   disabled?: boolean
 }) {
   const addressDisplay = [contact.postalCode, contact.address]

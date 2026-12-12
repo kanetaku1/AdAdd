@@ -49,7 +49,7 @@ const currencyFormatter = new Intl.NumberFormat("ja-JP", {
  *
  * The inline status badge handles confirmation and correction in the active
  * Year. Past-Year payments are read-only. This intentionally never touches
- * YearlyCompany.progress — see EditablePaymentStatusBadge.
+ * Company.progress — see EditablePaymentStatusBadge.
  *
  * confirmedAt/confirmedById are set/cleared server-side from the
  * authenticated user (PATCH /payments/{id}) — no placeholder confirmer.
@@ -198,7 +198,7 @@ function FinancePageContent() {
                 <TableRow key={payment.id}>
                   <TableCell className="font-medium">
                     <Link
-                      href={`/yearly-companies/${payment.yearlyCompanyId}?yearId=${encodeURIComponent(activeYearId ?? "")}`}
+                      href={`/companies/${payment.companyId}?yearId=${encodeURIComponent(activeYearId ?? "")}`}
                       className="hover:underline"
                     >
                       {payment.companyName}

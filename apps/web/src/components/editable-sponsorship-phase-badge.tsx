@@ -14,13 +14,13 @@ import {
   SPONSORSHIP_PHASE_BADGE_CLASS_NAME,
   SPONSORSHIP_PHASE_BADGE_VARIANT,
   SPONSORSHIP_PHASE_LABEL,
-} from "@/lib/yearly-company-labels"
+} from "@/lib/company-labels"
 import { cn } from "@/lib/utils"
-import type { SponsorshipPhase } from "@/types/yearly-company"
+import type { SponsorshipPhase } from "@/types/company"
 
 /**
- * Inline-editable YearlyCompany.phase badge (spec/frontend.md UI Principle 4).
- * Shared by Yearly Company List and Yearly Company Detail (Assignment strip).
+ * Inline-editable Company.phase badge (spec/frontend.md UI Principle 4).
+ * Shared by Company List and Company Detail (Assignment strip).
  */
 export function EditableSponsorshipPhaseBadge({
   value,

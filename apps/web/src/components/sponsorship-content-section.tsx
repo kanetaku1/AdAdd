@@ -26,28 +26,28 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import {
-  ContractMenuItemFields,
-  type ContractMenuItemValue,
-} from "@/components/contract-menu-item-fields"
+  SponsorshipContentItemFields,
+  type SponsorshipContentItemValue,
+} from "@/components/sponsorship-content-item-fields"
 import { EditableProductionTypeCell } from "@/components/editable-production-type-cell"
 import { EditableQuantityCell } from "@/components/editable-quantity-cell"
 import { useCurrentUser } from "@/components/current-user-provider"
 import { ErrorBanner } from "@/components/query-state"
 import {
-  addContractMenuToContract,
-  deleteContractMenu,
-  deleteContractMenuDriveFile,
-  updateContractMenu,
+  addSponsorshipContentToConfirmedSponsorship,
+  deleteSponsorshipContent,
+  deleteSponsorshipContentDriveFile,
+  updateSponsorshipContent,
 } from "@/lib/data/sponsorship"
 import { getErrorMessage } from "@/lib/errors"
 import { canAccess } from "@/lib/auth/roles"
-import { CONTRACT_MENU_PRODUCTION_TYPE_LABEL } from "@/lib/contract-menu-labels"
+import { SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL } from "@/lib/sponsorship-content-labels"
 import { DriveUploadDialog } from "@/components/drive-upload-dialog"
-import { ContractMenuFilesSummary } from "@/components/contract-menu-files-summary"
+import { SponsorshipContentFilesSummary } from "@/components/sponsorship-content-files-summary"
 import type {
-  ContractMenu,
-  ContractMenuProductionType,
-} from "@/types/contract-menu"
+  SponsorshipContent,
+  SponsorshipContentProductionSource,
+} from "@/types/sponsorship-content"
 import type { SponsorshipMenu } from "@/types/sponsorship-menu"
 
 const ALLOWED_ROLES = ["SPONSORSHIP_MEMBER", "ADMINISTRATOR"]
@@ -59,31 +59,31 @@ const currencyFormatter = new Intl.NumberFormat("ja-JP", {
   currency: "JPY",
 })
 
-function emptyItem(menus: SponsorshipMenu[]): ContractMenuItemValue {
+function emptyItem(menus: SponsorshipMenu[]): SponsorshipContentItemValue {
   const firstMenu = menus[0]
   return {
     sponsorshipMenuId: firstMenu?.id ?? "",
     quantity: 1,
     unitPrice: firstMenu?.defaultPrice ?? 0,
     isGoodsSponsorship: false,
-    productionType: firstMenu?.requiresSubmission ? "COMPANY" : null,
+    productionSource: firstMenu?.requiresSubmission ? "COMPANY" : null,
   }
 }
 
 /**
  * Contract Menu table + total amount + "メニューを追加"
- * (spec/usecase.md UC-07 / spec/frontend.md#Yearly Company Detail).
+ * (spec/usecase.md UC-07 / spec/frontend.md#Company Detail).
  * Lines are editable in place (quantity, production type). Deleting a line is
  * Administrator-only and hidden for every other Role, matching the backend's
- * `RequireRoles("ADMINISTRATOR")` on `DELETE /contract-menus/{id}`.
+ * `RequireRoles("ADMINISTRATOR")` on `DELETE /sponsorship-contents/{id}`.
  * `isGoodsSponsorship` is chosen only when adding a menu
- * (`ContractMenuItemFields`) and shown as a badge when true.
+ * (`SponsorshipContentItemFields`) and shown as a badge when true.
  * The total is the server's `totalAmount`, passed in by the parent; this
- * component never calculates it (spec/frontend.md#Yearly Company Detail).
+ * component never calculates it (spec/frontend.md#Company Detail).
  */
-export function ContractMenuSection({
+export function SponsorshipContentSection({
   contractId,
-  initialContractMenus,
+  initialSponsorshipContents,
   totalAmount,
   menus,
   onChanged,
@@ -91,7 +91,7 @@ export function ContractMenuSection({
   readOnly = false,
 }: {
   contractId: string
-  initialContractMenus: ContractMenu[]
+  initialSponsorshipContents: SponsorshipContent[]
   /** The contract's server-calculated total. */
   totalAmount: number
   menus: SponsorshipMenu[]
@@ -100,7 +100,7 @@ export function ContractMenuSection({
    * contract and Payment again: the server may have changed the total, the
    * Payment amount, or removed the Payment.
    */
-  onChanged?: (contractMenus: ContractMenu[]) => void
+  onChanged?: (sponsorshipContents: SponsorshipContent[]) => void
   /** The Year's contracted quantity per Sponsorship Menu, for the capacity warning. */
   contractedQuantityByMenu?: Record<string, number>
   readOnly?: boolean
@@ -108,37 +108,37 @@ export function ContractMenuSection({
   const { currentUser } = useCurrentUser()
   const canManage = !readOnly && canAccess(currentUser?.roles, ALLOWED_ROLES)
   const canDelete = !readOnly && canAccess(currentUser?.roles, DELETE_ROLES)
-  const [contractMenus, setContractMenus] = useState(initialContractMenus)
+  const [sponsorshipContents, setSponsorshipContents] = useState(initialSponsorshipContents)
   const [open, setOpen] = useState(false)
-  const [newItem, setNewItem] = useState<ContractMenuItemValue>(
+  const [newItem, setNewItem] = useState<SponsorshipContentItemValue>(
     emptyItem(menus)
   )
   const [busy, setBusy] = useState(false)
   const [savingId, setSavingId] = useState<string | null>(null)
   const [uploadingMenuId, setUploadingMenuId] = useState<string | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<ContractMenu | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<SponsorshipContent | null>(null)
   const [deletingFileId, setDeletingFileId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  function applyMenus(nextContractMenus: ContractMenu[]) {
-    setContractMenus(nextContractMenus)
-    onChanged?.(nextContractMenus)
+  function applyMenus(nextSponsorshipContents: SponsorshipContent[]) {
+    setSponsorshipContents(nextSponsorshipContents)
+    onChanged?.(nextSponsorshipContents)
   }
 
   async function handlePatch(
     id: string,
     patch: {
       quantity?: number
-      productionType?: ContractMenuProductionType | null
+      productionSource?: SponsorshipContentProductionSource | null
     }
   ) {
     setSavingId(id)
     setError(null)
     try {
-      const updated = await updateContractMenu(id, patch)
+      const updated = await updateSponsorshipContent(id, patch)
       applyMenus(
-        contractMenus.map((cm) => (cm.id === updated.id ? updated : cm))
+        sponsorshipContents.map((cm) => (cm.id === updated.id ? updated : cm))
       )
     } catch (e) {
       setError(
@@ -155,12 +155,12 @@ export function ContractMenuSection({
     }
   }
 
-  async function handleDelete(target: ContractMenu) {
+  async function handleDelete(target: SponsorshipContent) {
     setDeleting(true)
     setError(null)
     try {
-      await deleteContractMenu(target.id)
-      applyMenus(contractMenus.filter((cm) => cm.id !== target.id))
+      await deleteSponsorshipContent(target.id)
+      applyMenus(sponsorshipContents.filter((cm) => cm.id !== target.id))
       setDeleteTarget(null)
     } catch (e) {
       setError(
@@ -182,9 +182,9 @@ export function ContractMenuSection({
     setDeletingFileId(fileId)
     setError(null)
     try {
-      const updated = await deleteContractMenuDriveFile(contractMenuId, fileId)
+      const updated = await deleteSponsorshipContentDriveFile(contractMenuId, fileId)
       applyMenus(
-        contractMenus.map((menu) =>
+        sponsorshipContents.map((menu) =>
           menu.id === contractMenuId ? updated : menu
         )
       )
@@ -200,8 +200,8 @@ export function ContractMenuSection({
     setBusy(true)
     setError(null)
     try {
-      const created = await addContractMenuToContract(contractId, newItem)
-      applyMenus([...contractMenus, created])
+      const created = await addSponsorshipContentToConfirmedSponsorship(contractId, newItem)
+      applyMenus([...sponsorshipContents, created])
       setNewItem(emptyItem(menus))
       setOpen(false)
     } catch (e) {
@@ -224,7 +224,7 @@ export function ContractMenuSection({
               <DialogHeader>
                 <DialogTitle>メニューを追加</DialogTitle>
               </DialogHeader>
-              <ContractMenuItemFields
+              <SponsorshipContentItemFields
                 value={newItem}
                 menus={menus}
                 contractedQuantity={
@@ -266,7 +266,7 @@ export function ContractMenuSection({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {contractMenus.map((cm) => {
+            {sponsorshipContents.map((cm) => {
               const menu = menus.find((m) => m.id === cm.sponsorshipMenuId)
               const rowBusy = savingId === cm.id
               return (
@@ -300,29 +300,29 @@ export function ContractMenuSection({
                   </TableCell>
                   <TableCell>
                     {readOnly ? (
-                      cm.productionType
-                        ? CONTRACT_MENU_PRODUCTION_TYPE_LABEL[cm.productionType]
+                      cm.productionSource
+                        ? SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL[cm.productionSource]
                         : "-"
                     ) : (
                       <EditableProductionTypeCell
-                        value={cm.productionType}
+                        value={cm.productionSource}
                         requiresSubmission={menu?.requiresSubmission ?? false}
                         disabled={!canManage || rowBusy}
-                        onChange={(productionType) =>
-                          void handlePatch(cm.id, { productionType })
+                        onChange={(productionSource) =>
+                          void handlePatch(cm.id, { productionSource })
                         }
                       />
                     )}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <ContractMenuFilesSummary
+                      <SponsorshipContentFilesSummary
                         menu={cm}
                         deletingFileId={deletingFileId}
                         onDelete={!readOnly && cm.allowDelete ? (fileId) => void handleDeleteFile(cm.id, fileId) : undefined}
                         onReviewComplete={(result) => {
                           applyMenus(
-                            contractMenus.map((menu) =>
+                            sponsorshipContents.map((menu) =>
                               menu.id === cm.id
                                 ? {
                                     ...menu,
@@ -419,7 +419,7 @@ export function ContractMenuSection({
             onSuccess={(updated) => {
               setUploadingMenuId(null)
               applyMenus(
-                contractMenus.map((cm) =>
+                sponsorshipContents.map((cm) =>
                   cm.id === updated.id ? updated : cm
                 )
               )

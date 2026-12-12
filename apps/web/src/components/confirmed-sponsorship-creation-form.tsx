@@ -12,32 +12,32 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import {
-  ContractMenuItemFields,
-  type ContractMenuItemValue,
-} from "@/components/contract-menu-item-fields"
+  SponsorshipContentItemFields,
+  type SponsorshipContentItemValue,
+} from "@/components/sponsorship-content-item-fields"
 import { businessToday } from "@/lib/business-date"
 import type { SponsorshipMenu } from "@/types/sponsorship-menu"
 
 export type ContractCreationInput = {
-  contractDate: string
+  confirmedDate: string
   remarks: string
-  items: ContractMenuItemValue[]
+  items: SponsorshipContentItemValue[]
 }
 
-function emptyItem(menus: SponsorshipMenu[]): ContractMenuItemValue {
+function emptyItem(menus: SponsorshipMenu[]): SponsorshipContentItemValue {
   const firstMenu = menus[0]
   return {
     sponsorshipMenuId: firstMenu?.id ?? "",
     quantity: 1,
     unitPrice: firstMenu?.defaultPrice ?? 0,
     isGoodsSponsorship: false,
-    productionType: firstMenu?.requiresSubmission ? "COMPANY" : null,
+    productionSource: firstMenu?.requiresSubmission ? "COMPANY" : null,
   }
 }
 
 /**
- * Inline Contract creation on Yearly Company Detail
- * (spec/frontend.md#Yearly Company Detail → Contract Menu). Expands in place
+ * Inline Contract creation on Company Detail
+ * (spec/frontend.md#Company Detail → Contract Menu). Expands in place
  * from the Contract Menu block — the Contract Menu table is both the creation
  * point and the ongoing edit point, so there is no page navigation.
  *
@@ -57,10 +57,10 @@ export function ContractCreationForm({
   contractedQuantityByMenu?: Record<string, number>
 }) {
   const [creating, setCreating] = useState(false)
-  const [contractDate, setContractDate] = useState(businessToday)
+  const [confirmedDate, setContractDate] = useState(businessToday)
   const [remarks, setRemarks] = useState("")
-  const [items, setItems] = useState<ContractMenuItemValue[]>([])
-  const [contractDateError, setContractDateError] = useState<string | null>(
+  const [items, setItems] = useState<SponsorshipContentItemValue[]>([])
+  const [confirmedDateError, setContractDateError] = useState<string | null>(
     null
   )
   const [itemsError, setItemsError] = useState<string | null>(null)
@@ -94,7 +94,7 @@ export function ContractCreationForm({
     setItemsError(null)
 
     let hasFieldError = false
-    if (!contractDate) {
+    if (!confirmedDate) {
       setContractDateError("契約日を入力してください")
       hasFieldError = true
     }
@@ -106,7 +106,7 @@ export function ContractCreationForm({
     if (hasFieldError) return
 
     const created = await onCreate({
-      contractDate,
+      confirmedDate,
       remarks,
       items: selectedItems,
     })
@@ -120,18 +120,18 @@ export function ContractCreationForm({
       noValidate
     >
       <FieldGroup>
-        <Field data-invalid={!!contractDateError}>
+        <Field data-invalid={!!confirmedDateError}>
           <FieldLabel>契約日</FieldLabel>
           <Input
             type="date"
-            value={contractDate}
+            value={confirmedDate}
             onChange={(e) => {
               setContractDate(e.target.value)
               setContractDateError(null)
             }}
-            aria-invalid={!!contractDateError}
+            aria-invalid={!!confirmedDateError}
           />
-          {contractDateError && <FieldError>{contractDateError}</FieldError>}
+          {confirmedDateError && <FieldError>{confirmedDateError}</FieldError>}
         </Field>
         <Field>
           <FieldLabel>備考</FieldLabel>
@@ -159,7 +159,7 @@ export function ContractCreationForm({
           </Button>
         </div>
         {items.map((item, index) => (
-          <ContractMenuItemFields
+          <SponsorshipContentItemFields
             key={index}
             value={item}
             menus={menus}

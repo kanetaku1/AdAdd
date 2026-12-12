@@ -21,46 +21,46 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { EditableContractMenuStatusBadge } from "@/components/editable-contract-menu-status-badge"
+import { EditableSponsorshipContentStatusBadge } from "@/components/editable-sponsorship-content-status-badge"
 import { EditableProductionDepartmentCell } from "@/components/editable-production-department-cell"
 import { EditableQuantityCell } from "@/components/editable-quantity-cell"
 import { useCurrentUser } from "@/components/current-user-provider"
 import { EmptyRow, ErrorBanner, LoadingRow } from "@/components/query-state"
 import { PastYearNotice } from "@/components/past-year-notice"
 import {
-  updateContractMenu,
-  updateContractMenuProductionDepartment,
-  updateContractMenuStatus,
+  updateSponsorshipContent,
+  updateSponsorshipContentProductionDepartment,
+  updateSponsorshipContentStatus,
 } from "@/lib/data/sponsorship"
 import { getErrorMessage } from "@/lib/errors"
 import { canAccess } from "@/lib/auth/roles"
 import { useSelectedYear } from "@/hooks/use-selected-year"
 import { downloadCsv } from "@/lib/csv"
-import { ContractMenuFilesSummary } from "@/components/contract-menu-files-summary"
+import { SponsorshipContentFilesSummary } from "@/components/sponsorship-content-files-summary"
 import { DriveUploadDialog } from "@/components/drive-upload-dialog"
 
 const ALLOWED_ROLES = ["SPONSORSHIP_MEMBER", "ADMINISTRATOR"]
 const STATUS_ALLOWED_ROLES = ["ADVERTISEMENT_MANAGER", "ADMINISTRATOR"]
 import {
-  CONTRACT_MENU_PRODUCTION_DEPARTMENT_LABEL,
-  CONTRACT_MENU_PRODUCTION_TYPE_LABEL,
-  CONTRACT_MENU_STATUS_LABEL,
-  getContractMenuStatusLabel,
-} from "@/lib/contract-menu-labels"
+  SPONSORSHIP_CONTENT_PRODUCTION_DEPARTMENT_LABEL,
+  SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL,
+  SPONSORSHIP_CONTENT_STATUS_LABEL,
+  getSponsorshipContentStatusLabel,
+} from "@/lib/sponsorship-content-labels"
 import type {
-  ContractMenuProductionDepartment,
-  ContractMenuProductionType,
-  ContractMenuStatus,
-} from "@/types/contract-menu"
+  SponsorshipContentProductionDepartment,
+  SponsorshipContentProductionSource,
+  SponsorshipContentStatus,
+} from "@/types/sponsorship-content"
 
 const ALL = "ALL" as const
-type ColumnFilterKey = "menu" | "productionType" | "status"
+type ColumnFilterKey = "menu" | "productionSource" | "status"
 type ContextualStatusFilter =
   | "AD_WAITING"
   | "AD_PROVISIONAL_SUBMITTED"
   | "MATERIAL_WAITING"
   | "MATERIAL_PROVISIONAL_SUBMITTED"
-type StatusFilter = ContractMenuStatus | ContextualStatusFilter | typeof ALL
+type StatusFilter = SponsorshipContentStatus | ContextualStatusFilter | typeof ALL
 
 const AD_MANAGEMENT_STATUS_FILTERS: Array<{
   value: Exclude<StatusFilter, typeof ALL>
@@ -76,7 +76,7 @@ const AD_MANAGEMENT_STATUS_FILTERS: Array<{
   { value: "COMPLETED", label: "完成" },
 ]
 
-const MANUALLY_SELECTABLE_STATUSES: ContractMenuStatus[] = [
+const MANUALLY_SELECTABLE_STATUSES: SponsorshipContentStatus[] = [
   "WAITING",
   "PROVISIONAL_SUBMITTED",
   "MATERIAL_COMPLETED",
@@ -85,7 +85,7 @@ const MANUALLY_SELECTABLE_STATUSES: ContractMenuStatus[] = [
   "COMPLETED",
 ]
 
-const AUTOMATIC_STATUSES = new Set<ContractMenuStatus>([
+const AUTOMATIC_STATUSES = new Set<SponsorshipContentStatus>([
   "PROVISIONAL_SUBMITTED",
   "MATERIAL_COMPLETED",
   "COMPLETED",
@@ -93,14 +93,14 @@ const AUTOMATIC_STATUSES = new Set<ContractMenuStatus>([
 
 function matchesStatusFilter(
   cm: {
-    status: ContractMenuStatus
-    productionType: ContractMenuProductionType | null
+    status: SponsorshipContentStatus
+    productionSource: SponsorshipContentProductionSource | null
   },
   filter: StatusFilter
 ): boolean {
   if (filter === ALL) return true
   const isAdData =
-    cm.productionType === "COMPANY" || cm.productionType === "CONTINUED"
+    cm.productionSource === "COMPANY" || cm.productionSource === "CONTINUED"
   if (filter === "AD_WAITING") {
     return cm.status === "WAITING" && isAdData
   }
@@ -108,12 +108,12 @@ function matchesStatusFilter(
     return cm.status === "PROVISIONAL_SUBMITTED" && isAdData
   }
   if (filter === "MATERIAL_WAITING") {
-    return cm.status === "WAITING" && cm.productionType === "INTERNAL"
+    return cm.status === "WAITING" && cm.productionSource === "INTERNAL"
   }
   if (filter === "MATERIAL_PROVISIONAL_SUBMITTED") {
     return (
       cm.status === "PROVISIONAL_SUBMITTED" &&
-      cm.productionType === "INTERNAL"
+      cm.productionSource === "INTERNAL"
     )
   }
   return cm.status === filter
@@ -123,16 +123,16 @@ function statusFilterLabel(filter: Exclude<StatusFilter, typeof ALL>): string {
   return (
     AD_MANAGEMENT_STATUS_FILTERS.find((option) => option.value === filter)
       ?.label ??
-    (filter in CONTRACT_MENU_STATUS_LABEL
-      ? CONTRACT_MENU_STATUS_LABEL[filter as ContractMenuStatus]
+    (filter in SPONSORSHIP_CONTENT_STATUS_LABEL
+      ? SPONSORSHIP_CONTENT_STATUS_LABEL[filter as SponsorshipContentStatus]
       : filter)
   )
 }
 
-function isContractMenuStatus(
+function isSponsorshipContentStatus(
   value: string | null
-): value is ContractMenuStatus {
-  return value !== null && MANUALLY_SELECTABLE_STATUSES.includes(value as ContractMenuStatus)
+): value is SponsorshipContentStatus {
+  return value !== null && MANUALLY_SELECTABLE_STATUSES.includes(value as SponsorshipContentStatus)
 }
 
 /**
@@ -141,7 +141,7 @@ function isContractMenuStatus(
  * (spec/api.md#List Contract Menus Across a Year), for the Sponsorship Menu
  * Advertisement Management to track production/submission status across all
  * companies at once (UC-07, UC-08) — not scoped to one Contract like the
- * table embedded in yearly-companies/[id]/page.tsx.
+ * table embedded in companies/[id]/page.tsx.
  *
  * Status and production department controls follow the per-production-type
  * rules in spec/frontend.md#Contract Menu List. Production type is read-only
@@ -153,15 +153,15 @@ function isContractMenuStatus(
  * ad-material-progress/page.tsx can link straight into a filtered view of
  * this list.
  */
-export default function ContractMenusPage() {
+export default function SponsorshipContentsPage() {
   return (
     <Suspense>
-      <ContractMenusList />
+      <SponsorshipContentsList />
     </Suspense>
   )
 }
 
-function ContractMenusList() {
+function SponsorshipContentsList() {
   const searchParams = useSearchParams()
   const initialMenuId = searchParams.get("menuId")
   const initialStatus = searchParams.get("status")
@@ -181,13 +181,13 @@ function ContractMenusList() {
     !isPastYear && canAccess(currentUser?.roles, STATUS_ALLOWED_ROLES)
   const {
     sponsorshipMenus: sponsorshipMenusCache,
-    contractMenusAcrossYear: contractMenusCache,
+    sponsorshipContentsAcrossYear: sponsorshipContentsCache,
   } = useYearCatalog()
   const menus = sponsorshipMenusCache.data(activeYearId)
-  const contractMenus = contractMenusCache.data(activeYearId)
+  const sponsorshipContents = sponsorshipContentsCache.data(activeYearId)
   const catalogLoading =
     Boolean(activeYearId && sponsorshipMenusCache.isLoading(activeYearId)) ||
-    Boolean(activeYearId && contractMenusCache.isLoading(activeYearId))
+    Boolean(activeYearId && sponsorshipContentsCache.isLoading(activeYearId))
   const [error, setError] = useState<string | null>(null)
 
   const [companyNameQuery, setCompanyNameQuery] = useState(
@@ -197,13 +197,13 @@ function ContractMenusList() {
     initialMenuId ?? ALL
   )
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
-    isContractMenuStatus(initialStatus) ? initialStatus : ALL
+    isSponsorshipContentStatus(initialStatus) ? initialStatus : ALL
   )
-  const [productionTypeFilter, setProductionTypeFilter] = useState<
-    ContractMenuProductionType | typeof ALL
+  const [productionSourceFilter, setProductionTypeFilter] = useState<
+    SponsorshipContentProductionSource | typeof ALL
   >(ALL)
   const [productionDepartmentFilter, setProductionDepartmentFilter] =
-    useState<ContractMenuProductionDepartment | null>(null)
+    useState<SponsorshipContentProductionDepartment | null>(null)
   const [showProductionDepartments, setShowProductionDepartments] =
     useState(false)
   const [openColumnFilter, setOpenColumnFilter] =
@@ -216,25 +216,25 @@ function ContractMenusList() {
     if (!activeYearId) return
     void Promise.all([
       sponsorshipMenusCache.ensure(activeYearId),
-      contractMenusCache.ensure(activeYearId),
+      sponsorshipContentsCache.ensure(activeYearId),
     ])
-  }, [activeYearId, sponsorshipMenusCache, contractMenusCache])
+  }, [activeYearId, sponsorshipMenusCache, sponsorshipContentsCache])
 
   const companySuggestions = useMemo(() => {
-    const names = Array.from(new Set(contractMenus.map((cm) => cm.companyName)))
+    const names = Array.from(new Set(sponsorshipContents.map((cm) => cm.companyName)))
     const query = companyNameQuery.trim().toLowerCase()
     if (!query) return []
     return names
       .filter((name) => name.toLowerCase().includes(query))
       .slice(0, 8)
-  }, [contractMenus, companyNameQuery])
+  }, [sponsorshipContents, companyNameQuery])
 
-  const visibleContractMenus = contractMenus.filter((cm) => {
+  const visibleSponsorshipContents = sponsorshipContents.filter((cm) => {
     return (
       (menuFilter === ALL || cm.sponsorshipMenuId === menuFilter) &&
       matchesStatusFilter(cm, statusFilter) &&
-      (productionTypeFilter === ALL ||
-        cm.productionType === productionTypeFilter) &&
+      (productionSourceFilter === ALL ||
+        cm.productionSource === productionSourceFilter) &&
       (!productionDepartmentFilter ||
         cm.productionDepartment === productionDepartmentFilter) &&
       (companyNameQuery.trim()
@@ -249,7 +249,7 @@ function ContractMenusList() {
     companyNameQuery.trim().length > 0 ||
     menuFilter !== ALL ||
     statusFilter !== ALL ||
-    productionTypeFilter !== ALL ||
+    productionSourceFilter !== ALL ||
     productionDepartmentFilter !== null
 
   function toggleColumnFilter(key: ColumnFilterKey) {
@@ -257,13 +257,13 @@ function ContractMenusList() {
     setOpenColumnFilter((current) => (current === key ? null : key))
   }
 
-  async function handleStatusChange(id: string, status: ContractMenuStatus) {
+  async function handleStatusChange(id: string, status: SponsorshipContentStatus) {
     if (!activeYearId) return
     const acknowledgeAutomaticState = AUTOMATIC_STATUSES.has(status)
     if (
       acknowledgeAutomaticState &&
       !window.confirm(
-        `「${getContractMenuStatusLabel(status, contractMenus.find((cm) => cm.id === id)?.productionType)}」は通常、自動で切り替わるステータスです。すでに終了している工程へ戻る可能性がありますが、手動で変更しますか？`
+        `「${getSponsorshipContentStatusLabel(status, sponsorshipContents.find((cm) => cm.id === id)?.productionSource)}」は通常、自動で切り替わるステータスです。すでに終了している工程へ戻る可能性がありますが、手動で変更しますか？`
       )
     ) {
       return
@@ -271,14 +271,14 @@ function ContractMenusList() {
     setError(null)
     setSavingId(id)
     try {
-      const updated = await updateContractMenuStatus(
+      const updated = await updateSponsorshipContentStatus(
         id,
         status,
         acknowledgeAutomaticState
       )
-      contractMenusCache.set(
+      sponsorshipContentsCache.set(
         activeYearId,
-        contractMenus.map((cm) => (cm.id === id ? { ...cm, ...updated } : cm))
+        sponsorshipContents.map((cm) => (cm.id === id ? { ...cm, ...updated } : cm))
       )
     } catch (e) {
       setError(
@@ -296,11 +296,11 @@ function ContractMenusList() {
     setError(null)
     setSavingId(id)
     try {
-      const updated = await updateContractMenu(id, patch)
+      const updated = await updateSponsorshipContent(id, patch)
       if (!activeYearId) return
-      contractMenusCache.set(
+      sponsorshipContentsCache.set(
         activeYearId,
-        contractMenus.map((cm) => (cm.id === id ? { ...cm, ...updated } : cm))
+        sponsorshipContents.map((cm) => (cm.id === id ? { ...cm, ...updated } : cm))
       )
     } catch (e) {
       setError(
@@ -319,19 +319,19 @@ function ContractMenusList() {
 
   async function handleProductionDepartmentChange(
     id: string,
-    productionDepartment: ContractMenuProductionDepartment | null
+    productionDepartment: SponsorshipContentProductionDepartment | null
   ) {
     if (!activeYearId) return
     setError(null)
     setSavingId(id)
     try {
-      const updated = await updateContractMenuProductionDepartment(
+      const updated = await updateSponsorshipContentProductionDepartment(
         id,
         productionDepartment
       )
-      contractMenusCache.set(
+      sponsorshipContentsCache.set(
         activeYearId,
-        contractMenus.map((cm) => (cm.id === id ? { ...cm, ...updated } : cm))
+        sponsorshipContents.map((cm) => (cm.id === id ? { ...cm, ...updated } : cm))
       )
     } catch (e) {
       setError(
@@ -348,17 +348,17 @@ function ContractMenusList() {
     downloadCsv(
       `広告管理-${selectedYear?.name ?? "年度"}.csv`,
       ["会社名", "担当者", "メニュー", "数量", "制作者", "ステータス", "資料"],
-      visibleContractMenus.map((cm) => [
+      visibleSponsorshipContents.map((cm) => [
         cm.companyName,
         cm.assignedMemberName ?? "未割当",
         cm.sponsorshipMenuName,
         String(cm.quantity),
-        cm.productionType
-          ? CONTRACT_MENU_PRODUCTION_TYPE_LABEL[cm.productionType]
+        cm.productionSource
+          ? SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL[cm.productionSource]
           : "-",
-        cm.productionType === null
+        cm.productionSource === null
           ? "-"
-          : getContractMenuStatusLabel(cm.status, cm.productionType),
+          : getSponsorshipContentStatusLabel(cm.status, cm.productionSource),
         cm.fileCount > 0 ? `資料${cm.fileCount}件` : "未提出",
       ])
     )
@@ -382,7 +382,7 @@ function ContractMenusList() {
           error ||
           (activeYearId
             ? sponsorshipMenusCache.error(activeYearId) ||
-              contractMenusCache.error(activeYearId)
+              sponsorshipContentsCache.error(activeYearId)
             : null)
         }
       />
@@ -419,7 +419,7 @@ function ContractMenusList() {
           <Button
             variant="outline"
             onClick={handleCsvExport}
-            disabled={visibleContractMenus.length === 0}
+            disabled={visibleSponsorshipContents.length === 0}
           >
             CSVを出力
           </Button>
@@ -437,12 +437,12 @@ function ContractMenusList() {
                 {menus.find((m) => m.id === menuFilter)?.name ?? "不明"}
               </Badge>
             )}
-            {productionTypeFilter !== ALL && (
+            {productionSourceFilter !== ALL && (
               <Badge variant="secondary">
                 制作者:{" "}
                 {productionDepartmentFilter
-                  ? `委員（${CONTRACT_MENU_PRODUCTION_DEPARTMENT_LABEL[productionDepartmentFilter]}）`
-                  : CONTRACT_MENU_PRODUCTION_TYPE_LABEL[productionTypeFilter]}
+                  ? `委員（${SPONSORSHIP_CONTENT_PRODUCTION_DEPARTMENT_LABEL[productionDepartmentFilter]}）`
+                  : SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL[productionSourceFilter]}
               </Badge>
             )}
             {statusFilter !== ALL && (
@@ -494,11 +494,11 @@ function ContractMenusList() {
                 <ColumnFilterPopover
                   label="制作者"
                   active={
-                    productionTypeFilter !== ALL ||
+                    productionSourceFilter !== ALL ||
                     productionDepartmentFilter !== null
                   }
-                  open={openColumnFilter === "productionType"}
-                  onToggle={() => toggleColumnFilter("productionType")}
+                  open={openColumnFilter === "productionSource"}
+                  onToggle={() => toggleColumnFilter("productionSource")}
                   onClose={() => {
                     setOpenColumnFilter(null)
                     setShowProductionDepartments(false)
@@ -506,7 +506,7 @@ function ContractMenusList() {
                 >
                   <ColumnFilterOption
                     selected={
-                      productionTypeFilter === ALL &&
+                      productionSourceFilter === ALL &&
                       productionDepartmentFilter === null
                     }
                     onSelect={() => {
@@ -531,7 +531,7 @@ function ContractMenusList() {
                       >
                         <ColumnFilterOption
                           selected={
-                            productionTypeFilter === value &&
+                            productionSourceFilter === value &&
                             (value !== "INTERNAL" ||
                               productionDepartmentFilter === null)
                           }
@@ -545,12 +545,12 @@ function ContractMenusList() {
                             setProductionDepartmentFilter(null)
                           }}
                         >
-                          {CONTRACT_MENU_PRODUCTION_TYPE_LABEL[value]}
+                          {SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL[value]}
                         </ColumnFilterOption>
                         {value === "INTERNAL" && showProductionDepartments && (
                           <div className="ml-3 flex flex-col gap-0.5 border-l pl-1">
                             {Object.entries(
-                              CONTRACT_MENU_PRODUCTION_DEPARTMENT_LABEL
+                              SPONSORSHIP_CONTENT_PRODUCTION_DEPARTMENT_LABEL
                             ).map(([department, departmentLabel]) => (
                               <ColumnFilterOption
                                 key={department}
@@ -560,7 +560,7 @@ function ContractMenusList() {
                                 onSelect={() => {
                                   setProductionTypeFilter("INTERNAL")
                                   setProductionDepartmentFilter(
-                                    department as ContractMenuProductionDepartment
+                                    department as SponsorshipContentProductionDepartment
                                   )
                                 }}
                               >
@@ -618,17 +618,17 @@ function ContractMenusList() {
                 colSpan={7}
                 message="年度が未作成です。年度画面から作成してください。"
               />
-            ) : visibleContractMenus.length === 0 ? (
+            ) : visibleSponsorshipContents.length === 0 ? (
               <EmptyRow colSpan={7} message="該当する契約メニューがありません。" />
             ) : (
-              visibleContractMenus.map((cm) => {
+              visibleSponsorshipContents.map((cm) => {
                 const statusEditable =
                   canManageStatus && (cm.allowStatusChange ?? true)
                 return (
                   <TableRow key={cm.id}>
                     <TableCell className="font-medium">
                       <Link
-                        href={`/yearly-companies/${cm.yearlyCompanyId}?yearId=${encodeURIComponent(activeYearId ?? "")}`}
+                        href={`/companies/${cm.companyId}?yearId=${encodeURIComponent(activeYearId ?? "")}`}
                         className="hover:underline"
                       >
                         {cm.companyName}
@@ -662,7 +662,7 @@ function ContractMenusList() {
                     </TableCell>
                     <TableCell>
                       <EditableProductionDepartmentCell
-                        productionType={cm.productionType}
+                        productionSource={cm.productionSource}
                         value={cm.productionDepartment}
                         disabled={
                           isPastYear || savingId === cm.id || !canManageStatus
@@ -676,14 +676,14 @@ function ContractMenusList() {
                       />
                     </TableCell>
                     <TableCell>
-                      {cm.productionType === null ? (
+                      {cm.productionSource === null ? (
                         <span className="text-muted-foreground">-</span>
                       ) : isPastYear ? (
-                        getContractMenuStatusLabel(cm.status, cm.productionType)
+                        getSponsorshipContentStatusLabel(cm.status, cm.productionSource)
                       ) : (
-                        <EditableContractMenuStatusBadge
+                        <EditableSponsorshipContentStatusBadge
                           value={cm.status}
-                          productionType={cm.productionType}
+                          productionSource={cm.productionSource}
                           onChange={(status) =>
                             void handleStatusChange(cm.id, status)
                           }
@@ -694,13 +694,13 @@ function ContractMenusList() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <ContractMenuFilesSummary
+                        <SponsorshipContentFilesSummary
                           menu={cm}
                           onReviewComplete={(result) => {
                             if (!activeYearId) return
-                            contractMenusCache.set(
+                            sponsorshipContentsCache.set(
                               activeYearId,
-                              contractMenus.map((menu) =>
+                              sponsorshipContents.map((menu) =>
                                 menu.id === cm.id
                                   ? {
                                       ...menu,
@@ -721,7 +721,7 @@ function ContractMenusList() {
                             )
                           }}
                         />
-                        {cm.productionType === "INTERNAL" &&
+                        {cm.productionSource === "INTERNAL" &&
                           cm.status === "COMPANY_REVIEWING" &&
                           canManageStatus &&
                           cm.allowUpload && (
@@ -756,9 +756,9 @@ function ContractMenusList() {
           onSuccess={(updated) => {
             setUploadingFinalMenuId(null)
             if (!activeYearId) return
-            contractMenusCache.set(
+            sponsorshipContentsCache.set(
               activeYearId,
-              contractMenus.map((menu) =>
+              sponsorshipContents.map((menu) =>
                 menu.id === updated.id ? { ...menu, ...updated } : menu
               )
             )

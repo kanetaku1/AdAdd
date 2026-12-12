@@ -39,10 +39,10 @@ import { canAccess } from "@/lib/auth/roles"
  */
 const NAV_ITEMS = [
   { title: "ダッシュボード", url: "/", icon: LayoutDashboard, yearScoped: true },
-  { title: "企業一覧", url: "/companies", icon: Building2, yearScoped: false },
-  { title: "協賛企業(年度別)", url: "/yearly-companies", icon: CalendarRange, yearScoped: true },
+  { title: "企業一覧", url: "/company-masters", icon: Building2, yearScoped: false },
+  { title: "協賛企業(年度別)", url: "/companies", icon: CalendarRange, yearScoped: true },
   { title: "協賛メニュー", url: "/sponsorship-menus", icon: ListChecks, yearScoped: true },
-  { title: "広告管理", url: "/contract-menus", icon: ClipboardCheck, yearScoped: true },
+  { title: "広告管理", url: "/sponsorship-contents", icon: ClipboardCheck, yearScoped: true },
   { title: "広告進捗", url: "/ad-material-progress", icon: Image, yearScoped: true },
   {
     title: "財務",

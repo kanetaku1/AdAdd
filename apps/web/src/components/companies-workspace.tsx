@@ -8,17 +8,17 @@ import { ImportCompaniesButton } from "@/components/import-companies-button"
 import { ErrorBanner, LoadingBlock } from "@/components/query-state"
 import { listCompanies } from "@/lib/data/companies"
 import { getErrorMessage } from "@/lib/errors"
-import type { Company } from "@/types/company"
+import type { CompanyMaster } from "@/types/company-master"
 
 /**
- * Company List screen body. Loads from the browser through /api/proxy like
+ * CompanyMaster List screen body. Loads from the browser through /api/proxy like
  * every other screen, so the session is attached in one place
  * (spec/frontend.md#Login, Issue #152). CSV import refreshes the table
  * from the same module that just wrote (mock) or re-fetches the API
  * (spec/frontend.md#CSV Import / Export).
  */
 export function CompaniesWorkspace() {
-  const [companies, setCompanies] = useState<Company[] | null>(null)
+  const [companies, setCompanies] = useState<CompanyMaster[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {

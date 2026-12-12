@@ -17,19 +17,19 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import {
-  getContractMenuReviewWorkflow,
-  reviewContractMenuSubmission,
+  getSponsorshipContentReviewWorkflow,
+  reviewSponsorshipContentSubmission,
 } from "@/lib/data/sponsorship"
 import { cn } from "@/lib/utils"
 import type {
-  ContractMenu,
-  ContractMenuReviewItemResult,
-  ContractMenuReviewResult,
-  ContractMenuReviewWorkflow,
-} from "@/types/contract-menu"
+  SponsorshipContent,
+  SponsorshipContentReviewItemResult,
+  SponsorshipContentReviewResult,
+  SponsorshipContentReviewWorkflow,
+} from "@/types/sponsorship-content"
 
 const RESULT_OPTIONS: Array<{
-  value: ContractMenuReviewItemResult
+  value: SponsorshipContentReviewItemResult
   label: string
 }> = [
   { value: "PASS", label: "適合" },
@@ -47,9 +47,9 @@ const EVENT_LABEL: Record<string, string> = {
   STATUS_CHANGED: "ステータスを変更",
 }
 
-type Answers = Record<string, Record<string, ContractMenuReviewItemResult>>
+type Answers = Record<string, Record<string, SponsorshipContentReviewItemResult>>
 
-function answersFromWorkflow(workflow: ContractMenuReviewWorkflow): Answers {
+function answersFromWorkflow(workflow: SponsorshipContentReviewWorkflow): Answers {
   const submission = workflow.submissions.at(-1)
   if (!submission) return {}
   const answers: Answers = {}
@@ -89,30 +89,30 @@ function reviewEventFeedback(details: Record<string, unknown> | null): {
   }
 }
 
-export function ContractMenuReviewDialog({
+export function SponsorshipContentReviewDialog({
   menu,
   open,
   onOpenChange,
   onReviewed,
 }: {
-  menu: ContractMenu
+  menu: SponsorshipContent
   open: boolean
   onOpenChange: (open: boolean) => void
-  onReviewed?: (result: ContractMenuReviewResult) => void
+  onReviewed?: (result: SponsorshipContentReviewResult) => void
 }) {
-  const [workflow, setWorkflow] = useState<ContractMenuReviewWorkflow | null>(null)
+  const [workflow, setWorkflow] = useState<SponsorshipContentReviewWorkflow | null>(null)
   const [answers, setAnswers] = useState<Answers>({})
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [delivery, setDelivery] = useState<ContractMenuReviewResult["slackDelivery"] | null>(null)
+  const [delivery, setDelivery] = useState<SponsorshipContentReviewResult["slackDelivery"] | null>(null)
   const [hasOtherIssue, setHasOtherIssue] = useState(false)
   const [reviewNote, setReviewNote] = useState("")
 
   useEffect(() => {
     if (!open) return
     let active = true
-    void getContractMenuReviewWorkflow(menu.id)
+    void getSponsorshipContentReviewWorkflow(menu.id)
       .then((next) => {
         if (!active) return
         setWorkflow(next)
@@ -159,7 +159,7 @@ export function ContractMenuReviewDialog({
     setSubmitting(true)
     setError(null)
     try {
-      const result = await reviewContractMenuSubmission(
+      const result = await reviewSponsorshipContentSubmission(
         menu.id,
         submission.id,
         submission.files.map((file) => ({

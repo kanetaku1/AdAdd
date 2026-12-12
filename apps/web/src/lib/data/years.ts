@@ -49,7 +49,7 @@ export async function listYears(): Promise<Year[]> {
 
 /**
  * Creates a Year and makes it the active one. The backend bulk-generates a
- * Yearly Company for every existing Company as a side effect (spec/api.md
+ * Company for every existing Company as a side effect (spec/api.md
  * → Create Year); the mock branch mirrors that via addYear/registerCompanyToYear.
  */
 export async function createYear(input: {
@@ -119,7 +119,7 @@ export async function registerCompanyToYear(
   if (isApiEnabled()) {
     await apiFetch(`/years/${yearId}/companies`, {
       method: "POST",
-      body: JSON.stringify({ companyId }),
+      body: JSON.stringify({ companyMasterId: companyId }),
     })
     return
   }

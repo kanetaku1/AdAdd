@@ -21,20 +21,20 @@ import { useMyAssignmentScope } from "@/hooks/use-my-assignment-scope"
 import { useSelectedYear } from "@/hooks/use-selected-year"
 import { getErrorMessage } from "@/lib/errors"
 import {
-  CONTRACT_MENU_STATUS_LABEL,
-  getContractMenuStatusLabel,
-} from "@/lib/contract-menu-labels"
+  SPONSORSHIP_CONTENT_STATUS_LABEL,
+  getSponsorshipContentStatusLabel,
+} from "@/lib/sponsorship-content-labels"
 import type {
-  ContractMenuProductionType,
-  ContractMenuStatus,
-} from "@/types/contract-menu"
+  SponsorshipContentProductionSource,
+  SponsorshipContentStatus,
+} from "@/types/sponsorship-content"
 import type { SponsorshipMenu } from "@/types/sponsorship-menu"
 
 /**
  * Left(not started) -> right(done) so a plan's row scans as a temperature
  * gradient (spec/frontend.md#Ad Material Progress).
  */
-const STATUS_ORDER: ContractMenuStatus[] = [
+const STATUS_ORDER: SponsorshipContentStatus[] = [
   "WAITING",
   "PROVISIONAL_SUBMITTED",
   "MATERIAL_COMPLETED",
@@ -44,7 +44,7 @@ const STATUS_ORDER: ContractMenuStatus[] = [
   "SUBMITTED",
 ]
 
-const STATUS_DOT_CLASS: Partial<Record<ContractMenuStatus, string>> = {
+const STATUS_DOT_CLASS: Partial<Record<SponsorshipContentStatus, string>> = {
   WAITING: "bg-muted-foreground/50",
   PROVISIONAL_SUBMITTED: "bg-red-500",
   MATERIAL_COMPLETED: "bg-emerald-500",
@@ -54,7 +54,7 @@ const STATUS_DOT_CLASS: Partial<Record<ContractMenuStatus, string>> = {
   SUBMITTED: "bg-emerald-500",
 }
 
-const STATUS_TEXT_CLASS: Partial<Record<ContractMenuStatus, string>> = {
+const STATUS_TEXT_CLASS: Partial<Record<SponsorshipContentStatus, string>> = {
   WAITING: "text-muted-foreground",
   PROVISIONAL_SUBMITTED: "text-red-600 dark:text-red-400",
   MATERIAL_COMPLETED: "text-emerald-600 dark:text-emerald-400",
@@ -117,19 +117,19 @@ function FillMeter({
 
 type MenuBreakdown = {
   menu: SponsorshipMenu
-  counts: Record<ContractMenuStatus, number>
+  counts: Record<SponsorshipContentStatus, number>
   total: number
   contractedQuantity: number
   submittedRatio: number | null
 }
 
 type FollowUpCompany = {
-  yearlyCompanyId: string
+  companyId: string
   companyName: string
   pending: Array<{
     menuName: string
-    status: ContractMenuStatus
-    productionType: ContractMenuProductionType | null
+    status: SponsorshipContentStatus
+    productionSource: SponsorshipContentProductionSource | null
   }>
 }
 
@@ -162,19 +162,19 @@ function AdMaterialProgressPageContent() {
   const [error, setError] = useState<string | null>(null)
   const {
     sponsorshipMenus: sponsorshipMenusCache,
-    contractMenusAcrossYear: contractMenusCache,
+    sponsorshipContentsAcrossYear: sponsorshipContentsCache,
     advisorAssignments: advisorAssignmentsCache,
-    yearlyCompanies: yearlyCompaniesCache,
+    companies: companiesCache,
   } = useYearCatalog()
-  const yearlyCompanies = yearlyCompaniesCache.data(activeYearId)
+  const companies = companiesCache.data(activeYearId)
   const menus = sponsorshipMenusCache.data(activeYearId)
-  const contractMenus = contractMenusCache.data(activeYearId)
+  const sponsorshipContents = sponsorshipContentsCache.data(activeYearId)
   const advisorAssignments = advisorAssignmentsCache.data(activeYearId)
   const catalogLoading =
     Boolean(activeYearId && sponsorshipMenusCache.isLoading(activeYearId)) ||
-    Boolean(activeYearId && contractMenusCache.isLoading(activeYearId)) ||
+    Boolean(activeYearId && sponsorshipContentsCache.isLoading(activeYearId)) ||
     Boolean(activeYearId && advisorAssignmentsCache.isLoading(activeYearId)) ||
-    Boolean(activeYearId && yearlyCompaniesCache.isLoading(activeYearId))
+    Boolean(activeYearId && companiesCache.isLoading(activeYearId))
 
   const { currentUser } = useCurrentUser()
   const currentUserId = currentUser?.id ?? null
@@ -191,9 +191,9 @@ function AdMaterialProgressPageContent() {
       setError(null)
       try {
         await Promise.all([
-          yearlyCompaniesCache.ensure(yearId),
+          companiesCache.ensure(yearId),
           sponsorshipMenusCache.ensure(yearId),
-          contractMenusCache.ensure(yearId),
+          sponsorshipContentsCache.ensure(yearId),
           advisorAssignmentsCache.ensure(yearId),
         ])
         if (cancelled) return
@@ -209,16 +209,16 @@ function AdMaterialProgressPageContent() {
     return () => {
       cancelled = true
     }
-  }, [activeYearId, yearlyCompaniesCache, sponsorshipMenusCache, contractMenusCache, advisorAssignmentsCache])
+  }, [activeYearId, companiesCache, sponsorshipMenusCache, sponsorshipContentsCache, advisorAssignmentsCache])
 
   const statusSummary = STATUS_ORDER.map((status) => ({
     status,
-    count: contractMenus.filter((cm) => cm.status === status).length,
+    count: sponsorshipContents.filter((cm) => cm.status === status).length,
   }))
 
   const menuBreakdown: MenuBreakdown[] = menus
     .map((menu) => {
-      const rows = contractMenus.filter(
+      const rows = sponsorshipContents.filter(
         (cm) => cm.sponsorshipMenuId === menu.id
       )
       const counts = STATUS_ORDER.reduce(
@@ -226,7 +226,7 @@ function AdMaterialProgressPageContent() {
           acc[status] = rows.filter((r) => r.status === status).length
           return acc
         },
-        {} as Record<ContractMenuStatus, number>
+        {} as Record<SponsorshipContentStatus, number>
       )
       const total = rows.length
       const contractedQuantity = rows.reduce(
@@ -249,31 +249,31 @@ function AdMaterialProgressPageContent() {
       return a.submittedRatio - b.submittedRatio
     })
 
-  const yearlyCompanyById = new Map(yearlyCompanies.map((yc) => [yc.id, yc]))
+  const companyById = new Map(companies.map((yc) => [yc.id, yc]))
   const followUpByMember = new Map<string, Map<string, FollowUpCompany>>()
   const memberNameByKey = new Map<string, string>()
-  for (const cm of contractMenus) {
+  for (const cm of sponsorshipContents) {
     if (cm.status === "COMPLETED" || cm.status === "SUBMITTED") continue
-    const yc = yearlyCompanyById.get(cm.yearlyCompanyId)
+    const yc = companyById.get(cm.companyId)
     const key = yc?.assignedMemberId ?? UNASSIGNED_KEY
     memberNameByKey.set(key, yc?.assignedMemberName ?? "未割当")
     if (!followUpByMember.has(key)) {
       followUpByMember.set(key, new Map())
     }
     const companies = followUpByMember.get(key)!
-    if (!companies.has(cm.yearlyCompanyId)) {
-      companies.set(cm.yearlyCompanyId, {
-        yearlyCompanyId: cm.yearlyCompanyId,
+    if (!companies.has(cm.companyId)) {
+      companies.set(cm.companyId, {
+        companyId: cm.companyId,
         companyName: cm.companyName,
         pending: [],
       })
     }
     companies
-      .get(cm.yearlyCompanyId)!
+      .get(cm.companyId)!
       .pending.push({
         menuName: cm.sponsorshipMenuName,
         status: cm.status,
-        productionType: cm.productionType,
+        productionSource: cm.productionSource,
       })
   }
 
@@ -323,7 +323,7 @@ function AdMaterialProgressPageContent() {
           error ||
           (activeYearId
             ? sponsorshipMenusCache.error(activeYearId) ||
-              contractMenusCache.error(activeYearId) ||
+              sponsorshipContentsCache.error(activeYearId) ||
               advisorAssignmentsCache.error(activeYearId)
             : null)
         }
@@ -343,7 +343,7 @@ function AdMaterialProgressPageContent() {
               {statusSummary.map(({ status, count }) => (
                 <StatTile
                   key={status}
-                  label={CONTRACT_MENU_STATUS_LABEL[status]}
+                  label={SPONSORSHIP_CONTENT_STATUS_LABEL[status]}
                   value={`${count}件`}
                   dotClassName={STATUS_DOT_CLASS[status]}
                 />
@@ -362,7 +362,7 @@ function AdMaterialProgressPageContent() {
                   <TableHead>協賛メニュー</TableHead>
                   {STATUS_ORDER.map((status) => (
                     <TableHead key={status} className="text-center">
-                      {CONTRACT_MENU_STATUS_LABEL[status]}
+                      {SPONSORSHIP_CONTENT_STATUS_LABEL[status]}
                     </TableHead>
                   ))}
                   <TableHead>提出率</TableHead>
@@ -387,7 +387,7 @@ function AdMaterialProgressPageContent() {
                         <TableCell key={status} className="text-center">
                           {counts[status] > 0 ? (
                             <Link
-                              href={`/contract-menus?menuId=${menu.id}&status=${status}&yearId=${encodeURIComponent(activeYearId)}`}
+                              href={`/sponsorship-contents?menuId=${menu.id}&status=${status}&yearId=${encodeURIComponent(activeYearId)}`}
                               className={`font-semibold tabular-nums hover:underline ${STATUS_TEXT_CLASS[status]}`}
                             >
                               {counts[status]}
@@ -478,10 +478,10 @@ function AdMaterialProgressPageContent() {
                     <Table>
                       <TableBody>
                         {companies.map((c) => (
-                          <TableRow key={c.yearlyCompanyId}>
+                          <TableRow key={c.companyId}>
                             <TableCell className="w-56 font-medium">
                               <Link
-                                href={`/contract-menus?companyName=${encodeURIComponent(c.companyName)}&yearId=${encodeURIComponent(activeYearId)}`}
+                                href={`/sponsorship-contents?companyName=${encodeURIComponent(c.companyName)}&yearId=${encodeURIComponent(activeYearId)}`}
                                 className="hover:underline"
                               >
                                 {c.companyName}
@@ -498,9 +498,9 @@ function AdMaterialProgressPageContent() {
                                     <span
                                       className={`text-xs ${STATUS_TEXT_CLASS[p.status]}`}
                                     >
-                                      {getContractMenuStatusLabel(
+                                      {getSponsorshipContentStatusLabel(
                                         p.status,
-                                        p.productionType
+                                        p.productionSource
                                       )}
                                     </span>
                                   </div>

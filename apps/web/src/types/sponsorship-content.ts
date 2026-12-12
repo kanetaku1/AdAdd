@@ -1,19 +1,19 @@
 /**
- * ContractMenuProductionType (spec/model.md#Enumerations).
+ * SponsorshipContentProductionSource (spec/model.md#Enumerations).
  * Only applies when the referenced Sponsorship Menu has requiresSubmission
  * = true; null for menus like Booth that never require submission.
  */
-export type ContractMenuProductionType = "COMPANY" | "INTERNAL" | "CONTINUED"
+export type SponsorshipContentProductionSource = "COMPANY" | "INTERNAL" | "CONTINUED"
 
-export type ContractMenuProductionDepartment =
+export type SponsorshipContentProductionDepartment =
   | "DOCUMENT_CREATION_DEPARTMENT"
   | "PRODUCTION_BUREAU"
   | "SOCIAL_MEDIA_DEPARTMENT"
 
 /**
- * ContractMenuStatus (spec/model.md#Enumerations).
+ * SponsorshipContentStatus (spec/model.md#Enumerations).
  */
-export type ContractMenuStatus =
+export type SponsorshipContentStatus =
   | "WAITING"
   | "PROVISIONAL_SUBMITTED"
   | "MATERIAL_COMPLETED"
@@ -23,14 +23,14 @@ export type ContractMenuStatus =
   | "COMPLETED"
   | "SUBMITTED"
 
-export type ContractMenuReviewItemResult =
+export type SponsorshipContentReviewItemResult =
   | "PASS"
   | "FAIL"
   | "NOT_APPLICABLE"
 
-export type ContractMenuDriveFile = {
+export type AdDataFile = {
   id: string
-  contractMenuId: string
+  sponsorshipContentId: string
   submissionId?: string | null
   uploadedById?: string | null
   driveFileId: string | null
@@ -40,9 +40,9 @@ export type ContractMenuDriveFile = {
   updatedAt?: string
 }
 
-export type ContractMenuSubmissionSummary = {
+export type AdDataSubmissionSummary = {
   id: string
-  contractMenuId: string
+  sponsorshipContentId: string
   kind: "AD_DATA" | "MATERIAL" | "FINAL_DATA"
   sequence: number
   submittedById: string | null
@@ -53,39 +53,39 @@ export type ContractMenuSubmissionSummary = {
   reviewNote: string | null
 }
 
-export type ContractMenuChecklistItem = {
+export type AdDataChecklistItem = {
   code: string
   label: string
   description: string
 }
 
-export type ContractMenuFileReviewItem = {
+export type AdDataReviewItem = {
   id: string
   reviewId: string
   itemCode: string
   label: string
-  result: ContractMenuReviewItemResult
+  result: SponsorshipContentReviewItemResult
   createdAt: string
 }
 
-export type ContractMenuFileReview = {
+export type AdDataReview = {
   id: string
   submissionId: string
   fileId: string
   reviewerId: string | null
   result: "APPROVED" | "CHANGES_REQUESTED"
   reviewedAt: string
-  items: ContractMenuFileReviewItem[]
+  items: AdDataReviewItem[]
 }
 
-export type ContractMenuSubmission = ContractMenuSubmissionSummary & {
-  files: ContractMenuDriveFile[]
-  reviews: ContractMenuFileReview[]
+export type AdDataSubmission = AdDataSubmissionSummary & {
+  files: AdDataFile[]
+  reviews: AdDataReview[]
 }
 
-export type ContractMenuWorkflowEvent = {
+export type AdDataEvent = {
   id: string
-  contractMenuId: string
+  sponsorshipContentId: string
   submissionId: string | null
   fileId: string | null
   eventType: string
@@ -95,54 +95,54 @@ export type ContractMenuWorkflowEvent = {
   createdAt: string
 }
 
-export type ContractMenuReviewWorkflow = {
-  checklist: ContractMenuChecklistItem[]
-  submissions: ContractMenuSubmission[]
-  events: ContractMenuWorkflowEvent[]
+export type SponsorshipContentReviewWorkflow = {
+  checklist: AdDataChecklistItem[]
+  submissions: AdDataSubmission[]
+  events: AdDataEvent[]
 }
 
-export type ContractMenuReviewResult = {
-  status: ContractMenuStatus
+export type SponsorshipContentReviewResult = {
+  status: SponsorshipContentStatus
   slackDelivery: {
     status: "SENT" | "SKIPPED" | "FAILED" | "NOT_REQUIRED"
     reason?: string
   }
-  workflow: ContractMenuReviewWorkflow
+  workflow: SponsorshipContentReviewWorkflow
 }
 
 /**
- * ContractMenu (spec/model.md#ContractMenu) — one Sponsorship Menu a company
- * has actually contracted for, as part of a Sponsorship Contract.
+ * SponsorshipContent (spec/model.md#SponsorshipContent) — one Sponsorship Menu
+ * a company has actually contracted for, as part of a ConfirmedSponsorship.
  * unitPrice defaults from SponsorshipMenu.defaultPrice but may be overridden.
  *
  * isGoodsSponsorship marks this line as a free return for goods sponsorship
  * (物品協賛) rather than a paid item (unitPrice is conventionally 0 when
- * true). This is a per-ContractMenu flag, not a property of the referenced
+ * true). This is a per-SponsorshipContent flag, not a property of the referenced
  * SponsorshipMenu — the same menu (e.g. a Pamphlet ad) can be sold normally
- * in one contract and given as a goods-sponsorship return in another. The
- * goods received (description, estimated value) are recorded in
- * SponsorshipContract.remarks, not here (spec/domain.md#Contract Menu >
+ * in one confirmed sponsorship and given as a goods-sponsorship return in another.
+ * The goods received (description, estimated value) are recorded in
+ * ConfirmedSponsorship.remarks, not here (spec/domain.md#SponsorshipContent >
  * Goods Sponsorship).
  */
-export type ContractMenu = {
+export type SponsorshipContent = {
   id: string
-  contractId: string
+  confirmedSponsorshipId: string
   sponsorshipMenuId: string
   quantity: number
   unitPrice: number
   isGoodsSponsorship: boolean
-  productionType: ContractMenuProductionType | null
-  productionDepartment: ContractMenuProductionDepartment | null
-  status: ContractMenuStatus
+  productionSource: SponsorshipContentProductionSource | null
+  productionDepartment: SponsorshipContentProductionDepartment | null
+  status: SponsorshipContentStatus
   driveFolderId: string | null
-  files: ContractMenuDriveFile[]
+  files: AdDataFile[]
   fileCount: number
   isSubmitted: boolean
   allowUpload: boolean
   allowDelete: boolean
   allowReview?: boolean
   allowStatusChange?: boolean
-  currentSubmission?: ContractMenuSubmissionSummary | null
+  currentSubmission?: AdDataSubmissionSummary | null
   reviewIndicator?: "NONE" | "UNREVIEWED" | "REVIEWED"
   /** Deprecated read-only compatibility fields for the first active file. */
   driveUrl: string | null
@@ -151,13 +151,13 @@ export type ContractMenu = {
 }
 
 /**
- * ContractMenu joined with its owning Company/Sponsorship Menu for
- * cross-contract views (spec/frontend.md#Contract Menu List, #Ad Material
- * Progress) — see `GET /years/{yearId}/contract-menus` in spec/api.md.
+ * SponsorshipContent joined with its owning Company/Sponsorship Menu for
+ * cross-year views (spec/frontend.md#Sponsorship Content List, #Ad Material
+ * Progress) — see `GET /years/{yearId}/sponsorship-contents` in spec/api.md.
  */
-export type ContractMenuAcrossYear = ContractMenu & {
+export type SponsorshipContentAcrossYear = SponsorshipContent & {
   companyName: string
-  yearlyCompanyId: string
+  companyId: string
   assignedMemberId: string | null
   assignedMemberName: string | null
   sponsorshipMenuName: string

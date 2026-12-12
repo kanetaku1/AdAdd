@@ -3,22 +3,22 @@
 import { useState } from "react"
 import { ClipboardCheck, Trash2 } from "lucide-react"
 
-import { ContractMenuReviewDialog } from "@/components/contract-menu-review-dialog"
+import { SponsorshipContentReviewDialog } from "@/components/sponsorship-content-review-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import type { ContractMenu, ContractMenuReviewResult } from "@/types/contract-menu"
+import type { SponsorshipContent, SponsorshipContentReviewResult } from "@/types/sponsorship-content"
 
 /** Compact, count-first material display shared by both contract-menu views. */
-export function ContractMenuFilesSummary({
+export function SponsorshipContentFilesSummary({
   menu,
   deletingFileId,
   onDelete,
   onReviewComplete,
 }: {
-  menu: ContractMenu
+  menu: SponsorshipContent
   deletingFileId?: string | null
   onDelete?: (fileId: string) => void
-  onReviewComplete?: (result: ContractMenuReviewResult) => void
+  onReviewComplete?: (result: SponsorshipContentReviewResult) => void
 }) {
   const [reviewOpen, setReviewOpen] = useState(false)
 
@@ -95,7 +95,7 @@ export function ContractMenuFilesSummary({
             )}
           </div>
           {reviewOpen && menu.allowReview && (
-            <ContractMenuReviewDialog
+            <SponsorshipContentReviewDialog
               menu={menu}
               open={reviewOpen}
               onOpenChange={setReviewOpen}

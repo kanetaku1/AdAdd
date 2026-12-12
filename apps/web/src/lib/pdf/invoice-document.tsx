@@ -115,7 +115,7 @@ export type InvoiceLineItem = {
 
 /**
  * Data for the Invoice PDF (spec/requirements.md FR-015, spec/usecase.md
- * UC-17). Pre-filled from SponsorshipContract/ContractMenu/Company, editable
+ * UC-17). Pre-filled from ConfirmedSponsorship/SponsorshipContent/Company, editable
  * before download. totalAmount defaults to the sum of quantity * unitPrice
  * across items, but can be overridden here — this only affects the
  * generated document, not the underlying Contract data.

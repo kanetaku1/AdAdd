@@ -22,7 +22,7 @@ import { InvoiceDocument, type InvoiceData } from "@/lib/pdf/invoice-document"
 
 /**
  * On-demand Invoice PDF generation (spec/requirements.md FR-015,
- * spec/usecase.md UC-17). Pre-filled from SponsorshipContract/ContractMenu/
+ * spec/usecase.md UC-17). Pre-filled from ConfirmedSponsorship/SponsorshipContent/
  * Company data (passed in as initialData), editable here before download.
  * Rendered client-side via @react-pdf/renderer — no backend endpoint
  * involved (spec/architecture.md). Preview re-renders live via PDFViewer as

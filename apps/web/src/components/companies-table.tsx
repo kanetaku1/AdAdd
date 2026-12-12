@@ -17,40 +17,40 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { RegisterYearlyCompanyButton } from "@/components/register-yearly-company-button"
+import { RegisterCompanyButton } from "@/components/register-company-button"
 import { useActiveYear } from "@/components/active-year-provider"
 import { ErrorBanner, EmptyRow } from "@/components/query-state"
 import { canAccess } from "@/lib/auth/roles"
 import { downloadCompanyCsv } from "@/lib/company-csv"
 import { deleteCompany } from "@/lib/data/companies"
-import { listYearlyCompaniesByYear } from "@/lib/data/sponsorship"
+import { listCompaniesByYear } from "@/lib/data/sponsorship"
 import { getErrorMessage } from "@/lib/errors"
-import type { Company } from "@/types/company"
+import type { CompanyMaster } from "@/types/company-master"
 
 /** Deletion is Administrator-only system-wide (spec/api.md#Authorization Matrix). */
 const DELETE_ROLES = ["ADMINISTRATOR"]
 
 /**
- * Company List table + search (spec/frontend.md#Company Management), split
+ * CompanyMaster List table + search (spec/frontend.md#CompanyMaster Management), split
  * out from the (server) Companies page so the search box can be client-side
  * — same "client wrapper around server-fetched data" pattern as
- * contract-menu-section.tsx. Reads the active Year from the shared
+ * sponsorship-content-section.tsx. Reads the active Year from the shared
  * ActiveYearProvider (Issue #18) rather than a prop. CSV export writes
  * `visibleCompanies` (spec/frontend.md#CSV Import / Export, Issue #134).
  * The per-row delete action is shown only to Administrator and confirmed
- * first (spec/frontend.md#Company List); the parent drops the row on success.
+ * first (spec/frontend.md#CompanyMaster List); the parent drops the row on success.
  */
 export function CompaniesTable({
   companies,
   onDeleted,
 }: {
-  companies: Company[]
+  companies: CompanyMaster[]
   onDeleted: (id: string) => void
 }) {
   const { activeYear } = useActiveYear()
   const { currentUser } = useCurrentUser()
   const canDelete = canAccess(currentUser?.roles, DELETE_ROLES)
-  const [deleteTarget, setDeleteTarget] = useState<Company | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<CompanyMaster | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [nameQuery, setNameQuery] = useState("")
@@ -69,9 +69,9 @@ export function CompaniesTable({
         return
       }
       try {
-        const list = await listYearlyCompaniesByYear(activeYear.id)
+        const list = await listCompaniesByYear(activeYear.id)
         if (!cancelled) {
-          setRegisteredCompanyIds(new Set(list.map((yc) => yc.companyId)))
+          setRegisteredCompanyIds(new Set(list.map((yc) => yc.companyMasterId)))
           setError(null)
         }
       } catch (e) {
@@ -108,7 +108,7 @@ export function CompaniesTable({
     }
   }
 
-  async function handleDelete(target: Company) {
+  async function handleDelete(target: CompanyMaster) {
     setDeleting(true)
     setDeleteError(null)
     try {
@@ -207,7 +207,7 @@ export function CompaniesTable({
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
                     {activeYear && !registeredCompanyIds.has(company.id) && (
-                      <RegisterYearlyCompanyButton
+                      <RegisterCompanyButton
                         companyId={company.id}
                         yearId={activeYear.id}
                         yearName={`第${activeYear.editionNumber}回`}
@@ -216,7 +216,7 @@ export function CompaniesTable({
                     )}
                     <IconActionButton
                       label="編集"
-                      render={<Link href={`/companies/${company.id}`} />}
+                      render={<Link href={`/company-masters/${company.id}`} />}
                     >
                       <Pencil />
                     </IconActionButton>

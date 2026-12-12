@@ -1,8 +1,8 @@
 import { downloadCsv } from "@/lib/csv"
-import type { Company } from "@/types/company"
+import type { CompanyMaster } from "@/types/company-master"
 
 /**
- * Company List CSV (spec/frontend.md#CSV Import / Export, Issue #134).
+ * CompanyMaster List CSV (spec/frontend.md#CSV Import / Export, Issue #134).
  * Japanese headers for the same ten keys as the import template.
  */
 export const COMPANY_CSV_EXPORT_HEADERS = [
@@ -18,7 +18,7 @@ export const COMPANY_CSV_EXPORT_HEADERS = [
   "引継ぎ事項",
 ] as const
 
-export function companyCsvRow(company: Company): string[] {
+export function companyCsvRow(company: CompanyMaster): string[] {
   return [
     company.companyName,
     company.companyNameKana,
@@ -33,7 +33,7 @@ export function companyCsvRow(company: Company): string[] {
   ]
 }
 
-export function downloadCompanyCsv(companies: Company[]): void {
+export function downloadCompanyCsv(companies: CompanyMaster[]): void {
   const rows = companies.map(companyCsvRow)
   downloadCsv("企業一覧.csv", [...COMPANY_CSV_EXPORT_HEADERS], rows)
 }

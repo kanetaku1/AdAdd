@@ -1,15 +1,15 @@
 import type {
-  ContractMenuProductionDepartment,
-  ContractMenuProductionType,
-  ContractMenuStatus,
-} from "@/types/contract-menu"
+  SponsorshipContentProductionDepartment,
+  SponsorshipContentProductionSource,
+  SponsorshipContentStatus,
+} from "@/types/sponsorship-content"
 
 /**
  * UI Design Principle 2 (spec/frontend.md): show business language, not raw
  * enum values — e.g. WAITING reads as "広告データ提出待ち", matching the
  * example in spec/frontend.md's own UI Principle 2.
  */
-export const CONTRACT_MENU_STATUS_LABEL: Record<ContractMenuStatus, string> = {
+export const SPONSORSHIP_CONTENT_STATUS_LABEL: Record<SponsorshipContentStatus, string> = {
   WAITING: "広告データ提出待ち",
   PROVISIONAL_SUBMITTED: "仮提出済み",
   MATERIAL_COMPLETED: "素材データ完成",
@@ -20,8 +20,8 @@ export const CONTRACT_MENU_STATUS_LABEL: Record<ContractMenuStatus, string> = {
   SUBMITTED: "提出済み",
 }
 
-export const CONTRACT_MENU_STATUS_BADGE_VARIANT: Record<
-  ContractMenuStatus,
+export const SPONSORSHIP_CONTENT_STATUS_BADGE_VARIANT: Record<
+  SponsorshipContentStatus,
   "default" | "secondary" | "outline"
 > = {
   WAITING: "outline",
@@ -34,29 +34,29 @@ export const CONTRACT_MENU_STATUS_BADGE_VARIANT: Record<
   SUBMITTED: "default",
 }
 
-export function getContractMenuStatusLabel(
-  status: ContractMenuStatus,
-  productionType?: ContractMenuProductionType | null
+export function getSponsorshipContentStatusLabel(
+  status: SponsorshipContentStatus,
+  productionSource?: SponsorshipContentProductionSource | null
 ): string {
   if (status === "WAITING") {
-    return productionType === "INTERNAL"
+    return productionSource === "INTERNAL"
       ? "素材データ提出待ち"
       : "広告データ提出待ち"
   }
   if (status === "PROVISIONAL_SUBMITTED") {
-    return productionType === "INTERNAL"
+    return productionSource === "INTERNAL"
       ? "素材データ仮提出済み"
       : "広告データ仮提出済み"
   }
-  return CONTRACT_MENU_STATUS_LABEL[status]
+  return SPONSORSHIP_CONTENT_STATUS_LABEL[status]
 }
 
 /**
  * spec/business.md — Company Production: company submits a finished product.
  * Internal Production: company submits raw material for the committee to produce from.
  */
-export const CONTRACT_MENU_PRODUCTION_TYPE_LABEL: Record<
-  ContractMenuProductionType,
+export const SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL: Record<
+  SponsorshipContentProductionSource,
   string
 > = {
   COMPANY: "企業",
@@ -64,8 +64,8 @@ export const CONTRACT_MENU_PRODUCTION_TYPE_LABEL: Record<
   CONTINUED: "継続",
 }
 
-export const CONTRACT_MENU_PRODUCTION_DEPARTMENT_LABEL: Record<
-  ContractMenuProductionDepartment,
+export const SPONSORSHIP_CONTENT_PRODUCTION_DEPARTMENT_LABEL: Record<
+  SponsorshipContentProductionDepartment,
   string
 > = {
   DOCUMENT_CREATION_DEPARTMENT: "資料作成部門",

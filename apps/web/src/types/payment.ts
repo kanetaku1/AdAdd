@@ -4,8 +4,8 @@
 export type PaymentStatus = "WAITING" | "CONFIRMED"
 
 /**
- * Payment (spec/model.md#Payment) — payment information for a Sponsorship
- * Contract's sponsorship amount. A Sponsorship Contract has at most one
+ * Payment (spec/model.md#Payment) — payment information for a Confirmed
+ * Sponsorship's sponsorship amount. A Confirmed Sponsorship has at most one
  * Payment (spec/model.md Constraints — no split/installment payments).
  *
  * confirmedAt is the payment confirmation date — when Finance confirmed the
@@ -18,7 +18,7 @@ export type PaymentStatus = "WAITING" | "CONFIRMED"
  */
 export type Payment = {
   id: string
-  contractId: string
+  confirmedSponsorshipId: string
   amount: number
   receivedAmount: number | null
   remarks: string
@@ -29,7 +29,7 @@ export type Payment = {
 }
 
 /**
- * Payment joined with its owning Company/Yearly Company for cross-contract
+ * Payment joined with its owning Company for cross-year
  * views (spec/frontend.md#Finance Management, #Dashboard) — see
  * `GET /years/{yearId}/payments` in spec/api.md. `companyNameKana` is for
  * matching bank passbook records; `assignedMemberName` is the Yearly
@@ -38,6 +38,6 @@ export type Payment = {
 export type PaymentAcrossYear = Payment & {
   companyName: string
   companyNameKana: string
-  yearlyCompanyId: string
+  companyId: string
   assignedMemberName: string | null
 }

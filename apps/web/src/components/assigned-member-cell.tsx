@@ -15,8 +15,8 @@ import type { User } from "@/types/user"
 const UNASSIGNED = "UNASSIGNED" as const
 
 /**
- * Inline-editable YearlyCompany.assignedMember cell (spec/frontend.md UI
- * Principle 4) — shared by the Yearly Companies list and Yearly Company
+ * Inline-editable Company.assignedMember cell (spec/frontend.md UI
+ * Principle 4) — shared by the Company list and Yearly Company
  * Detail. Options are active Users plus the currently assigned one even if
  * it has since been disabled (so it doesn't silently vanish from its own cell).
  * `users` comes from the caller (API or mock, per lib/data/sponsorship.ts)
