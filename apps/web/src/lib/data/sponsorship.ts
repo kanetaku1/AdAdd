@@ -29,7 +29,7 @@ import {
 } from "@/lib/mock/year-companies"
 import { toConfirmationDate } from "@/lib/payment-labels"
 import { SPONSORSHIP_PROGRESS_LABEL } from "@/lib/company-labels"
-import type { ActivityLog } from "@/types/activity-log"
+import type { ActivityLog, ContactMethod } from "@/types/activity-log"
 import type {
   SponsorshipContent,
   SponsorshipContentAcrossYear,
@@ -243,6 +243,41 @@ export async function listActivityLogsByCompany(
     return apiFetch<ActivityLog[]>(`/companies/${companyId}/activity-logs`)
   }
   return listMockActivityLogs(companyId)
+}
+
+export async function createManualNote(
+  companyId: string,
+  input: {
+    contactMethod: ContactMethod
+    message: string
+    nextContactDate?: string | null
+  }
+): Promise<ActivityLog> {
+  return apiFetch<ActivityLog>(
+    `/companies/${companyId}/activity-logs`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    }
+  )
+}
+
+export async function updateManualNote(
+  id: string,
+  input: {
+    contactMethod?: ContactMethod
+    message?: string
+    nextContactDate?: string | null
+  }
+): Promise<ActivityLog> {
+  return apiFetch<ActivityLog>(`/activity-logs/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  })
+}
+
+export async function deleteManualNote(id: string): Promise<void> {
+  await apiFetch(`/activity-logs/${id}`, { method: "DELETE" })
 }
 
 export async function getCompany(

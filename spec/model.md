@@ -422,7 +422,7 @@ Stores business history. User-facing name: **活動記録** (`spec/domain.md#Act
 | createdAt       | datetime          | ✓        | Displayed in JST |
 | updatedAt       | datetime (nullable) |        | Set only when a `MANUAL_NOTE` is edited |
 
-System-generated entries are append-only and immutable. `MANUAL_NOTE` entries may be updated or soft-deleted by the user who created them (`userId`).
+System-generated entries are append-only and immutable. `MANUAL_NOTE` entries may be updated or soft-deleted by the user who created them (`userId`). Soft-deleted manual notes are excluded from the list API.
 
 ---
 
@@ -935,6 +935,7 @@ AdDataReviewItem
 * Entity deletion is Administrator-only across the system. Deleting an AdDataFile reference is a material-management operation, not entity-master deletion.
 * All actor references in year-variable entities (userId, submittedById, reviewerId, actorId, confirmedById, etc.) point to the year-scoped User, not to UserMaster.
 * Year-scoped data is copied from masters (or previous year) at year creation and written back at year finalization.
+* System-generated ActivityLog entries are created only by the system, and only when a value actually changes. `MANUAL_NOTE` entries are created by users to record interactions outside AdAdd (`spec/domain.md#Activity Log → Manual Note`). The recorded operations are listed in `spec/domain.md#Activity Log`.
 
 ---
 

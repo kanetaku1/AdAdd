@@ -69,7 +69,8 @@ func pastYearIDForRequest(c echo.Context) (string, bool, error) {
 		"/companies/:id/progress",
 		"/companies/:id/company-contact",
 		"/companies/:id/assignments",
-		"/companies/:id/confirmed-sponsorship":
+		"/companies/:id/confirmed-sponsorship",
+		"/companies/:id/activity-logs":
 		yearID, err := companyYearID(c.Param("id"))
 		return yearID, true, err
 	case "/confirmed-sponsorships/:confirmedSponsorshipId",
@@ -88,6 +89,9 @@ func pastYearIDForRequest(c echo.Context) (string, bool, error) {
 		"/sponsorship-contents/:id/production/files/:fileId",
 		"/sponsorship-contents/:id/files/:fileId":
 		yearID, err := sponsorshipContentYearID(c.Param("id"))
+		return yearID, true, err
+	case "/activity-logs/:id":
+		yearID, err := activityLogYearID(c.Param("id"))
 		return yearID, true, err
 	case "/sponsorship-menus/:menuId":
 		yearID, err := sponsorshipMenuYearID(c.Param("menuId"))
@@ -208,6 +212,16 @@ func advisorAssignmentYearID(assignmentID string) (string, error) {
 	err := db.DB.Table("advisor_assignments").
 		Select("year_id").
 		Where("id = ? AND deleted_at IS NULL", assignmentID).
+		Scan(&yearID).Error
+	return yearID, err
+}
+
+func activityLogYearID(activityLogID string) (string, error) {
+	var yearID string
+	err := db.DB.Table("activity_logs").
+		Select("companies.year_id").
+		Joins("JOIN companies ON companies.id = activity_logs.company_id AND companies.deleted_at IS NULL").
+		Where("activity_logs.id = ? AND activity_logs.deleted_at IS NULL", activityLogID).
 		Scan(&yearID).Error
 	return yearID, err
 }

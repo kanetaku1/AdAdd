@@ -613,7 +613,19 @@ export default function CompanyDetailPage() {
         )}
       </section>
 
-      {canViewActivityLogs && <ActivityLogSection logs={activityLogs} />}
+      {canViewActivityLogs && company && (
+        <ActivityLogSection
+          logs={activityLogs}
+          companyId={company.id}
+          currentUserId={currentUser?.id ?? null}
+          isPastYear={isPastYear}
+          onRefresh={() => {
+            listActivityLogsByCompany(company.id)
+              .then(setActivityLogs)
+              .catch(() => setActivityLogs([]))
+          }}
+        />
+      )}
     </div>
   )
 }
