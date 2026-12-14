@@ -92,7 +92,7 @@ func escapeSlackMrkdwn(value string) string {
 // NotifyAssigneeOnConfirmedAsync mentions the assigned Sponsorship Member
 // when progress becomes Confirmed (UC-16, FR-014). Runs after the write
 // succeeds; Slack errors are logged and never returned to the caller.
-func NotifyAssigneeOnConfirmedAsync(yearlyCompanyID, oldProgress, newProgress string) {
+func NotifyAssigneeOnConfirmedAsync(companyID, oldProgress, newProgress string) {
 	if !ShouldNotifyConfirmed(oldProgress, newProgress) {
 		return
 	}
@@ -104,18 +104,18 @@ func NotifyAssigneeOnConfirmedAsync(yearlyCompanyID, oldProgress, newProgress st
 		}()
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()
-		if err := notifyAssigneeConfirmed(ctx, yearlyCompanyID); err != nil {
+		if err := notifyAssigneeConfirmed(ctx, companyID); err != nil {
 			log.Printf("slack notify: %v", err)
 		}
 	}()
 }
 
-func notifyAssigneeConfirmed(ctx context.Context, yearlyCompanyID string) error {
+func notifyAssigneeConfirmed(ctx context.Context, companyID string) error {
 	poster := getSlackPoster()
 	if poster == nil || !poster.Enabled() {
 		return nil
 	}
-	target, reason, err := resolveAssigneeSlackTarget(yearlyCompanyID)
+	target, reason, err := resolveAssigneeSlackTarget(companyID)
 	if err != nil {
 		return err
 	}
@@ -125,8 +125,8 @@ func notifyAssigneeConfirmed(ctx context.Context, yearlyCompanyID string) error 
 	return poster.PostMessage(ctx, ConfirmedMentionText(target.SlackUserID, target.CompanyName))
 }
 
-func resolveAssigneeSlackTarget(yearlyCompanyID string) (*assigneeSlackTarget, string, error) {
-	yc, err := NewYearlyCompanyService().GetByID(yearlyCompanyID)
+func resolveAssigneeSlackTarget(companyID string) (*assigneeSlackTarget, string, error) {
+	yc, err := NewCompanyService().GetByID(companyID)
 	if err != nil {
 		return nil, "", err
 	}
@@ -143,12 +143,12 @@ func resolveAssigneeSlackTarget(yearlyCompanyID string) (*assigneeSlackTarget, s
 	return &assigneeSlackTarget{SlackUserID: user.SlackID, CompanyName: yc.CompanyName}, "", nil
 }
 
-func NotifyAssigneeReviewChanges(ctx context.Context, yearlyCompanyID string, missingItems []string, note string) SlackDeliveryResult {
+func NotifyAssigneeReviewChanges(ctx context.Context, companyID string, missingItems []string, note string) SlackDeliveryResult {
 	poster := getSlackPoster()
 	if poster == nil || !poster.Enabled() {
 		return SlackDeliveryResult{Status: "SKIPPED", Reason: "NOT_CONFIGURED"}
 	}
-	target, reason, err := resolveAssigneeSlackTarget(yearlyCompanyID)
+	target, reason, err := resolveAssigneeSlackTarget(companyID)
 	if err != nil {
 		return SlackDeliveryResult{Status: "FAILED", Reason: err.Error()}
 	}

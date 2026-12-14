@@ -8,7 +8,7 @@ export type Year = {
   startDate: string
   endDate: string
   isActive: boolean
-  editionNumber: number | null
+  editionNumber: number
 } & YearDocumentIssuer
 
 export type YearDocumentIssuer = {
@@ -22,6 +22,22 @@ export type YearDocumentIssuer = {
   bankAccountType: string | null
   bankAccountNumber: string | null
   bankAccountHolderName: string | null
+}
+
+/**
+ * Display name rules (spec/model.md#Display Name Rules).
+ * The festival edition number is the primary display axis.
+ */
+export function yearDisplayFormal(year: Year): string {
+  return `第${year.editionNumber}回技大祭（${year.name}年度）`
+}
+
+export function yearDisplayNav(year: Year): string {
+  return `第${year.editionNumber}回（${year.name}）`
+}
+
+export function yearDisplayShort(year: Year): string {
+  return `第${year.editionNumber}回`
 }
 
 export const EMPTY_YEAR_DOCUMENT_ISSUER: YearDocumentIssuer = {

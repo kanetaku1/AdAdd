@@ -2,16 +2,16 @@ import { apiFetch, isApiEnabled, ApiError } from "@/lib/api/client"
 import { getMockSignedInUser } from "@/lib/auth/mock-session"
 import { mockCompanies } from "@/lib/mock/companies"
 import {
-  addContractMenu,
-  mockContractMenus,
-  removeContractMenu as removeMockContractMenu,
-  updateContractMenu as updateMockContractMenu,
-} from "@/lib/mock/contract-menus"
+  addSponsorshipContent,
+  mockSponsorshipContents,
+  removeSponsorshipContent as removeMockSponsorshipContent,
+  updateSponsorshipContent as updateMockSponsorshipContent,
+} from "@/lib/mock/sponsorship-contents"
 import {
-  addSponsorshipContract,
-  mockSponsorshipContracts,
-  updateContractTotalAmount,
-} from "@/lib/mock/sponsorship-contracts"
+  addConfirmedSponsorship,
+  mockConfirmedSponsorships,
+  updateConfirmedSponsorshipTotalAmount,
+} from "@/lib/mock/confirmed-sponsorships"
 import {
   mockPayments,
   updatePayment as updateMockPayment,
@@ -23,33 +23,33 @@ import {
   listMockActivityLogs,
 } from "@/lib/mock/activity-logs"
 import {
-  mockYearlyCompanies,
+  mockYearCompanies,
   updateAssignedMember,
   updateContactSnapshot,
-} from "@/lib/mock/yearly-companies"
+} from "@/lib/mock/year-companies"
 import { toConfirmationDate } from "@/lib/payment-labels"
-import { SPONSORSHIP_PROGRESS_LABEL } from "@/lib/yearly-company-labels"
+import { SPONSORSHIP_PROGRESS_LABEL } from "@/lib/company-labels"
 import type { ActivityLog } from "@/types/activity-log"
 import type {
-  ContractMenu,
-  ContractMenuAcrossYear,
-  ContractMenuProductionDepartment,
-  ContractMenuProductionType,
-  ContractMenuReviewItemResult,
-  ContractMenuReviewResult,
-  ContractMenuReviewWorkflow,
-  ContractMenuStatus,
-} from "@/types/contract-menu"
+  SponsorshipContent,
+  SponsorshipContentAcrossYear,
+  SponsorshipContentProductionDepartment,
+  SponsorshipContentProductionSource,
+  SponsorshipContentReviewItemResult,
+  SponsorshipContentReviewResult,
+  SponsorshipContentReviewWorkflow,
+  SponsorshipContentStatus,
+} from "@/types/sponsorship-content"
 import type { Payment, PaymentAcrossYear, PaymentStatus } from "@/types/payment"
-import type { SponsorshipContract } from "@/types/sponsorship-contract"
+import type { ConfirmedSponsorship } from "@/types/confirmed-sponsorship"
 import type {
   CompanyStatus,
   SponsorshipPhase,
   SponsorshipProgress,
-  YearlyCompany,
-  YearlyCompanyContact,
-} from "@/types/yearly-company"
-import type { ContractMenuItemValue } from "@/components/contract-menu-item-fields"
+  Company,
+  CompanyContact,
+} from "@/types/company"
+import type { SponsorshipContentItemValue } from "@/components/sponsorship-content-item-fields"
 
 /**
  * Data access for sponsorship domain.
@@ -61,27 +61,27 @@ import type { ContractMenuItemValue } from "@/components/contract-menu-item-fiel
  * Never fall back from API failures to mock reads/writes.
  */
 
-function enrichYearlyCompany(yc: YearlyCompany): YearlyCompany {
-  const company = mockCompanies.find((c) => c.id === yc.companyId)
+function enrichCompany(yc: Company): Company {
+  const company = mockCompanies.find((c) => c.id === yc.companyMasterId)
   const member = mockUsers.find((u) => u.id === yc.assignedMemberId)
-  const contract = mockSponsorshipContracts.find(
-    (c) => c.yearlyCompanyId === yc.id
+  const contract = mockConfirmedSponsorships.find(
+    (c) => c.companyId === yc.id
   )
   return {
     ...yc,
     companyName: yc.companyName || company?.companyName || "(不明な企業)",
     companyNameKana: yc.companyNameKana || company?.companyNameKana || "",
     assignedMemberName: yc.assignedMemberName ?? member?.name ?? null,
-    contractTotalAmount: yc.contractTotalAmount ?? contract?.totalAmount ?? null,
+    confirmedTotalAmount: yc.confirmedTotalAmount ?? contract?.totalAmount ?? null,
     notes: yc.notes ?? "",
   }
 }
 
 /** Backend joins Company name/kana and the assigned member onto the DTO (Issue #10). */
-type ApiYearlyCompany = {
+type ApiCompany = {
   id: string
   yearId: string
-  companyId: string
+  companyMasterId: string
   companyName: string
   companyNameKana?: string
   companyStatus: CompanyStatus
@@ -89,7 +89,7 @@ type ApiYearlyCompany = {
   progress: SponsorshipProgress
   assignedMemberId: string | null
   assignedMemberName: string | null
-  contractTotalAmount: number | string | null
+  confirmedTotalAmount: number | string | null
   notes?: string
   postalCode?: string
   address?: string
@@ -100,11 +100,11 @@ type ApiYearlyCompany = {
   memo?: string
 }
 
-function mapApiYearlyCompany(raw: ApiYearlyCompany): YearlyCompany {
+function mapApiCompany(raw: ApiCompany): Company {
   return {
     id: raw.id,
     yearId: raw.yearId,
-    companyId: raw.companyId,
+    companyMasterId: raw.companyMasterId,
     companyName: raw.companyName,
     companyNameKana: raw.companyNameKana ?? "",
     companyStatus: raw.companyStatus,
@@ -112,10 +112,10 @@ function mapApiYearlyCompany(raw: ApiYearlyCompany): YearlyCompany {
     progress: raw.progress,
     assignedMemberId: raw.assignedMemberId,
     assignedMemberName: raw.assignedMemberName,
-    contractTotalAmount:
-      raw.contractTotalAmount === null || raw.contractTotalAmount === undefined
+    confirmedTotalAmount:
+      raw.confirmedTotalAmount === null || raw.confirmedTotalAmount === undefined
         ? null
-        : Number(raw.contractTotalAmount),
+        : Number(raw.confirmedTotalAmount),
     notes: raw.notes ?? "",
     postalCode: raw.postalCode ?? "",
     address: raw.address ?? "",
@@ -127,30 +127,30 @@ function mapApiYearlyCompany(raw: ApiYearlyCompany): YearlyCompany {
   }
 }
 
-function mapApiContract(raw: {
+function mapApiConfirmedSponsorship(raw: {
   id: string
-  yearlyCompanyId: string
-  contractDate?: string
+  companyId: string
+  confirmedDate?: string
   totalAmount: number | string
   remarks?: string
-}): SponsorshipContract {
+}): ConfirmedSponsorship {
   return {
     id: raw.id,
-    yearlyCompanyId: raw.yearlyCompanyId,
-    contractDate: (raw.contractDate ?? "").toString().slice(0, 10),
+    companyId: raw.companyId,
+    confirmedDate: (raw.confirmedDate ?? "").toString().slice(0, 10),
     totalAmount: Number(raw.totalAmount),
     remarks: raw.remarks ?? "",
   }
 }
 
-function mapApiContractMenu(cm: {
+function mapApiSponsorshipContent(cm: {
   id: string
   contractId: string
   sponsorshipMenuId: string
   quantity: number
   unitPrice: number | string
   isGoodsSponsorship: boolean
-  productionType?: string
+  productionSource?: string
   productionDepartment?: string | null
   status: string
   driveFolderId?: string
@@ -173,10 +173,10 @@ function mapApiContractMenu(cm: {
   allowDelete?: boolean
   allowReview?: boolean
   allowStatusChange?: boolean
-  currentSubmission?: ContractMenu["currentSubmission"]
-  reviewIndicator?: ContractMenu["reviewIndicator"]
+  currentSubmission?: SponsorshipContent["currentSubmission"]
+  reviewIndicator?: SponsorshipContent["reviewIndicator"]
   remarks?: string
-}): ContractMenu {
+}): SponsorshipContent {
   const files = cm.files ?? (cm.driveUrl
     ? [{
         id: `legacy-${cm.id}`,
@@ -189,21 +189,21 @@ function mapApiContractMenu(cm: {
   const isSubmitted = cm.isSubmitted ?? files.length > 0
   return {
     id: cm.id,
-    contractId: cm.contractId,
+    confirmedSponsorshipId: cm.contractId,
     sponsorshipMenuId: cm.sponsorshipMenuId,
     quantity: cm.quantity,
     unitPrice: Number(cm.unitPrice),
     isGoodsSponsorship: cm.isGoodsSponsorship,
     // An empty string (stored before Issue #162) also means "none".
-    productionType:
-      (cm.productionType as ContractMenu["productionType"]) || null,
+    productionSource:
+      (cm.productionSource as SponsorshipContent["productionSource"]) || null,
     productionDepartment:
-      (cm.productionDepartment as ContractMenuProductionDepartment | null) ?? null,
-    status: cm.status as ContractMenu["status"],
+      (cm.productionDepartment as SponsorshipContentProductionDepartment | null) ?? null,
+    status: cm.status as SponsorshipContent["status"],
     driveFolderId: cm.driveFolderId ?? null,
     files: files.map((file) => ({
       ...file,
-      contractMenuId: file.contractMenuId ?? cm.id,
+      sponsorshipContentId: file.contractMenuId ?? cm.id,
       submissionId: file.submissionId ?? null,
       uploadedById: file.uploadedById ?? null,
       driveFileId: file.driveFileId ?? null,
@@ -222,75 +222,75 @@ function mapApiContractMenu(cm: {
   }
 }
 
-export async function listYearlyCompaniesByYear(
+export async function listCompaniesByYear(
   yearId: string
-): Promise<YearlyCompany[]> {
+): Promise<Company[]> {
   if (isApiEnabled()) {
-    const list = await apiFetch<ApiYearlyCompany[]>(
+    const list = await apiFetch<ApiCompany[]>(
       `/years/${yearId}/companies`
     )
-    return list.map(mapApiYearlyCompany)
+    return list.map(mapApiCompany)
   }
-  return mockYearlyCompanies
+  return mockYearCompanies
     .filter((yc) => yc.yearId === yearId)
-    .map(enrichYearlyCompany)
+    .map(enrichCompany)
 }
 
-export async function listActivityLogsByYearlyCompany(
-  yearlyCompanyId: string
+export async function listActivityLogsByCompany(
+  companyId: string
 ): Promise<ActivityLog[]> {
   if (isApiEnabled()) {
-    return apiFetch<ActivityLog[]>(`/yearly-companies/${yearlyCompanyId}/activity-logs`)
+    return apiFetch<ActivityLog[]>(`/companies/${companyId}/activity-logs`)
   }
-  return listMockActivityLogs(yearlyCompanyId)
+  return listMockActivityLogs(companyId)
 }
 
-export async function getYearlyCompany(
+export async function getCompany(
   id: string
-): Promise<YearlyCompany | null> {
+): Promise<Company | null> {
   if (isApiEnabled()) {
     try {
-      const raw = await apiFetch<ApiYearlyCompany>(`/yearly-companies/${id}`)
-      return mapApiYearlyCompany(raw)
+      const raw = await apiFetch<ApiCompany>(`/companies/${id}`)
+      return mapApiCompany(raw)
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) return null
       throw err
     }
   }
-  const yc = mockYearlyCompanies.find((row) => row.id === id)
-  return yc ? enrichYearlyCompany(yc) : null
+  const yc = mockYearCompanies.find((row) => row.id === id)
+  return yc ? enrichCompany(yc) : null
 }
 
-export { getCompany } from "@/lib/data/companies"
+export { getCompanyMaster } from "@/lib/data/companies"
 
-export async function getContractByYearlyCompany(
-  yearlyCompanyId: string
-): Promise<SponsorshipContract | null> {
+export async function getConfirmedSponsorshipByCompany(
+  companyId: string
+): Promise<ConfirmedSponsorship | null> {
   if (isApiEnabled()) {
     try {
       const raw = await apiFetch<{
         id: string
-        yearlyCompanyId: string
-        contractDate?: string
+        companyId: string
+        confirmedDate?: string
         totalAmount: number | string
         remarks?: string
-      }>(`/yearly-companies/${yearlyCompanyId}/contract`)
-      return mapApiContract(raw)
+      }>(`/companies/${companyId}/confirmed-sponsorship`)
+      return mapApiConfirmedSponsorship(raw)
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) return null
       throw err
     }
   }
   return (
-    mockSponsorshipContracts.find(
-      (c) => c.yearlyCompanyId === yearlyCompanyId
+    mockConfirmedSponsorships.find(
+      (c) => c.companyId === companyId
     ) ?? null
   )
 }
 
-export async function listContractMenus(
-  contractId: string
-): Promise<ContractMenu[]> {
+export async function listSponsorshipContents(
+  confirmedSponsorshipId: string
+): Promise<SponsorshipContent[]> {
   if (isApiEnabled()) {
     const list = await apiFetch<
       Array<{
@@ -300,25 +300,25 @@ export async function listContractMenus(
         quantity: number
         unitPrice: number | string
         isGoodsSponsorship: boolean
-        productionType?: string
+        productionSource?: string
         status: string
         driveFolderId?: string
         driveUrl?: string
         driveFileName?: string
         remarks?: string
       }>
-    >(`/contracts/${contractId}/menus`)
-    return list.map(mapApiContractMenu)
+    >(`/confirmed-sponsorships/${confirmedSponsorshipId}/sponsorship-contents`)
+    return list.map(mapApiSponsorshipContent)
   }
-  return mockContractMenus.filter((cm) => cm.contractId === contractId)
+  return mockSponsorshipContents.filter((sc) => sc.confirmedSponsorshipId === confirmedSponsorshipId)
 }
 
-export type ContractMenuAcrossYearFilters = {
+export type SponsorshipContentAcrossYearFilters = {
   companyName?: string
   sponsorshipMenuId?: string
-  status?: ContractMenuStatus
-  productionType?: ContractMenuProductionType
-  productionDepartment?: ContractMenuProductionDepartment
+  status?: SponsorshipContentStatus
+  productionSource?: SponsorshipContentProductionSource
+  productionDepartment?: SponsorshipContentProductionDepartment
 }
 
 /**
@@ -326,18 +326,18 @@ export type ContractMenuAcrossYearFilters = {
  * Company / Sponsorship Menu (spec/frontend.md#Contract Menu List,
  * #Ad Material Progress; spec/api.md#List Contract Menus Across a Year).
  */
-export async function listContractMenusAcrossYear(
+export async function listSponsorshipContentsAcrossYear(
   yearId: string,
-  filters: ContractMenuAcrossYearFilters = {}
-): Promise<ContractMenuAcrossYear[]> {
+  filters: SponsorshipContentAcrossYearFilters = {}
+): Promise<SponsorshipContentAcrossYear[]> {
   if (isApiEnabled()) {
     const params = new URLSearchParams()
     if (filters.companyName) params.set("companyName", filters.companyName)
     if (filters.sponsorshipMenuId)
       params.set("sponsorshipMenuId", filters.sponsorshipMenuId)
     if (filters.status) params.set("status", filters.status)
-    if (filters.productionType)
-      params.set("productionType", filters.productionType)
+    if (filters.productionSource)
+      params.set("productionSource", filters.productionSource)
     if (filters.productionDepartment)
       params.set("productionDepartment", filters.productionDepartment)
     const qs = params.toString()
@@ -349,7 +349,7 @@ export async function listContractMenusAcrossYear(
         quantity: number
         unitPrice: number | string
         isGoodsSponsorship: boolean
-        productionType?: string
+        productionSource?: string
         productionDepartment?: string | null
         status: string
         driveFolderId?: string
@@ -357,30 +357,30 @@ export async function listContractMenusAcrossYear(
         driveFileName?: string
         remarks?: string
         companyName: string
-        yearlyCompanyId: string
+        companyId: string
         assignedMemberId?: string | null
         assignedMemberName?: string | null
         sponsorshipMenuName: string
       }>
-    >(`/years/${yearId}/contract-menus${qs ? `?${qs}` : ""}`)
+    >(`/years/${yearId}/sponsorship-contents${qs ? `?${qs}` : ""}`)
     return list.map((cm) => ({
-      ...mapApiContractMenu(cm),
+      ...mapApiSponsorshipContent(cm),
       companyName: cm.companyName,
-      yearlyCompanyId: cm.yearlyCompanyId,
+      companyId: cm.companyId,
       assignedMemberId: cm.assignedMemberId ?? null,
       assignedMemberName: cm.assignedMemberName ?? null,
       sponsorshipMenuName: cm.sponsorshipMenuName,
     }))
   }
 
-  return mockContractMenus
-    .map((cm): ContractMenuAcrossYear | null => {
-      const contract = mockSponsorshipContracts.find(
-        (c) => c.id === cm.contractId
+  return mockSponsorshipContents
+    .map((cm): SponsorshipContentAcrossYear | null => {
+      const contract = mockConfirmedSponsorships.find(
+        (c) => c.id === cm.confirmedSponsorshipId
       )
       if (!contract) return null
-      const yc = mockYearlyCompanies.find(
-        (row) => row.id === contract.yearlyCompanyId
+      const yc = mockYearCompanies.find(
+        (row) => row.id === contract.companyId
       )
       if (!yc || yc.yearId !== yearId) return null
       const menu = mockSponsorshipMenus.find(
@@ -389,13 +389,13 @@ export async function listContractMenusAcrossYear(
       return {
         ...cm,
         companyName: yc.companyName,
-        yearlyCompanyId: yc.id,
+        companyId: yc.id,
         assignedMemberId: yc.assignedMemberId ?? null,
         assignedMemberName: yc.assignedMemberName ?? null,
         sponsorshipMenuName: menu?.name ?? "(不明なメニュー)",
       }
     })
-    .filter((cm): cm is ContractMenuAcrossYear => cm !== null)
+    .filter((cm): cm is SponsorshipContentAcrossYear => cm !== null)
     .filter(
       (cm) =>
         !filters.companyName ||
@@ -409,7 +409,7 @@ export async function listContractMenusAcrossYear(
     .filter((cm) => !filters.status || cm.status === filters.status)
     .filter(
       (cm) =>
-        !filters.productionType || cm.productionType === filters.productionType
+        !filters.productionSource || cm.productionSource === filters.productionSource
     )
     .filter(
       (cm) =>
@@ -419,18 +419,18 @@ export async function listContractMenusAcrossYear(
 }
 
 /**
- * PATCH /contract-menus/{id} (spec/api.md#Update Contract Menu) — edits
- * quantity / unitPrice / isGoodsSponsorship / productionType after creation.
+ * PATCH /sponsorship-contents/{id} (spec/api.md#Update Contract Menu) — edits
+ * quantity / unitPrice / isGoodsSponsorship / productionSource? after creation.
  */
-export async function updateContractMenu(
+export async function updateSponsorshipContent(
   id: string,
   patch: {
     quantity?: number
     unitPrice?: number
     isGoodsSponsorship?: boolean
-    productionType?: ContractMenuProductionType | null
+    productionSource?: SponsorshipContentProductionSource | null
   }
-): Promise<ContractMenu> {
+): Promise<SponsorshipContent> {
   if (isApiEnabled()) {
     const updated = await apiFetch<{
       id: string
@@ -439,25 +439,25 @@ export async function updateContractMenu(
       quantity: number
       unitPrice: number | string
       isGoodsSponsorship: boolean
-      productionType?: string
+      productionSource?: string
       status: string
       driveFolderId?: string
       driveUrl?: string
       driveFileName?: string
       remarks?: string
-    }>(`/contract-menus/${id}`, {
+    }>(`/sponsorship-contents/${id}`, {
       method: "PATCH",
       body: JSON.stringify(patch),
     })
-    return mapApiContractMenu(updated)
+    return mapApiSponsorshipContent(updated)
   }
 
-  const existing = mockContractMenus.find((cm) => cm.id === id)
+  const existing = mockSponsorshipContents.find((cm) => cm.id === id)
   if (!existing) throw new Error("contract menu not found")
 
   const nextIsGoods =
     patch.isGoodsSponsorship ?? existing.isGoodsSponsorship
-  const next: Partial<ContractMenu> = { ...patch }
+  const next: Partial<SponsorshipContent> = { ...patch }
   if (nextIsGoods) {
     next.unitPrice = 0
     next.isGoodsSponsorship = true
@@ -465,14 +465,14 @@ export async function updateContractMenu(
   const nextQuantity = next.quantity ?? existing.quantity
   const nextUnitPrice = next.unitPrice ?? existing.unitPrice
 
-  let updated: ContractMenu = existing
-  syncMockContractTotal(
-    existing.contractId,
-    mockContractMenus.map((cm) =>
+  let updated: SponsorshipContent = existing
+  syncMockConfirmedSponsorshipTotal(
+    existing.confirmedSponsorshipId,
+    mockSponsorshipContents.map((cm) =>
       cm.id === id ? { ...cm, quantity: nextQuantity, unitPrice: nextUnitPrice } : cm
     ),
     () => {
-      updated = updateMockContractMenu(id, next)
+      updated = updateMockSponsorshipContent(id, next)
     }
   )
 
@@ -484,8 +484,8 @@ export async function updateContractMenu(
     changes.push(`単価を「${formatYen(existing.unitPrice)}」から「${formatYen(nextUnitPrice)}」に`)
   }
   if (changes.length > 0) {
-    addContractMenuLog(
-      existing.contractId,
+    addSponsorshipContentLog(
+      existing.confirmedSponsorshipId,
       "CONTRACT_MENU_UPDATED",
       `「${sponsorshipMenuName(existing.sponsorshipMenuId)}」の${changes.join("、")}更新`
     )
@@ -504,14 +504,14 @@ function sponsorshipMenuName(sponsorshipMenuId: string): string {
   )
 }
 
-function addContractMenuLog(
-  contractId: string,
+function addSponsorshipContentLog(
+  confirmedSponsorshipId: string,
   eventType: "CONTRACT_MENU_ADDED" | "CONTRACT_MENU_UPDATED" | "CONTRACT_MENU_REMOVED",
   message: string
 ) {
-  const contract = mockSponsorshipContracts.find((c) => c.id === contractId)
+  const contract = mockConfirmedSponsorships.find((c) => c.id === confirmedSponsorshipId)
   if (contract) {
-    addMockActivityLog({ yearlyCompanyId: contract.yearlyCompanyId, eventType, message })
+    addMockActivityLog({ companyId: contract.companyId, eventType, message })
   }
 }
 
@@ -522,15 +522,15 @@ function addContractMenuLog(
  * is rejected before `apply` runs; a WAITING Payment follows the total, or is
  * removed when the total becomes 0.
  */
-function syncMockContractTotal(
-  contractId: string,
-  nextMenus: ContractMenu[],
+function syncMockConfirmedSponsorshipTotal(
+  confirmedSponsorshipId: string,
+  nextMenus: SponsorshipContent[],
   apply: () => void
 ) {
   const total = nextMenus
-    .filter((cm) => cm.contractId === contractId)
+    .filter((cm) => cm.confirmedSponsorshipId === confirmedSponsorshipId)
     .reduce((sum, cm) => sum + cm.quantity * cm.unitPrice, 0)
-  const paymentIndex = mockPayments.findIndex((p) => p.contractId === contractId)
+  const paymentIndex = mockPayments.findIndex((p) => p.confirmedSponsorshipId === confirmedSponsorshipId)
   const payment = paymentIndex >= 0 ? mockPayments[paymentIndex] : null
   if (payment?.status === "CONFIRMED" && payment.amount !== total) {
     throw new ApiError(
@@ -543,10 +543,10 @@ function syncMockContractTotal(
   if (payment?.status === "WAITING") {
     if (total === 0) {
       mockPayments.splice(paymentIndex, 1)
-      const contract = mockSponsorshipContracts.find((c) => c.id === contractId)
+      const contract = mockConfirmedSponsorships.find((c) => c.id === confirmedSponsorshipId)
       if (contract) {
         addMockActivityLog({
-          yearlyCompanyId: contract.yearlyCompanyId,
+          companyId: contract.companyId,
           eventType: "PAYMENT_REMOVED",
           message: `契約金額が0円になったため入金を削除（請求額 ${formatYen(payment.amount)}）`,
         })
@@ -555,15 +555,15 @@ function syncMockContractTotal(
       payment.amount = total
     }
   }
-  updateContractTotalAmount(contractId, total)
+  updateConfirmedSponsorshipTotalAmount(confirmedSponsorshipId, total)
 }
 
-/** PATCH /contract-menus/{id}/status (spec/api.md#Update Contract Menu Status). */
-export async function updateContractMenuStatus(
+/** PATCH /sponsorship-contents/{id}/status (spec/api.md#Update Contract Menu Status). */
+export async function updateSponsorshipContentStatus(
   id: string,
-  status: ContractMenuStatus,
+  status: SponsorshipContentStatus,
   acknowledgeAutomaticState = false
-): Promise<ContractMenu> {
+): Promise<SponsorshipContent> {
   if (isApiEnabled()) {
     const updated = await apiFetch<{
       id: string
@@ -572,26 +572,26 @@ export async function updateContractMenuStatus(
       quantity: number
       unitPrice: number | string
       isGoodsSponsorship: boolean
-      productionType?: string
+      productionSource?: string
       status: string
       driveFolderId?: string
       driveUrl?: string
       driveFileName?: string
       remarks?: string
-    }>(`/contract-menus/${id}/status`, {
+    }>(`/sponsorship-contents/${id}/status`, {
       method: "PATCH",
       body: JSON.stringify({ status, acknowledgeAutomaticState }),
     })
-    return mapApiContractMenu(updated)
+    return mapApiSponsorshipContent(updated)
   }
-  return updateMockContractMenu(id, { status })
+  return updateMockSponsorshipContent(id, { status })
 }
 
-/** PATCH /contract-menus/{id}/production-department. */
-export async function updateContractMenuProductionDepartment(
+/** PATCH /sponsorship-contents/{id}/production-department. */
+export async function updateSponsorshipContentProductionDepartment(
   id: string,
-  productionDepartment: ContractMenuProductionDepartment | null
-): Promise<ContractMenu> {
+  productionDepartment: SponsorshipContentProductionDepartment | null
+): Promise<SponsorshipContent> {
   if (isApiEnabled()) {
     const updated = await apiFetch<{
       id: string
@@ -600,32 +600,32 @@ export async function updateContractMenuProductionDepartment(
       quantity: number
       unitPrice: number | string
       isGoodsSponsorship: boolean
-      productionType?: string
+      productionSource?: string
       productionDepartment?: string | null
       status: string
       driveFolderId?: string
       driveUrl?: string
       driveFileName?: string
       remarks?: string
-    }>(`/contract-menus/${id}/production-department`, {
+    }>(`/sponsorship-contents/${id}/production-department`, {
       method: "PATCH",
       body: JSON.stringify({ productionDepartment }),
     })
-    return mapApiContractMenu(updated)
+    return mapApiSponsorshipContent(updated)
   }
-  return updateMockContractMenu(id, { productionDepartment })
+  return updateMockSponsorshipContent(id, { productionDepartment })
 }
 
 /**
- * PATCH /contract-menus/{id}/production (spec/api.md#Upload Production
+ * PATCH /sponsorship-contents/{id}/production (spec/api.md#Upload Production
  * Information). Registering a Drive folder always finalizes the item —
  * the backend sets `status` to `SUBMITTED` as part of this call, it is
  * never a plain metadata edit.
  */
-export async function updateContractMenuProduction(
+export async function updateSponsorshipContentProduction(
   id: string,
   input: { driveFolderUrl: string; remarks: string }
-): Promise<ContractMenu> {
+): Promise<SponsorshipContent> {
   if (isApiEnabled()) {
     const updated = await apiFetch<{
       id: string
@@ -634,30 +634,30 @@ export async function updateContractMenuProduction(
       quantity: number
       unitPrice: number | string
       isGoodsSponsorship: boolean
-      productionType?: string
+      productionSource?: string
       status: string
       driveFolderId?: string
       driveUrl?: string
       driveFileName?: string
       remarks?: string
-    }>(`/contract-menus/${id}/production`, {
+    }>(`/sponsorship-contents/${id}/production`, {
       method: "PATCH",
       body: JSON.stringify(input),
     })
-    return mapApiContractMenu(updated)
+    return mapApiSponsorshipContent(updated)
   }
-  const current = mockContractMenus.find((menu) => menu.id === id)
+  const current = mockSponsorshipContents.find((menu) => menu.id === id)
   const files = [
     ...(current?.files ?? []),
     {
       id: crypto.randomUUID(),
-      contractMenuId: id,
+      sponsorshipContentId: id,
       driveFileId: null,
       driveUrl: input.driveFolderUrl,
       driveFileName: "資料",
     },
   ]
-  return updateMockContractMenu(id, {
+  return updateMockSponsorshipContent(id, {
     files,
     fileCount: files.length,
     isSubmitted: true,
@@ -669,14 +669,14 @@ export async function updateContractMenuProduction(
 }
 
 /**
- * POST /contract-menus/{id}/drive-upload - Uploads a file to Google Drive and sets production type/submits
+ * POST /sponsorship-contents/{id}/drive-upload - Uploads a file to Google Drive and sets production type/submits
  */
-export async function uploadContractMenuToDrive(
+export async function uploadSponsorshipContentToDrive(
   id: string,
   files: File[],
   folderId: string,
   category?: string
-): Promise<ContractMenu> {
+): Promise<SponsorshipContent> {
   if (isApiEnabled()) {
     const formData = new FormData()
     files.forEach((file, index) => {
@@ -697,53 +697,53 @@ export async function uploadContractMenuToDrive(
       quantity: number
       unitPrice: number | string
       isGoodsSponsorship: boolean
-      productionType?: string
+      productionSource?: string
       status: string
       driveFolderId?: string
       driveUrl?: string
       driveFileName?: string
       remarks?: string
-    }>(`/contract-menus/${id}/drive-upload`, {
+    }>(`/sponsorship-contents/${id}/drive-upload`, {
       method: "POST",
       body: formData,
     })
-    return mapApiContractMenu(updated)
+    return mapApiSponsorshipContent(updated)
   }
-  return updateMockContractMenu(id, {
+  return updateMockSponsorshipContent(id, {
     files: [
-      ...((mockContractMenus.find((menu) => menu.id === id)?.files) ?? []),
+      ...((mockSponsorshipContents.find((menu) => menu.id === id)?.files) ?? []),
       ...files.map((file) => ({
         id: crypto.randomUUID(),
-        contractMenuId: id,
+        sponsorshipContentId: id,
         driveFileId: null,
         driveUrl: "http://mock.drive.url",
         driveFileName: file.name,
       })),
     ],
     fileCount:
-      (mockContractMenus.find((menu) => menu.id === id)?.fileCount ?? 0) +
+      (mockSponsorshipContents.find((menu) => menu.id === id)?.fileCount ?? 0) +
       files.length,
     isSubmitted: true,
     status: "PROVISIONAL_SUBMITTED",
   })
 }
 
-export async function deleteContractMenuDriveFile(
-  contractMenuId: string,
+export async function deleteSponsorshipContentDriveFile(
+  sponsorshipContentId: string,
   fileId: string
-): Promise<ContractMenu> {
+): Promise<SponsorshipContent> {
   if (isApiEnabled()) {
-    const updated = await apiFetch<Parameters<typeof mapApiContractMenu>[0]>(
-      `/contract-menus/${contractMenuId}/production/files/${fileId}`,
+    const updated = await apiFetch<Parameters<typeof mapApiSponsorshipContent>[0]>(
+      `/sponsorship-contents/${sponsorshipContentId}/production/files/${fileId}`,
       { method: "DELETE" }
     )
-    return mapApiContractMenu(updated)
+    return mapApiSponsorshipContent(updated)
   }
 
-  const current = mockContractMenus.find((menu) => menu.id === contractMenuId)
-  if (!current) throw new Error("contract menu not found")
+  const current = mockSponsorshipContents.find((menu) => menu.id === sponsorshipContentId)
+  if (!current) throw new Error("sponsorship content not found")
   const files = current.files.filter((file) => file.id !== fileId)
-  return updateMockContractMenu(contractMenuId, {
+  return updateMockSponsorshipContent(sponsorshipContentId, {
     files,
     fileCount: files.length,
     isSubmitted: files.length > 0,
@@ -753,21 +753,21 @@ export async function deleteContractMenuDriveFile(
   })
 }
 
-export async function getContractMenuReviewWorkflow(
-  contractMenuId: string
-): Promise<ContractMenuReviewWorkflow> {
+export async function getSponsorshipContentReviewWorkflow(
+  sponsorshipContentId: string
+): Promise<SponsorshipContentReviewWorkflow> {
   if (!isApiEnabled()) {
     return { checklist: [], submissions: [], events: [] }
   }
-  const workflow = await apiFetch<ContractMenuReviewWorkflow>(
-    `/contract-menus/${contractMenuId}/review-workflow`
+  const workflow = await apiFetch<SponsorshipContentReviewWorkflow>(
+    `/sponsorship-contents/${sponsorshipContentId}/review-workflow`
   )
-  return normalizeContractMenuReviewWorkflow(workflow)
+  return normalizeSponsorshipContentReviewWorkflow(workflow)
 }
 
-function normalizeContractMenuReviewWorkflow(
-  workflow: ContractMenuReviewWorkflow
-): ContractMenuReviewWorkflow {
+function normalizeSponsorshipContentReviewWorkflow(
+  workflow: SponsorshipContentReviewWorkflow
+): SponsorshipContentReviewWorkflow {
   return {
     ...workflow,
     checklist: workflow.checklist ?? [],
@@ -784,17 +784,17 @@ function normalizeContractMenuReviewWorkflow(
   }
 }
 
-export async function reviewContractMenuSubmission(
-  contractMenuId: string,
+export async function reviewSponsorshipContentSubmission(
+  sponsorshipContentId: string,
   submissionId: string,
   files: Array<{
     fileId: string
-    items: Record<string, ContractMenuReviewItemResult>
+    items: Record<string, SponsorshipContentReviewItemResult>
   }>,
   note = ""
-): Promise<ContractMenuReviewResult> {
-  const result = await apiFetch<ContractMenuReviewResult>(
-    `/contract-menus/${contractMenuId}/submissions/${submissionId}/review`,
+): Promise<SponsorshipContentReviewResult> {
+  const result = await apiFetch<SponsorshipContentReviewResult>(
+    `/sponsorship-contents/${sponsorshipContentId}/submissions/${submissionId}/review`,
     {
       method: "POST",
       body: JSON.stringify({ files, note }),
@@ -802,12 +802,12 @@ export async function reviewContractMenuSubmission(
   )
   return {
     ...result,
-    workflow: normalizeContractMenuReviewWorkflow(result.workflow),
+    workflow: normalizeSponsorshipContentReviewWorkflow(result.workflow),
   }
 }
 
-export async function getPaymentByContract(
-  contractId: string
+export async function getPaymentByConfirmedSponsorship(
+  confirmedSponsorshipId: string
 ): Promise<Payment | null> {
   if (isApiEnabled()) {
     try {
@@ -821,10 +821,10 @@ export async function getPaymentByContract(
         confirmedAt?: string | null
         confirmedById?: string | null
         confirmedByName?: string | null
-      }>(`/contracts/${contractId}/payment`)
+      }>(`/confirmed-sponsorships/${confirmedSponsorshipId}/payment`)
       return {
         id: raw.id,
-        contractId: raw.contractId,
+        confirmedSponsorshipId: raw.contractId,
         amount: Number(raw.amount),
         receivedAmount:
           raw.receivedAmount == null ? null : Number(raw.receivedAmount),
@@ -839,7 +839,7 @@ export async function getPaymentByContract(
       throw err
     }
   }
-  return mockPayments.find((p) => p.contractId === contractId) ?? null
+  return mockPayments.find((p) => p.confirmedSponsorshipId === confirmedSponsorshipId) ?? null
 }
 
 export type PaymentAcrossYearFilters = {
@@ -872,13 +872,13 @@ export async function listPaymentsByYear(
         confirmedByName?: string | null
         companyName: string
         companyNameKana?: string
-        yearlyCompanyId: string
+        companyId: string
         assignedMemberName?: string | null
       }>
     >(`/years/${yearId}/payments${qs ? `?${qs}` : ""}`)
     return list.map((p) => ({
       id: p.id,
-      contractId: p.contractId,
+      confirmedSponsorshipId: p.contractId,
       amount: Number(p.amount),
       receivedAmount:
         p.receivedAmount == null ? null : Number(p.receivedAmount),
@@ -889,28 +889,28 @@ export async function listPaymentsByYear(
       confirmedByName: p.confirmedByName ?? null,
       companyName: p.companyName,
       companyNameKana: p.companyNameKana ?? "",
-      yearlyCompanyId: p.yearlyCompanyId,
+      companyId: p.companyId,
       assignedMemberName: p.assignedMemberName ?? null,
     }))
   }
 
   return mockPayments
     .map((p): PaymentAcrossYear | null => {
-      const contract = mockSponsorshipContracts.find(
-        (c) => c.id === p.contractId
+      const contract = mockConfirmedSponsorships.find(
+        (c) => c.id === p.confirmedSponsorshipId
       )
       if (!contract) return null
-      const yc = mockYearlyCompanies.find(
-        (row) => row.id === contract.yearlyCompanyId
+      const yc = mockYearCompanies.find(
+        (row) => row.id === contract.companyId
       )
       if (!yc || yc.yearId !== yearId) return null
       return {
         ...p,
         companyName: yc.companyName,
         companyNameKana:
-          mockCompanies.find((c) => c.id === yc.companyId)?.companyNameKana ??
+          mockCompanies.find((c) => c.id === yc.companyMasterId)?.companyNameKana ??
           "",
-        yearlyCompanyId: yc.id,
+        companyId: yc.id,
         assignedMemberName: yc.assignedMemberName,
       }
     })
@@ -947,7 +947,7 @@ export async function updatePayment(
     })
     return {
       id: updated.id,
-      contractId: updated.contractId,
+      confirmedSponsorshipId: updated.contractId,
       amount: Number(updated.amount),
       receivedAmount:
         updated.receivedAmount == null ? null : Number(updated.receivedAmount),
@@ -970,95 +970,95 @@ export { listSponsorshipMenus } from "@/lib/data/sponsorship-menus"
 export { listUsers } from "@/lib/data/users"
 
 export async function assignMember(
-  yearlyCompanyId: string,
+  companyId: string,
   userId: string | null
 ): Promise<void> {
   if (isApiEnabled()) {
-    await apiFetch(`/yearly-companies/${yearlyCompanyId}/assignments`, {
+    await apiFetch(`/companies/${companyId}/assignments`, {
       method: "POST",
       body: JSON.stringify({ userId }),
     })
     return
   }
-  updateAssignedMember(yearlyCompanyId, userId)
+  updateAssignedMember(companyId, userId)
   addMockActivityLog({
-    yearlyCompanyId,
+    companyId,
     eventType: "ASSIGNMENT_UPDATED",
     message: userId ? "担当メンバーを更新" : "担当メンバーを未割当に変更",
   })
 }
 
-export async function updateYearlyCompanyProgress(
-  yearlyCompanyId: string,
+export async function updateCompanyProgress(
+  companyId: string,
   progress: SponsorshipProgress
 ): Promise<void> {
   if (isApiEnabled()) {
-    await apiFetch(`/yearly-companies/${yearlyCompanyId}/progress`, {
+    await apiFetch(`/companies/${companyId}/progress`, {
       method: "PATCH",
       body: JSON.stringify({ progress }),
     })
     return
   }
-  const yc = mockYearlyCompanies.find((row) => row.id === yearlyCompanyId)
+  const yc = mockYearCompanies.find((row) => row.id === companyId)
   if (yc) {
     yc.progress = progress
     addMockActivityLog({
-      yearlyCompanyId,
+      companyId,
       eventType: "PROGRESS_UPDATED",
       message: `進捗を「${SPONSORSHIP_PROGRESS_LABEL[progress]}」に更新`,
     })
   }
 }
 
-export async function updateYearlyCompanyStatus(
-  yearlyCompanyId: string,
+export async function updateCompanyStatus(
+  companyId: string,
   companyStatus: CompanyStatus
 ): Promise<void> {
   if (isApiEnabled()) {
-    await apiFetch(`/yearly-companies/${yearlyCompanyId}/company-status`, {
+    await apiFetch(`/companies/${companyId}/company-status`, {
       method: "PATCH",
       body: JSON.stringify({ companyStatus }),
     })
     return
   }
-  const yc = mockYearlyCompanies.find((row) => row.id === yearlyCompanyId)
+  const yc = mockYearCompanies.find((row) => row.id === companyId)
   if (yc) yc.companyStatus = companyStatus
 }
 
-export async function updateYearlyCompanyPhase(
-  yearlyCompanyId: string,
+export async function updateCompanyPhase(
+  companyId: string,
   phase: SponsorshipPhase
 ): Promise<void> {
   if (isApiEnabled()) {
-    await apiFetch(`/yearly-companies/${yearlyCompanyId}/phase`, {
+    await apiFetch(`/companies/${companyId}/phase`, {
       method: "PATCH",
       body: JSON.stringify({ phase }),
     })
     return
   }
-  const yc = mockYearlyCompanies.find((row) => row.id === yearlyCompanyId)
+  const yc = mockYearCompanies.find((row) => row.id === companyId)
   if (yc) yc.phase = phase
 }
 
-export async function updateYearlyCompanyContact(
-  yearlyCompanyId: string,
-  contact: YearlyCompanyContact
-): Promise<YearlyCompany> {
+export async function updateCompanyContact(
+  companyId: string,
+  contact: CompanyContact
+): Promise<Company> {
   if (isApiEnabled()) {
-    const raw = await apiFetch<ApiYearlyCompany>(
-      `/yearly-companies/${yearlyCompanyId}/company-contact`,
+    const raw = await apiFetch<ApiCompany>(
+      `/companies/${companyId}/company-contact`,
       {
         method: "PATCH",
         body: JSON.stringify(contact),
       }
     )
-    return mapApiYearlyCompany(raw)
+    return mapApiCompany(raw)
   }
-  const yc = updateContactSnapshot(yearlyCompanyId, contact)
+  const yc = updateContactSnapshot(companyId, contact)
   if (!yc) {
-    throw new Error("yearly company not found")
+    throw new Error("company not found")
   }
-  const company = mockCompanies.find((c) => c.id === yc.companyId)
+  const company = mockCompanies.find((c) => c.id === yc.companyMasterId)
   if (company) {
     company.postalCode = contact.postalCode
     company.address = contact.address
@@ -1069,73 +1069,73 @@ export async function updateYearlyCompanyContact(
     company.memo = contact.memo
     company.updatedAt = new Date().toISOString()
   }
-  return enrichYearlyCompany(yc)
+  return enrichCompany(yc)
 }
 
 /**
- * POST /yearly-companies/{id}/contract (spec/api.md#Create Contract) — the
- * contract and every Contract Menu in one request. The server creates all or
+ * POST /companies/{id}/confirmed-sponsorship (spec/api.md#Create Confirmed Sponsorship) — the
+ * confirmed sponsorship and every Sponsorship Content in one request. The server creates all or
  * nothing and calculates totalAmount; the client never sends a total.
  */
-export async function createContractWithMenus(
-  yearlyCompanyId: string,
+export async function createConfirmedSponsorshipWithContents(
+  companyId: string,
   input: {
-    contractDate: string
+    confirmedDate: string
     remarks: string
-    items: ContractMenuItemValue[]
+    items: SponsorshipContentItemValue[]
   }
-): Promise<SponsorshipContract> {
+): Promise<ConfirmedSponsorship> {
   const items = input.items.filter((item) => item.sponsorshipMenuId)
 
   if (isApiEnabled()) {
     const contract = await apiFetch<{
       id: string
-      yearlyCompanyId: string
-      contractDate?: string
+      companyId: string
+      confirmedDate?: string
       totalAmount: number | string
       remarks?: string
-    }>(`/yearly-companies/${yearlyCompanyId}/contract`, {
+    }>(`/companies/${companyId}/confirmed-sponsorship`, {
       method: "POST",
       body: JSON.stringify({
-        contractDate: input.contractDate,
+        confirmedDate: input.confirmedDate,
         remarks: input.remarks,
-        contractMenus: items.map(contractMenuRequestBody),
+        sponsorshipContents: items.map(sponsorshipContentRequestBody),
       }),
     })
-    return mapApiContract(contract)
+    return mapApiConfirmedSponsorship(contract)
   }
 
   if (items.length === 0) {
-    throw new ApiError(400, "contractMenus must contain at least one item", "INVALID_REQUEST")
+    throw new ApiError(400, "sponsorshipContents must contain at least one item", "INVALID_REQUEST")
   }
-  if (mockSponsorshipContracts.some((c) => c.yearlyCompanyId === yearlyCompanyId)) {
-    throw new ApiError(409, "contract already exists for this YearlyCompany", "CONFLICT")
+  if (mockConfirmedSponsorships.some((c) => c.companyId === companyId)) {
+    throw new ApiError(409, "contract already exists for this Company", "CONFLICT")
   }
-  const yc = mockYearlyCompanies.find((row) => row.id === yearlyCompanyId)
-  const contractId = crypto.randomUUID()
-  const menus = items.map((item) => newMockContractMenu(contractId, item))
+  const yc = mockYearCompanies.find((row) => row.id === companyId)
+  const confirmedSponsorshipId = crypto.randomUUID()
+  const menus = items.map((item) => newMockSponsorshipContent(confirmedSponsorshipId, item))
   const total = menus.reduce((sum, cm) => sum + cm.quantity * cm.unitPrice, 0)
-  const contract: SponsorshipContract = {
-    id: contractId,
-    yearlyCompanyId,
-    contractDate: input.contractDate,
+  const contract: ConfirmedSponsorship = {
+    id: confirmedSponsorshipId,
+    companyId,
+    confirmedDate: input.confirmedDate,
     totalAmount: total,
     remarks: input.remarks,
   }
-  addSponsorshipContract(contract)
-  menus.forEach(addContractMenu)
+  addConfirmedSponsorship(contract)
+  menus.forEach(addSponsorshipContent)
   const lines = menus.map(
     (cm) =>
       `${sponsorshipMenuName(cm.sponsorshipMenuId)} ×${cm.quantity}${cm.isGoodsSponsorship ? "（物品協賛）" : ""}`
   )
   addMockActivityLog({
-    yearlyCompanyId,
+    companyId,
     eventType: "CONTRACT_CREATED",
     message: `契約を作成（${lines.join("、")}、合計 ${formatYen(total)}）`,
   })
   if (yc && yc.progress !== "CONFIRMED") {
     addMockActivityLog({
-      yearlyCompanyId,
+      companyId,
       eventType: "PROGRESS_UPDATED",
       message: `進捗を「${SPONSORSHIP_PROGRESS_LABEL[yc.progress]}」から「${SPONSORSHIP_PROGRESS_LABEL.CONFIRMED}」に更新`,
     })
@@ -1144,28 +1144,28 @@ export async function createContractWithMenus(
   return contract
 }
 
-function contractMenuRequestBody(item: ContractMenuItemValue) {
+function sponsorshipContentRequestBody(item: SponsorshipContentItemValue) {
   return {
     sponsorshipMenuId: item.sponsorshipMenuId,
     quantity: item.quantity,
     unitPrice: item.isGoodsSponsorship ? 0 : item.unitPrice,
     isGoodsSponsorship: item.isGoodsSponsorship,
-    productionType: item.productionType,
+    productionSource: item.productionSource,
   }
 }
 
-function newMockContractMenu(
-  contractId: string,
-  item: ContractMenuItemValue
-): ContractMenu {
+function newMockSponsorshipContent(
+  confirmedSponsorshipId: string,
+  item: SponsorshipContentItemValue
+): SponsorshipContent {
   return {
     id: crypto.randomUUID(),
-    contractId,
+    confirmedSponsorshipId,
     sponsorshipMenuId: item.sponsorshipMenuId,
     quantity: item.quantity,
     unitPrice: item.isGoodsSponsorship ? 0 : item.unitPrice,
     isGoodsSponsorship: item.isGoodsSponsorship,
-    productionType: item.productionType,
+    productionSource: item.productionSource,
     productionDepartment: null,
     status: "WAITING",
     driveFolderId: null,
@@ -1180,10 +1180,10 @@ function newMockContractMenu(
   }
 }
 
-export async function addContractMenuToContract(
-  contractId: string,
-  item: ContractMenuItemValue
-): Promise<ContractMenu> {
+export async function addSponsorshipContentToConfirmedSponsorship(
+  confirmedSponsorshipId: string,
+  item: SponsorshipContentItemValue
+): Promise<SponsorshipContent> {
   if (isApiEnabled()) {
     const created = await apiFetch<{
       id: string
@@ -1192,24 +1192,24 @@ export async function addContractMenuToContract(
       quantity: number
       unitPrice: number | string
       isGoodsSponsorship: boolean
-      productionType?: string
+      productionSource?: string
       status: string
       driveUrl?: string
       remarks?: string
-    }>(`/contracts/${contractId}/menus`, {
+    }>(`/confirmed-sponsorships/${confirmedSponsorshipId}/sponsorship-contents`, {
       method: "POST",
-      body: JSON.stringify(contractMenuRequestBody(item)),
+      body: JSON.stringify(sponsorshipContentRequestBody(item)),
     })
-    return mapApiContractMenu(created)
+    return mapApiSponsorshipContent(created)
   }
 
-  const menu = newMockContractMenu(contractId, item)
-  syncMockContractTotal(contractId, [...mockContractMenus, menu], () =>
-    addContractMenu(menu)
+  const menu = newMockSponsorshipContent(confirmedSponsorshipId, item)
+  syncMockConfirmedSponsorshipTotal(confirmedSponsorshipId, [...mockSponsorshipContents, menu], () =>
+    addSponsorshipContent(menu)
   )
   const menuName = sponsorshipMenuName(menu.sponsorshipMenuId)
-  addContractMenuLog(
-    contractId,
+  addSponsorshipContentLog(
+    confirmedSponsorshipId,
     "CONTRACT_MENU_ADDED",
     menu.isGoodsSponsorship
       ? `「${menuName}」を物品協賛として追加（数量 ${menu.quantity}）`
@@ -1219,43 +1219,43 @@ export async function addContractMenuToContract(
 }
 
 /**
- * DELETE /contract-menus/{id} (spec/api.md#Delete Contract Menu) — removes a
+ * DELETE /sponsorship-contents/{id} (spec/api.md#Delete Contract Menu) — removes a
  * Contract Menu and recalculates the parent Contract's totalAmount.
  * Administrator only; callers must gate the action with
  * `canAccess(roles, ["ADMINISTRATOR"])` to match the backend's RequireRoles.
  */
-export async function deleteContractMenu(id: string): Promise<void> {
+export async function deleteSponsorshipContent(id: string): Promise<void> {
   if (isApiEnabled()) {
-    await apiFetch(`/contract-menus/${id}`, { method: "DELETE" })
+    await apiFetch(`/sponsorship-contents/${id}`, { method: "DELETE" })
     return
   }
-  const existing = mockContractMenus.find((cm) => cm.id === id)
+  const existing = mockSponsorshipContents.find((cm) => cm.id === id)
   if (!existing) return
-  syncMockContractTotal(
-    existing.contractId,
-    mockContractMenus.filter((cm) => cm.id !== id),
+  syncMockConfirmedSponsorshipTotal(
+    existing.confirmedSponsorshipId,
+    mockSponsorshipContents.filter((cm) => cm.id !== id),
     () => {
-      removeMockContractMenu(id)
+      removeMockSponsorshipContent(id)
     }
   )
-  addContractMenuLog(
-    existing.contractId,
+  addSponsorshipContentLog(
+    existing.confirmedSponsorshipId,
     "CONTRACT_MENU_REMOVED",
     `「${sponsorshipMenuName(existing.sponsorshipMenuId)}」を削除`
   )
 }
 
-export async function createPayment(contractId: string): Promise<Payment> {
+export async function createPayment(confirmedSponsorshipId: string): Promise<Payment> {
   if (isApiEnabled()) {
     const raw = await apiFetch<{
       id: string
       contractId: string
       amount: number | string
       status: string
-    }>(`/contracts/${contractId}/payment`, { method: "POST", body: "{}" })
+    }>(`/confirmed-sponsorships/${confirmedSponsorshipId}/payment`, { method: "POST", body: "{}" })
     return {
       id: raw.id,
-      contractId: raw.contractId,
+      confirmedSponsorshipId: raw.contractId,
       amount: Number(raw.amount),
       receivedAmount: null,
       remarks: "",
@@ -1266,22 +1266,22 @@ export async function createPayment(contractId: string): Promise<Payment> {
     }
   }
 
-  const contract = mockSponsorshipContracts.find((c) => c.id === contractId)
+  const contract = mockConfirmedSponsorships.find((c) => c.id === confirmedSponsorshipId)
   if (!contract) {
-    throw new ApiError(404, "contract not found", "NOT_FOUND")
+    throw new ApiError(404, "confirmed sponsorship not found", "NOT_FOUND")
   }
   if (
-    !mockContractMenus.some((cm) => cm.contractId === contractId) ||
+    !mockSponsorshipContents.some((cm) => cm.confirmedSponsorshipId === confirmedSponsorshipId) ||
     contract.totalAmount <= 0
   ) {
-    throw new ApiError(409, "cannot create payment for this contract", "CONFLICT")
+    throw new ApiError(409, "cannot create payment for this confirmed sponsorship", "CONFLICT")
   }
-  if (mockPayments.some((p) => p.contractId === contractId)) {
+  if (mockPayments.some((p) => p.confirmedSponsorshipId === confirmedSponsorshipId)) {
     throw new Error("payment already exists")
   }
   const payment: Payment = {
     id: crypto.randomUUID(),
-    contractId,
+    confirmedSponsorshipId,
     amount: contract.totalAmount,
     receivedAmount: null,
     remarks: "",

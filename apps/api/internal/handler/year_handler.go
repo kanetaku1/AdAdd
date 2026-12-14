@@ -18,7 +18,7 @@ type createYearRequest struct {
 	Name          string `json:"name"`
 	StartDate     string `json:"startDate"`
 	EndDate       string `json:"endDate"`
-	EditionNumber *int   `json:"editionNumber"`
+	EditionNumber int    `json:"editionNumber"`
 }
 
 type updateYearRequest struct {

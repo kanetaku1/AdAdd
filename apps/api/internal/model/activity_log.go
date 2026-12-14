@@ -9,10 +9,10 @@ const (
 	EventAssignmentUpdated         = "ASSIGNMENT_UPDATED"
 	EventContractCreated           = "CONTRACT_CREATED"
 	EventContractUpdated           = "CONTRACT_UPDATED"
-	EventContractMenuAdded         = "CONTRACT_MENU_ADDED"
-	EventContractMenuUpdated       = "CONTRACT_MENU_UPDATED"
-	EventContractMenuRemoved       = "CONTRACT_MENU_REMOVED"
-	EventContractMenuStatusUpdated = "CONTRACT_MENU_STATUS_UPDATED"
+	EventSponsorshipContentAdded         = "CONTRACT_MENU_ADDED"
+	EventSponsorshipContentUpdated       = "CONTRACT_MENU_UPDATED"
+	EventSponsorshipContentRemoved       = "CONTRACT_MENU_REMOVED"
+	EventSponsorshipContentStatusUpdated = "CONTRACT_MENU_STATUS_UPDATED"
 	EventPaymentStatusUpdated      = "PAYMENT_STATUS_UPDATED"
 	EventPaymentDetailsUpdated     = "PAYMENT_DETAILS_UPDATED"
 	EventPaymentRemoved            = "PAYMENT_REMOVED"
@@ -35,7 +35,7 @@ func NormalizeEventType(action string) string {
 	case "ASSIGNED_MEMBER", "CLEARED_MEMBER":
 		return EventAssignmentUpdated
 	case "CONTRACT_MENU_SUBMITTED":
-		return EventContractMenuStatusUpdated
+		return EventSponsorshipContentStatusUpdated
 	case "PAYMENT_CONFIRMED":
 		return EventPaymentStatusUpdated
 	default:

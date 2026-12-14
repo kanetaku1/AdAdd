@@ -97,11 +97,11 @@ func (s *PaymentService) Update(p *model.Payment) error {
 			return err
 		}
 		if statusChanged {
-			contractID := existing.ContractID
+			contractID := existing.ConfirmedSponsorshipID
 			if contractID == "" {
-				contractID = p.ContractID
+				contractID = p.ConfirmedSponsorshipID
 			}
-			var contract model.SponsorshipContract
+			var contract model.ConfirmedSponsorship
 			if err := tx.First(&contract, "id = ?", contractID).Error; err != nil {
 				return err
 			}
@@ -110,7 +110,7 @@ func (s *PaymentService) Update(p *model.Payment) error {
 				description = "入金確認を取り消し"
 			}
 			al := &model.ActivityLog{
-				YearlyCompanyID: contract.YearlyCompanyID,
+				CompanyID: contract.CompanyID,
 				UserID:          actorUserID,
 				Action:          model.EventPaymentStatusUpdated,
 				Description:     description,
@@ -122,12 +122,12 @@ func (s *PaymentService) Update(p *model.Payment) error {
 		}
 
 		if receivedAmountChanged || remarksChanged {
-			var contract model.SponsorshipContract
-			if err := tx.First(&contract, "id = ?", existing.ContractID).Error; err != nil {
+			var contract model.ConfirmedSponsorship
+			if err := tx.First(&contract, "id = ?", existing.ConfirmedSponsorshipID).Error; err != nil {
 				return err
 			}
 			al := &model.ActivityLog{
-				YearlyCompanyID: contract.YearlyCompanyID,
+				CompanyID: contract.CompanyID,
 				UserID:          actorUserID,
 				Action:          model.EventPaymentDetailsUpdated,
 				Description:     paymentDetailsDescription(receivedAmountChanged, remarksChanged),

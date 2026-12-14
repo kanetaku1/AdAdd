@@ -22,8 +22,8 @@ func TestRequestBodyLimitUsesUploadAllowanceOnlyForFileEndpoints(t *testing.T) {
 		{"company CSV uses upload limit", http.MethodPost, "/companies/bulk", defaultRequestBodyLimit + 1, http.StatusNoContent},
 		{"company CSV over upload limit", http.MethodPost, "/companies/bulk", uploadRequestBodyLimit + 1, http.StatusRequestEntityTooLarge},
 		{"user CSV over upload limit", http.MethodPost, "/users/bulk", uploadRequestBodyLimit + 1, http.StatusRequestEntityTooLarge},
-		{"Drive upload over upload limit", http.MethodPost, "/contract-menus/menu-id/drive-upload", uploadRequestBodyLimit + 1, http.StatusRequestEntityTooLarge},
-		{"other Contract Menu request is normal", http.MethodPost, "/contract-menus/menu-id/production/files", defaultRequestBodyLimit + 1, http.StatusRequestEntityTooLarge},
+		{"Drive upload over upload limit", http.MethodPost, "/sponsorship-contents/menu-id/drive-upload", uploadRequestBodyLimit + 1, http.StatusRequestEntityTooLarge},
+		{"other Contract Menu request is normal", http.MethodPost, "/sponsorship-contents/menu-id/production/files", defaultRequestBodyLimit + 1, http.StatusRequestEntityTooLarge},
 	}
 
 	for _, test := range tests {

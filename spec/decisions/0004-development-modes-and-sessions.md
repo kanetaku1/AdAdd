@@ -108,7 +108,7 @@ It is used in:
 * The JWT carries only the User ID (`sub`) and its expiry. It no longer carries Role codes.
 * `AuthMiddleware` verifies the JWT, then reads the `User` and its Roles from MySQL on every request.
   * User not found or `isActive = false`: `401 Unauthorized`. The frontend sends the browser to `/login`.
-  * Roles always come from `UserRole` at that moment.
+  * Roles always come from the User's current roles at that moment.
 * Deactivating a User or revoking a Role therefore takes effect on the next request.
 * Cost: one extra User query and one Role query per request, acceptable at AdAdd's scale.
 

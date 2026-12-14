@@ -167,7 +167,7 @@ The order matters. Step 4 must come after step 1.
 
 ### 1. Create the first Year
 
-Year List → create the Year (e.g. `2026`, start and end dates). It becomes the active Year. There are no Companies yet, so no Yearly Companies are generated.
+Year List → create the Year (e.g. `2026`, start and end dates). It becomes the active Year. There are no CompanyMasters yet, so no year-scoped Companies are generated.
 
 Why first: the Company import registers Companies into the **active** Year and applies `previousYearContract` there. Without an active Year, a row marked `あり` is rejected, so the fact is never silently dropped (`spec/api.md#Bulk Import Companies`).
 
@@ -199,10 +199,10 @@ Import:
 
 ### 5. Verify
 
-* Yearly Company List (active Year): the number of companies equals the number of imported rows.
+* Company List (active Year): the number of companies equals the number of imported rows.
 * Filter by 企業ステータス = 継続: the count equals the number of `あり` rows.
 * Spot-check a few companies against the source spreadsheet.
-* Export the Yearly Company List CSV and keep it with the source CSV as the migration record.
+* Export the Company List CSV and keep it with the source CSV as the migration record.
 
 ### 6. Assign members and start UC-02
 
@@ -253,20 +253,20 @@ go run ./cmd/server   # sign in and try the main screens
 The release that adds the foreign keys (`spec/database.md#Referential Integrity`) fails on a row whose reference points to nothing. The migrations do not delete such rows: whether a row is wrong data or a missing parent is a decision for people. Run this on the rehearsal database before `up`. Every count must be 0.
 
 ```sql
-SELECT 'yearly_companies.year_id', COUNT(*) FROM yearly_companies c LEFT JOIN years p ON p.id = c.year_id WHERE p.id IS NULL
-UNION ALL SELECT 'yearly_companies.company_id', COUNT(*) FROM yearly_companies c LEFT JOIN companies p ON p.id = c.company_id WHERE p.id IS NULL
-UNION ALL SELECT 'sponsorship_contracts.yearly_company_id', COUNT(*) FROM sponsorship_contracts c LEFT JOIN yearly_companies p ON p.id = c.yearly_company_id WHERE p.id IS NULL
+SELECT 'companies.year_id', COUNT(*) FROM companies c LEFT JOIN years p ON p.id = c.year_id WHERE p.id IS NULL
+UNION ALL SELECT 'companies.company_id', COUNT(*) FROM companies c LEFT JOIN companies p ON p.id = c.company_id WHERE p.id IS NULL
+UNION ALL SELECT 'confirmed_sponsorships.company_id', COUNT(*) FROM confirmed_sponsorships c LEFT JOIN companies p ON p.id = c.company_id WHERE p.id IS NULL
 UNION ALL SELECT 'sponsorship_menus.year_id', COUNT(*) FROM sponsorship_menus c LEFT JOIN years p ON p.id = c.year_id WHERE p.id IS NULL
-UNION ALL SELECT 'contract_menus.contract_id', COUNT(*) FROM contract_menus c LEFT JOIN sponsorship_contracts p ON p.id = c.contract_id WHERE p.id IS NULL
+UNION ALL SELECT 'contract_menus.contract_id', COUNT(*) FROM contract_menus c LEFT JOIN confirmed_sponsorships p ON p.id = c.contract_id WHERE p.id IS NULL
 UNION ALL SELECT 'contract_menus.sponsorship_menu_id', COUNT(*) FROM contract_menus c LEFT JOIN sponsorship_menus p ON p.id = c.sponsorship_menu_id WHERE p.id IS NULL
-UNION ALL SELECT 'payments.contract_id', COUNT(*) FROM payments c LEFT JOIN sponsorship_contracts p ON p.id = c.contract_id WHERE p.id IS NULL
+UNION ALL SELECT 'payments.contract_id', COUNT(*) FROM payments c LEFT JOIN confirmed_sponsorships p ON p.id = c.contract_id WHERE p.id IS NULL
 UNION ALL SELECT 'payments.confirmed_by_id', COUNT(*) FROM payments c LEFT JOIN users p ON p.id = c.confirmed_by_id WHERE c.confirmed_by_id IS NOT NULL AND c.confirmed_by_id <> '' AND p.id IS NULL
-UNION ALL SELECT 'assignments.yearly_company_id', COUNT(*) FROM assignments c LEFT JOIN yearly_companies p ON p.id = c.yearly_company_id WHERE p.id IS NULL
+UNION ALL SELECT 'assignments.company_id', COUNT(*) FROM assignments c LEFT JOIN companies p ON p.id = c.company_id WHERE p.id IS NULL
 UNION ALL SELECT 'assignments.user_id', COUNT(*) FROM assignments c LEFT JOIN users p ON p.id = c.user_id WHERE p.id IS NULL
 UNION ALL SELECT 'advisor_assignments.year_id', COUNT(*) FROM advisor_assignments c LEFT JOIN years p ON p.id = c.year_id WHERE p.id IS NULL
 UNION ALL SELECT 'advisor_assignments.advisor_id', COUNT(*) FROM advisor_assignments c LEFT JOIN users p ON p.id = c.advisor_id WHERE p.id IS NULL
 UNION ALL SELECT 'advisor_assignments.member_id', COUNT(*) FROM advisor_assignments c LEFT JOIN users p ON p.id = c.member_id WHERE p.id IS NULL
-UNION ALL SELECT 'activity_logs.yearly_company_id', COUNT(*) FROM activity_logs c LEFT JOIN yearly_companies p ON p.id = c.yearly_company_id WHERE p.id IS NULL
+UNION ALL SELECT 'activity_logs.company_id', COUNT(*) FROM activity_logs c LEFT JOIN companies p ON p.id = c.company_id WHERE p.id IS NULL
 UNION ALL SELECT 'activity_logs.user_id', COUNT(*) FROM activity_logs c LEFT JOIN users p ON p.id = c.user_id WHERE p.id IS NULL;
 ```
 
@@ -462,7 +462,7 @@ The database is dropped first, so tables created after the dump (by a later migr
 SELECT version, dirty FROM schema_migrations;
 ```
 
-6. Start the version of AdAdd whose migrations match that version, sign in, and check the main screens (Yearly Company List, a contract, Payments).
+6. Start the version of AdAdd whose migrations match that version, sign in, and check the main screens (Company List, a confirmed sponsorship, Payments).
 7. Tell the members what was restored and from which date, so they can re-enter what was lost.
 
 ## Restore check
@@ -498,8 +498,8 @@ docker exec adadd-restore-check sh -c 'mysql -u root -prestore_check \
 ```sql
 SELECT version, dirty FROM schema_migrations;   -- the expected version, dirty = 0
 SELECT COUNT(*) FROM companies;
-SELECT COUNT(*) FROM yearly_companies;
-SELECT COUNT(*) FROM sponsorship_contracts;
+SELECT COUNT(*) FROM companies;
+SELECT COUNT(*) FROM confirmed_sponsorships;
 SELECT COUNT(*) FROM payments;
 SELECT name FROM companies LIMIT 5;             -- Japanese text is not garbled
 ```

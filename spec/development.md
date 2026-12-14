@@ -45,9 +45,9 @@ SponsorData
 Good:
 
 ```text
-YearlyCompany
-SponsorshipContract
-ContractMenu
+Company
+ConfirmedSponsorship
+SponsorshipContent
 ```
 
 ---
@@ -465,7 +465,7 @@ Do not expose database structure directly.
 Bad:
 
 ```text
-GET /contract_menus
+GET /sponsorship_contents
 ```
 
 Good:
@@ -591,7 +591,7 @@ npm run test:unit
 
 * All data is fictitious. Real companies, people, or payment data must never be added.
 * Every row has a fixed ID and each step only creates what is missing. Running the seed again leaves the database unchanged.
-* Business state is created through the services, so it follows the real business rules (Yearly Company generation and `companyStatus`, contract totals, Payments, Activity Logs).
+* Business state is created through the services, so it follows the real business rules (Company generation and `companyStatus`, contract totals, Payments, Activity Logs).
 * It refuses to run unless `APP_ENV=development` **and** `DB_NAME` is one of the development databases, `adadd` or `adadd_e2e` (Issue #156). A production database is refused even when `APP_ENV` was left at `development` by mistake.
 * It never sends Slack notifications.
 * It applies migrations before loading data.
@@ -602,7 +602,7 @@ From `apps/api`, with the database settings in `apps/api/.env` (see `.env.exampl
 go run ./cmd/seed
 ```
 
-The seed is meant for an empty development database. Creating Year 2026 makes it the active Year and generates a Yearly Company for every Company already in the database.
+The seed is meant for an empty development database. Creating Year 2026 makes it the active Year and generates a Company for every Company already in the database.
 
 The seed only checks IDs. Do not run it against a database that already has a Year named 2025 or 2026 under another ID: it would add a second Year with the same name and make it active.
 
@@ -671,18 +671,18 @@ CI (`.github/workflows/e2e.yml`) runs them against a MySQL 8.4 service container
 
 | Flow | Checks |
 | ---- | ------ |
-| Yearly Company list | Seeded companies appear in the active Year with Continuing / New |
-| Company → Yearly Company | Register a company, register it in the active Year (New) |
+| Company list | Seeded companies appear in the active Year with Continuing / New |
+| Company → Company | Register a company, register it in the active Year (New) |
 | Assignment | An Administrator assigns a member; it persists after reload |
 | Contract | A Sponsorship Member creates a contract with menus; total and Payment (waiting) persist |
 | Payment confirmation | A Sponsorship Member cannot open the status for editing; Finance chooses a status, a confirmation dialog appears (cancelling keeps the status, also when moving back to 入金待ち), and after confirming, the status and confirmer persist (Issue #168) |
-| Invoice / Receipt | After a Contract Menu is added on the Yearly Company Detail (no reload), the Invoice total and the Receipt amount show the new total (Issue #158) |
+| Invoice / Receipt | After a Sponsorship Content is added on the Company Detail (no reload), the Invoice total and the Receipt amount show the new total (Issue #158) |
 | Master data deletion | An Administrator deletes a company and a menu after confirming; a Sponsorship Member sees no delete control; a company registered in a Year is rejected |
 | Session | No session or a rejected session leads to `/login` when opening a screen; a deactivated User is sent to `/login`; Company list and Company edit load with a session (Issue #152); a save rejected by an invalid session keeps the screen and the entered values, shows the sign-in-again dialog, and saves after signing in again (Issue #168) |
-| Activity Log by Role | After an Administrator assigns a member, an Advisor and a Sponsorship Member open Yearly Company Detail and see the 活動記録 entry naming the member; Finance opens the screen but sees no 活動記録 (Issue #167) |
+| Activity Log by Role | After an Administrator assigns a member, an Advisor and a Sponsorship Member open Company Detail and see the 活動記録 entry naming the member; Finance opens the screen but sees no 活動記録 (Issue #167) |
 | Business date | At 00:30 JST (still the previous day in UTC), the contract date, invoice issued date, and payment deadline are JST days; the contract date persists (Issue #160) |
 | Receipt timing | A WAITING Payment's receipt has the billed amount and no payment date, and cannot be downloaded until one is entered; after Finance confirms, the payment date defaults to the confirmation date (Issue #159) |
-| Production type and capacity | A menu that does not require submission has no production type field and shows a non-editable `-`; a menu that requires submission has an editable production type except on the 広告管理 list, where it is read-only and the production department is editable for `INTERNAL`; a quantity over `maxQuantity` shows a warning and still saves (Issues #162, #211) |
+| Production type and capacity | A menu that does not require submission has no production type field and shows a non-editable `-`; a menu that requires submission has an editable production type except on the 広告管理 list, where it is read-only and the production department is editable for `COMMITTEE`; a quantity over `maxQuantity` shows a warning and still saves (Issues #162, #211) |
 
 ### Running locally
 

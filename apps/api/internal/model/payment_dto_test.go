@@ -11,7 +11,7 @@ func TestPaymentResponse_JoinedFields(t *testing.T) {
 		dto := PaymentResponse{
 			CompanyName:        "株式会社長岡テクノ",
 			CompanyNameKana:    "ナガオカテクノ",
-			YearlyCompanyID:    "yc-1",
+			CompanyID:    "yc-1",
 			AssignedMemberName: nil,
 		}
 
@@ -34,7 +34,7 @@ func TestPaymentResponse_JoinedFields(t *testing.T) {
 		dto := PaymentResponse{
 			CompanyName:        "越後電機株式会社",
 			CompanyNameKana:    "",
-			YearlyCompanyID:    "yc-2",
+			CompanyID:    "yc-2",
 			AssignedMemberName: &name,
 		}
 
@@ -58,7 +58,7 @@ func TestPaymentDetailResponse_ConfirmedByName(t *testing.T) {
 		dto := PaymentDetailResponse{
 			Payment: Payment{
 				ID:         "pay-1",
-				ContractID: "con-1",
+				ConfirmedSponsorshipID: "con-1",
 				Status:     "WAITING",
 			},
 			ConfirmedByName: nil,
@@ -81,7 +81,7 @@ func TestPaymentDetailResponse_ConfirmedByName(t *testing.T) {
 		dto := PaymentDetailResponse{
 			Payment: Payment{
 				ID:            "pay-1",
-				ContractID:    "con-1",
+				ConfirmedSponsorshipID:    "con-1",
 				Status:        "CONFIRMED",
 				ConfirmedByID: &confirmedBy,
 			},

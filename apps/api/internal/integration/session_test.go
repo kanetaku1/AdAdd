@@ -98,7 +98,7 @@ func TestOnlyHealthAndLoginNeedNoSession(t *testing.T) {
 	expectStatus(t, api.send(http.MethodGet, "/health", "", ""), http.StatusOK)
 	// No Google verifier in tests: reaching the handler means "not configured" (500), not 401.
 	expectStatus(t, api.send(http.MethodPost, "/auth/google", "", `{"idToken":"x"}`), http.StatusInternalServerError)
-	expectStatus(t, api.send(http.MethodGet, "/companies", "", ""), http.StatusUnauthorized)
+	expectStatus(t, api.send(http.MethodGet, "/company-masters", "", ""), http.StatusUnauthorized)
 	expectStatus(t, api.send(http.MethodGet, "/auth/anything-else", "", ""), http.StatusUnauthorized)
 }
 

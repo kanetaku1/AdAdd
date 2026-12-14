@@ -44,7 +44,7 @@ func importCompanies(t *testing.T, client *apiClient, csv string, dryRun bool) c
 	}
 	writer.Close()
 
-	request := httptest.NewRequest(http.MethodPost, "/companies/bulk", &body)
+	request := httptest.NewRequest(http.MethodPost, "/company-masters/bulk", &body)
 	request.Header.Set(echo.HeaderContentType, writer.FormDataContentType())
 	client.authenticate(request)
 	response := httptest.NewRecorder()
@@ -71,7 +71,7 @@ func TestCompanyImportRegistersIntoActiveYearWithPreviousYearContract(t *testing
 		t.Fatalf("preview = %+v, want 3 valid rows and row 5 as an error", preview)
 	}
 	var companies int64
-	db.DB.Model(&model.Company{}).Count(&companies)
+	db.DB.Model(&model.CompanyMaster{}).Count(&companies)
 	if companies != 0 {
 		t.Fatalf("preview created %d Companies, want 0", companies)
 	}
@@ -85,13 +85,13 @@ func TestCompanyImportRegistersIntoActiveYearWithPreviousYearContract(t *testing
 		if row.CompanyStatus != want[row.CompanyName] {
 			t.Errorf("%s response companyStatus = %s, want %s", row.CompanyName, row.CompanyStatus, want[row.CompanyName])
 		}
-		yearlyCompany := loadYearlyCompany(t, yearID, row.ID)
-		if yearlyCompany.CompanyStatus != want[row.CompanyName] || yearlyCompany.Phase != "PHASE_3" || yearlyCompany.Progress != "NOT_CONTACTED" {
+		company := loadCompany(t, yearID, row.ID)
+		if company.CompanyStatus != want[row.CompanyName] || company.Phase != "PHASE_3" || company.Progress != "NOT_CONTACTED" {
 			t.Errorf("%s Yearly Company = %s/%s/%s, want %s/PHASE_3/NOT_CONTACTED",
-				row.CompanyName, yearlyCompany.CompanyStatus, yearlyCompany.Phase, yearlyCompany.Progress, want[row.CompanyName])
+				row.CompanyName, company.CompanyStatus, company.Phase, company.Progress, want[row.CompanyName])
 		}
 	}
-	expectNoDormant(t)
+	expectNoDoNotContact(t)
 }
 
 // Without an active Year the fact has nowhere to go, so it is rejected
@@ -110,7 +110,7 @@ func TestCompanyImportWithoutActiveYearRejectsPreviousYearContract(t *testing.T)
 		t.Errorf("companyStatus = %q, want omitted without an active Year", result.SuccessfulRows[0].CompanyStatus)
 	}
 	var yearlyCompanies int64
-	db.DB.Model(&model.YearlyCompany{}).Count(&yearlyCompanies)
+	db.DB.Model(&model.Company{}).Count(&yearlyCompanies)
 	if yearlyCompanies != 0 {
 		t.Fatalf("%d Yearly Companies created without an active Year, want 0", yearlyCompanies)
 	}
@@ -130,12 +130,12 @@ func TestCompanyNamesDistinguishEveryCharacterDifference(t *testing.T) {
 		{"株式会社ヤマ", "株式会社ャマ"},
 	}
 	for _, pair := range pairs {
-		createCompany(t, actor.administrator, pair[0])
-		createCompany(t, actor.administrator, pair[1])
+		createCompanyMaster(t, actor.administrator, pair[0])
+		createCompanyMaster(t, actor.administrator, pair[1])
 	}
 
 	// Exactly the same name is still a duplicate.
-	response := actor.administrator.do(http.MethodPost, "/companies", map[string]any{"companyName": "株式会社ビール"})
+	response := actor.administrator.do(http.MethodPost, "/company-masters", map[string]any{"companyName": "株式会社ビール"})
 	expectStatus(t, response, http.StatusConflict)
 }
 

@@ -14,21 +14,21 @@ import (
 // Fixed IDs of the rows seeded by seedPaymentSyncContract. testdb.Open empties
 // the database before every test, so they never collide.
 const (
-	testYearID          = "test-year"
-	testCompanyID       = "test-company"
-	testYearlyCompanyID = "test-yearly-company"
-	testContractID      = "test-contract"
-	testMenuID          = "test-sponsorship-menu"
-	testPaymentID       = "test-payment"
-	testActorUserID     = "user-test"
+	testYearID            = "test-year"
+	testCompanyMasterID   = "test-company"
+	testCompanyID         = "test-yearly-company"
+	testContractID        = "test-contract"
+	testMenuID            = "test-sponsorship-menu"
+	testPaymentID         = "test-payment"
+	testActorUserID       = "user-test"
 )
 
 func seedPaymentSyncContract(t *testing.T, paymentStatus string, paymentAmount decimal.Decimal) (string, string, string) {
 	t.Helper()
 
 	yearID := testYearID
+	companyMasterID := testCompanyMasterID
 	companyID := testCompanyID
-	yearlyCompanyID := testYearlyCompanyID
 	contractID := testContractID
 	menuID := testMenuID
 	paymentID := testPaymentID
@@ -48,25 +48,25 @@ func seedPaymentSyncContract(t *testing.T, paymentStatus string, paymentAmount d
 	}).Error; err != nil {
 		t.Fatalf("seed year: %v", err)
 	}
-	if err := db.DB.Create(&model.Company{
-		ID:          companyID,
+	if err := db.DB.Create(&model.CompanyMaster{
+		ID:          companyMasterID,
 		CompanyName: "Payment Sync Test",
 	}).Error; err != nil {
 		t.Fatalf("seed company: %v", err)
 	}
-	if err := db.DB.Create(&model.YearlyCompany{
-		ID:            yearlyCompanyID,
+	if err := db.DB.Create(&model.Company{
+		ID:            companyID,
 		YearID:        yearID,
-		CompanyID:     companyID,
+		CompanyMasterID:     companyMasterID,
 		CompanyStatus: "NEW",
 		Phase:         "PHASE_3",
 		Progress:      "CONFIRMED",
 	}).Error; err != nil {
 		t.Fatalf("seed yearly company: %v", err)
 	}
-	if err := db.DB.Create(&model.SponsorshipContract{
+	if err := db.DB.Create(&model.ConfirmedSponsorship{
 		ID:              contractID,
-		YearlyCompanyID: yearlyCompanyID,
+		CompanyID:       companyID,
 		TotalAmount:     paymentAmount,
 	}).Error; err != nil {
 		t.Fatalf("seed contract: %v", err)
@@ -83,7 +83,7 @@ func seedPaymentSyncContract(t *testing.T, paymentStatus string, paymentAmount d
 	}
 	if err := db.DB.Create(&model.Payment{
 		ID:         paymentID,
-		ContractID: contractID,
+		ConfirmedSponsorshipID: contractID,
 		Amount:     paymentAmount,
 		Status:     paymentStatus,
 	}).Error; err != nil {
@@ -96,7 +96,7 @@ func seedPaymentSyncContract(t *testing.T, paymentStatus string, paymentAmount d
 func assertContractAndPaymentAmounts(t *testing.T, contractID string, paymentID string, want decimal.Decimal) {
 	t.Helper()
 
-	var contract model.SponsorshipContract
+	var contract model.ConfirmedSponsorship
 	if err := db.DB.First(&contract, "id = ?", contractID).Error; err != nil {
 		t.Fatalf("load contract: %v", err)
 	}
@@ -113,18 +113,18 @@ func assertContractAndPaymentAmounts(t *testing.T, contractID string, paymentID 
 	}
 }
 
-func TestContractMenuChangesSyncWaitingPaymentAmount(t *testing.T) {
+func TestSponsorshipContentChangesSyncWaitingPaymentAmount(t *testing.T) {
 	testdb.Open(t)
 
 	contractID, menuID, paymentID := seedPaymentSyncContract(t, "WAITING", decimal.Zero)
-	svc := NewContractMenuService()
+	svc := NewSponsorshipContentService()
 
 	unitPrice := decimal.NewFromInt(100)
-	menu, err := svc.Add(contractID, ContractMenuInput{
+	menu, err := svc.Add(contractID, SponsorshipContentInput{
 		SponsorshipMenuID: menuID,
 		Quantity:          2,
 		UnitPrice:         &unitPrice,
-		ProductionType:    stringPointer("COMPANY"),
+		ProductionSource:    stringPointer("COMPANY"),
 	}, "user-test")
 	if err != nil {
 		t.Fatalf("create contract menu: %v", err)
@@ -132,7 +132,7 @@ func TestContractMenuChangesSyncWaitingPaymentAmount(t *testing.T) {
 	assertContractAndPaymentAmounts(t, contractID, paymentID, decimal.NewFromInt(200))
 
 	quantity := 3
-	if _, err := svc.PatchDetails(menu.ID, &quantity, nil, nil, ProductionTypeChange{}, "user-test"); err != nil {
+	if _, err := svc.PatchDetails(menu.ID, &quantity, nil, nil, ProductionSourceChange{}, "user-test"); err != nil {
 		t.Fatalf("update contract menu: %v", err)
 	}
 	assertContractAndPaymentAmounts(t, contractID, paymentID, decimal.NewFromInt(300))
@@ -148,7 +148,7 @@ func TestContractMenuChangesSyncWaitingPaymentAmount(t *testing.T) {
 
 func assertContractTotal(t *testing.T, contractID string, want decimal.Decimal) {
 	t.Helper()
-	var contract model.SponsorshipContract
+	var contract model.ConfirmedSponsorship
 	if err := db.DB.First(&contract, "id = ?", contractID).Error; err != nil {
 		t.Fatalf("load contract: %v", err)
 	}
@@ -168,18 +168,18 @@ func assertPaymentRemoved(t *testing.T, paymentID string) {
 	}
 }
 
-func TestContractMenuChangeRejectsConfirmedPaymentAmountMismatch(t *testing.T) {
+func TestSponsorshipContentChangeRejectsConfirmedPaymentAmountMismatch(t *testing.T) {
 	testdb.Open(t)
 
 	contractID, menuID, paymentID := seedPaymentSyncContract(t, "CONFIRMED", decimal.NewFromInt(100))
-	svc := NewContractMenuService()
+	svc := NewSponsorshipContentService()
 
 	unitPrice := decimal.NewFromInt(100)
-	_, err := svc.Add(contractID, ContractMenuInput{
+	_, err := svc.Add(contractID, SponsorshipContentInput{
 		SponsorshipMenuID: menuID,
 		Quantity:          2,
 		UnitPrice:         &unitPrice,
-		ProductionType:    stringPointer("COMPANY"),
+		ProductionSource:    stringPointer("COMPANY"),
 	}, "user-test")
 	if !errors.Is(err, ErrConfirmedPaymentAmountMismatch) {
 		t.Fatalf("create contract menu error = %v, want ErrConfirmedPaymentAmountMismatch", err)
@@ -188,7 +188,7 @@ func TestContractMenuChangeRejectsConfirmedPaymentAmountMismatch(t *testing.T) {
 	assertContractAndPaymentAmounts(t, contractID, paymentID, decimal.NewFromInt(100))
 
 	var count int64
-	if err := db.DB.Model(&model.ContractMenu{}).Where("contract_id = ?", contractID).Count(&count).Error; err != nil {
+	if err := db.DB.Model(&model.SponsorshipContent{}).Where("confirmed_sponsorship_id = ?", contractID).Count(&count).Error; err != nil {
 		t.Fatalf("count contract menus: %v", err)
 	}
 	if count != 0 {

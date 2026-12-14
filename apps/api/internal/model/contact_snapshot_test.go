@@ -3,7 +3,7 @@ package model
 import "testing"
 
 func TestCopyContactFromCompany(t *testing.T) {
-	c := &Company{
+	c := &CompanyMaster{
 		PostalCode:         "940-2188",
 		Address:            "新潟県長岡市",
 		PhoneNumber:        "0258-00-0000",
@@ -13,7 +13,7 @@ func TestCopyContactFromCompany(t *testing.T) {
 		Memo:               "継続",
 		CompanyName:        "株式会社サンプル",
 	}
-	yc := &YearlyCompany{}
+	yc := &Company{}
 	CopyContactFromCompany(yc, c)
 	if yc.PostalCode != c.PostalCode || yc.Memo != c.Memo || yc.ContactPersonName != c.ContactPersonName {
 		t.Fatalf("snapshot mismatch: %+v", yc)
@@ -21,12 +21,12 @@ func TestCopyContactFromCompany(t *testing.T) {
 }
 
 func TestContactColumnChangesContainsOnlyChangedColumns(t *testing.T) {
-	c := &Company{CompanyName: "株式会社サンプル", PhoneNumber: "000", Address: "新潟県長岡市", Memo: "old"}
-	requested := ContactOfCompany(c)
+	c := &CompanyMaster{CompanyName: "株式会社サンプル", PhoneNumber: "000", Address: "新潟県長岡市", Memo: "old"}
+	requested := ContactOfCompanyMaster(c)
 	requested.PhoneNumber = "111"
 	requested.Memo = "updated"
 
-	changes := ContactColumnChanges(ContactOfCompany(c), requested)
+	changes := ContactColumnChanges(ContactOfCompanyMaster(c), requested)
 	if len(changes) != 2 || changes["phone_number"] != "111" || changes["memo"] != "updated" {
 		t.Fatalf("changes = %+v, want only phone_number and memo", changes)
 	}

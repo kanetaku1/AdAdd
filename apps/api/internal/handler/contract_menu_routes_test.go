@@ -12,12 +12,12 @@ import (
 // Deletion is Administrator-only system-wide (spec/api.md#Authorization
 // Matrix). Sponsorship Member may create/update Contract Menus but must be
 // rejected before the handler runs, so no DB access happens here.
-func TestDeleteContractMenuRejectsSponsorshipMember(t *testing.T) {
+func TestDeleteSponsorshipContentRejectsSponsorshipMember(t *testing.T) {
 	e := echo.New()
-	RegisterContractMenuRoutes(e)
+	RegisterSponsorshipContentRoutes(e)
 	e.Use(withRoles("SPONSORSHIP_MEMBER"))
 
-	req := httptest.NewRequest(http.MethodDelete, "/contract-menus/1", nil)
+	req := httptest.NewRequest(http.MethodDelete, "/sponsorship-contents/1", nil)
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
 
@@ -26,12 +26,12 @@ func TestDeleteContractMenuRejectsSponsorshipMember(t *testing.T) {
 	}
 }
 
-func TestDeleteContractMenuRejectsRolelessUser(t *testing.T) {
+func TestDeleteSponsorshipContentRejectsRolelessUser(t *testing.T) {
 	e := echo.New()
-	RegisterContractMenuRoutes(e)
+	RegisterSponsorshipContentRoutes(e)
 	e.Use(withRoles())
 
-	req := httptest.NewRequest(http.MethodDelete, "/contract-menus/1", nil)
+	req := httptest.NewRequest(http.MethodDelete, "/sponsorship-contents/1", nil)
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
 
@@ -40,7 +40,7 @@ func TestDeleteContractMenuRejectsRolelessUser(t *testing.T) {
 	}
 }
 
-func TestReviewContractMenuRoleBoundary(t *testing.T) {
+func TestReviewSponsorshipContentRoleBoundary(t *testing.T) {
 	cases := []struct {
 		name       string
 		roles      []string
@@ -58,10 +58,10 @@ func TestReviewContractMenuRoleBoundary(t *testing.T) {
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
 			e := echo.New()
-			RegisterContractMenuRoutes(e)
+			RegisterSponsorshipContentRoutes(e)
 			e.Use(withRoles(testCase.roles...))
 
-			req := httptest.NewRequest(http.MethodPost, "/contract-menus/1/submissions/2/review", strings.NewReader("{"))
+			req := httptest.NewRequest(http.MethodPost, "/sponsorship-contents/1/submissions/2/review", strings.NewReader("{"))
 			req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 			rec := httptest.NewRecorder()
 			e.ServeHTTP(rec, req)
@@ -73,12 +73,12 @@ func TestReviewContractMenuRoleBoundary(t *testing.T) {
 	}
 }
 
-func TestUploadContractMenuAllowsAdvisor(t *testing.T) {
+func TestUploadSponsorshipContentAllowsAdvisor(t *testing.T) {
 	e := echo.New()
-	RegisterContractMenuRoutes(e)
+	RegisterSponsorshipContentRoutes(e)
 	e.Use(withRoles("ADVISOR"))
 
-	req := httptest.NewRequest(http.MethodPost, "/contract-menus/1/production/files", strings.NewReader("{"))
+	req := httptest.NewRequest(http.MethodPost, "/sponsorship-contents/1/production/files", strings.NewReader("{"))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)

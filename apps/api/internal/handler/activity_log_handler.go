@@ -12,13 +12,13 @@ func RegisterActivityLogRoutes(e *echo.Echo) {
 	// 活動記録 is sales history: Finance-only and no-Role Users do not need it
 	// (UC-14, spec/api.md#Authorization Matrix, Issue #167).
 	r.Use(RequireRoles("SPONSORSHIP_MEMBER", "ADVISOR", "ADVERTISEMENT_MANAGER", "ADMINISTRATOR"))
-	r.GET("/yearly-companies/:id/activity-logs", listActivityLogs)
+	r.GET("/companies/:id/activity-logs", listActivityLogs)
 }
 
 func listActivityLogs(c echo.Context) error {
 	ycId := c.Param("id")
 	svc := service.NewActivityLogService()
-	list, err := svc.ListByYearlyCompany(ycId)
+	list, err := svc.ListByCompany(ycId)
 	if err != nil {
 		return respondInternalServerError(c, err)
 	}

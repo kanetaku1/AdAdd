@@ -13,7 +13,7 @@ func TestNormalizeEventType(t *testing.T) {
 		"UPDATE_PHASE":             EventPhaseUpdated,
 		"ASSIGNED_MEMBER":          EventAssignmentUpdated,
 		"CLEARED_MEMBER":           EventAssignmentUpdated,
-		"CONTRACT_MENU_SUBMITTED":  EventContractMenuStatusUpdated,
+		"CONTRACT_MENU_SUBMITTED":  EventSponsorshipContentStatusUpdated,
 		"PAYMENT_CONFIRMED":        EventPaymentStatusUpdated,
 		EventProgressUpdated:       EventProgressUpdated,
 		EventContractCreated:       EventContractCreated,
@@ -30,7 +30,7 @@ func TestActivityLogResponse_JSONUsesSpecFieldNames(t *testing.T) {
 	name := "田中"
 	dto := ActivityLogResponse{
 		ID:              "al-1",
-		YearlyCompanyID: "yc-1",
+		CompanyID: "yc-1",
 		EventType:       EventProgressUpdated,
 		Message:         "進捗を「資料送付」から「請求書送付」に更新",
 		CreatedByID:     "u-1",

@@ -32,7 +32,7 @@ func BusinessDateOf(instant time.Time) Date {
 
 // Date is a date-only value (no time-of-day/timezone component). Used for
 // fields whose wire format is a plain "YYYY-MM-DD" string per spec/api.md
-// (e.g. SponsorshipContract.contractDate), rather than RFC3339 — which is
+// (e.g. ConfirmedSponsorship.confirmedDate), rather than RFC3339 — which is
 // what encoding/json requires for a bare time.Time.
 type Date time.Time
 

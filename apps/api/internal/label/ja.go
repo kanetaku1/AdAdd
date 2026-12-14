@@ -21,7 +21,7 @@ var (
 // Japanese business language. Already-Japanese messages are returned as-is.
 func NormalizeActivityMessage(msg string) string {
 	switch msg {
-	case "Member assigned to YearlyCompany":
+	case "Member assigned to Company":
 		return "担当メンバーを設定"
 	case "Member assignment cleared", "Assignment cleared":
 		return "担当メンバーを解除"
@@ -48,7 +48,7 @@ func NormalizeActivityMessage(msg string) string {
 		return StatusChange("フェーズ", Phase(m[1]), Phase(m[2]))
 	}
 	if m := reJaMenuStatus.FindStringSubmatch(msg); m != nil {
-		return m[1] + "のステータスを「" + ContractMenuStatus(m[2]) + "」から「" + ContractMenuStatus(m[3]) + "」に更新"
+		return m[1] + "のステータスを「" + SponsorshipContentStatus(m[2]) + "」から「" + SponsorshipContentStatus(m[3]) + "」に更新"
 	}
 	if reJaMenuSubmit.MatchString(msg) {
 		return "協賛メニューのステータスを「提出済み」に更新"
@@ -85,8 +85,8 @@ func CompanyStatus(code string) string {
 		return "継続"
 	case "NEW":
 		return "新規"
-	case "DORMANT":
-		return "休眠"
+	case "DO_NOT_CONTACT":
+		return "連絡NG"
 	default:
 		return code
 	}
@@ -107,9 +107,9 @@ func Phase(code string) string {
 	}
 }
 
-// ProductionType is the UI label of a ContractMenuProductionType
-// (spec/model.md#ContractMenuProductionType).
-func ProductionType(code string) string {
+// ProductionSource is the UI label of a SponsorshipContentProductionSource
+// (spec/model.md#SponsorshipContentProductionSource).
+func ProductionSource(code string) string {
 	switch code {
 	case "COMPANY":
 		return "企業"
@@ -122,7 +122,7 @@ func ProductionType(code string) string {
 	}
 }
 
-func ContractMenuStatus(code string) string {
+func SponsorshipContentStatus(code string) string {
 	switch code {
 	case "WAITING":
 		return "広告データ提出待ち"

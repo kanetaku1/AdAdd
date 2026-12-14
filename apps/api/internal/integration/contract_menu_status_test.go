@@ -7,23 +7,23 @@ import (
 	"github.com/kanetaku1/AdAdd/apps/api/internal/model"
 )
 
-func TestUpdateContractMenuStatusRequiresAdvertisementManagerOrAdministrator(t *testing.T) {
+func TestUpdateSponsorshipContentStatusRequiresAdvertisementManagerOrAdministrator(t *testing.T) {
 	actors := newActors(t)
 	advertisementManager := asUser(t, actors.administrator.server, "user-advertisement-manager", "ADVERTISEMENT_MANAGER")
 
-	companyID := createCompany(t, actors.administrator, "ステータス権限株式会社")
+	companyID := createCompanyMaster(t, actors.administrator, "ステータス権限株式会社")
 	yearID := createYear(t, actors.administrator, "2026", festivalDate(2026, 4, 1), festivalDate(2027, 3, 31))
 	menuID := createSponsorshipMenuWithoutSubmission(t, actors.administrator, yearID, "ステータス権限メニュー", 80000)
-	yearlyCompany := loadYearlyCompany(t, yearID, companyID)
-	contract := createContract(t, actors.sponsorshipMember, yearlyCompany.ID, map[string]any{
+	company := loadCompany(t, yearID, companyID)
+	contract := createContract(t, actors.sponsorshipMember, company.ID, map[string]any{
 		"sponsorshipMenuId": menuID,
 		"quantity":          1,
-		"productionType":    nil,
+		"productionSource":    nil,
 	})
-	contractMenusResponse := actors.sponsorshipMember.do(http.MethodGet, "/contracts/"+contract.ID+"/menus", nil)
-	expectStatus(t, contractMenusResponse, http.StatusOK)
-	contractMenu := decodeData[[]model.ContractMenu](t, contractMenusResponse)[0]
-	statusPath := "/contract-menus/" + contractMenu.ID + "/status"
+	sponsorshipContentsResponse := actors.sponsorshipMember.do(http.MethodGet, "/confirmed-sponsorships/"+contract.ID+"/sponsorship-contents", nil)
+	expectStatus(t, sponsorshipContentsResponse, http.StatusOK)
+	sponsorshipContent := decodeData[[]model.SponsorshipContent](t, sponsorshipContentsResponse)[0]
+	statusPath := "/sponsorship-contents/" + sponsorshipContent.ID + "/status"
 
 	for _, actor := range []struct {
 		name   string

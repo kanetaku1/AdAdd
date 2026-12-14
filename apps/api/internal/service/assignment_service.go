@@ -19,15 +19,15 @@ func NewAssignmentService() *AssignmentService {
 	return &AssignmentService{repo: repository.NewAssignmentRepository()}
 }
 
-// AssignOrClear replaces the CompanyAssignment for a YearlyCompany (0..1).
+// AssignOrClear replaces the CompanyAssignment for a Company (0..1).
 // Empty userId clears any existing assignment. Saving the current assignee
 // again changes nothing, writes no Activity Log, and returns changed = false
 // (Issue #167).
-func (s *AssignmentService) AssignOrClear(yearlyCompanyID, userID, actorUserID string) (result *model.CompanyAssignment, changed bool, err error) {
+func (s *AssignmentService) AssignOrClear(companyID, userID, actorUserID string) (result *model.CompanyAssignment, changed bool, err error) {
 	err = db.WithTx(func(tx *gorm.DB) error {
 		var current model.CompanyAssignment
 		currentUserID := ""
-		if err := tx.Where("yearly_company_id = ?", yearlyCompanyID).First(&current).Error; err == nil {
+		if err := tx.Where("company_id = ?", companyID).First(&current).Error; err == nil {
 			currentUserID = current.UserID
 		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
@@ -50,12 +50,12 @@ func (s *AssignmentService) AssignOrClear(yearlyCompanyID, userID, actorUserID s
 		}
 		description := label.AssignmentChange(fromName, toName)
 
-		if err := s.repo.DeleteByYearlyCompany(tx, yearlyCompanyID); err != nil {
+		if err := s.repo.DeleteByCompany(tx, companyID); err != nil {
 			return err
 		}
 		if userID == "" {
 			al := &model.ActivityLog{
-				YearlyCompanyID: yearlyCompanyID,
+				CompanyID: companyID,
 				UserID:          actorUserID,
 				Action:          model.EventAssignmentUpdated,
 				Description:     description,
@@ -64,7 +64,7 @@ func (s *AssignmentService) AssignOrClear(yearlyCompanyID, userID, actorUserID s
 			return tx.Create(al).Error
 		}
 		a := &model.CompanyAssignment{
-			YearlyCompanyID: yearlyCompanyID,
+			CompanyID: companyID,
 			UserID:          userID,
 			AssignedAt:      time.Now(),
 		}
@@ -77,7 +77,7 @@ func (s *AssignmentService) AssignOrClear(yearlyCompanyID, userID, actorUserID s
 			logUser = userID
 		}
 		al := &model.ActivityLog{
-			YearlyCompanyID: yearlyCompanyID,
+			CompanyID: companyID,
 			UserID:          logUser,
 			Action:          model.EventAssignmentUpdated,
 			Description:     description,
@@ -104,8 +104,8 @@ func assigneeName(tx *gorm.DB, userID string) (string, error) {
 	return user.Name, nil
 }
 
-func (s *AssignmentService) GetByYearlyCompany(yearlyCompanyId string) (*model.CompanyAssignment, error) {
-	a, err := s.repo.GetByYearlyCompany(yearlyCompanyId)
+func (s *AssignmentService) GetByCompany(companyId string) (*model.CompanyAssignment, error) {
+	a, err := s.repo.GetByCompany(companyId)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil

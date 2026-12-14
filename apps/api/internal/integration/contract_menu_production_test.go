@@ -8,38 +8,38 @@ import (
 	"github.com/kanetaku1/AdAdd/apps/api/internal/model"
 )
 
-// Updating only the production remarks (PATCH /contract-menus/{id}/production
+// Updating only the production remarks (PATCH /sponsorship-contents/{id}/production
 // without a Drive file) changes neither the status nor 活動記録. Submission is
 // derived from Drive files, never set by this endpoint (Issue #166,
-// spec/model.md#ContractMenu).
+// spec/model.md#SponsorshipContent).
 func TestProductionRemarksOnlyKeepStatusAndActivityLog(t *testing.T) {
 	actors := newActors(t)
-	companyID := createCompany(t, actors.administrator, "制作備考株式会社")
+	companyID := createCompanyMaster(t, actors.administrator, "制作備考株式会社")
 	yearID := createYear(t, actors.administrator, "2026", festivalDate(2026, 4, 1), festivalDate(2027, 3, 31))
 	menuID := createSponsorshipMenuWithoutSubmission(t, actors.administrator, yearID, "ブース", 80000)
-	yearlyCompany := loadYearlyCompany(t, yearID, companyID)
-	contract := createContract(t, actors.sponsorshipMember, yearlyCompany.ID)
-	added := actors.sponsorshipMember.do(http.MethodPost, "/contracts/"+contract.ID+"/menus", map[string]any{
+	company := loadCompany(t, yearID, companyID)
+	contract := createContract(t, actors.sponsorshipMember, company.ID)
+	added := actors.sponsorshipMember.do(http.MethodPost, "/confirmed-sponsorships/"+contract.ID+"/sponsorship-contents", map[string]any{
 		"sponsorshipMenuId": menuID,
 		"quantity":          1,
-		"productionType":    nil,
+		"productionSource":    nil,
 	})
 	expectStatus(t, added, http.StatusCreated)
-	contractMenu := decodeData[model.ContractMenu](t, added)
-	productionPath := "/contract-menus/" + contractMenu.ID + "/production"
+	sponsorshipContent := decodeData[model.SponsorshipContent](t, added)
+	productionPath := "/sponsorship-contents/" + sponsorshipContent.ID + "/production"
 
 	countAllActivityLogs := func() int64 {
 		t.Helper()
 		var count int64
-		if err := db.DB.Model(&model.ActivityLog{}).Where("yearly_company_id = ?", yearlyCompany.ID).Count(&count).Error; err != nil {
+		if err := db.DB.Model(&model.ActivityLog{}).Where("company_id = ?", company.ID).Count(&count).Error; err != nil {
 			t.Fatalf("count activity logs: %v", err)
 		}
 		return count
 	}
 	expectStored := func(wantStatus, wantRemarks string) {
 		t.Helper()
-		var stored model.ContractMenu
-		if err := db.DB.First(&stored, "id = ?", contractMenu.ID).Error; err != nil {
+		var stored model.SponsorshipContent
+		if err := db.DB.First(&stored, "id = ?", sponsorshipContent.ID).Error; err != nil {
 			t.Fatalf("load contract menu: %v", err)
 		}
 		if stored.Status != wantStatus || stored.Remarks != wantRemarks {
@@ -49,7 +49,7 @@ func TestProductionRemarksOnlyKeepStatusAndActivityLog(t *testing.T) {
 
 	// From WAITING, set explicitly so the test does not depend on the status a
 	// new Contract Menu starts with.
-	expectStatus(t, actors.administrator.do(http.MethodPatch, "/contract-menus/"+contractMenu.ID+"/status", map[string]any{
+	expectStatus(t, actors.administrator.do(http.MethodPatch, "/sponsorship-contents/"+sponsorshipContent.ID+"/status", map[string]any{
 		"status": "WAITING",
 	}), http.StatusOK)
 	logsBefore := countAllActivityLogs()
@@ -62,7 +62,7 @@ func TestProductionRemarksOnlyKeepStatusAndActivityLog(t *testing.T) {
 	}
 
 	// A non-submission menu keeps its status when remarks change.
-	expectStatus(t, actors.administrator.do(http.MethodPatch, "/contract-menus/"+contractMenu.ID+"/status", map[string]any{
+	expectStatus(t, actors.administrator.do(http.MethodPatch, "/sponsorship-contents/"+sponsorshipContent.ID+"/status", map[string]any{
 		"status": "REQUESTED",
 	}), http.StatusOK)
 	logsBefore = countAllActivityLogs()

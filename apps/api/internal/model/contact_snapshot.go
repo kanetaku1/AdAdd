@@ -1,6 +1,6 @@
 package model
 
-// CompanyContactInput is the per-Year contact snapshot (spec/model.md#YearlyCompany).
+// CompanyContactInput is the per-Year contact snapshot (spec/model.md#Company).
 type CompanyContactInput struct {
 	PostalCode         string `json:"postalCode"`
 	Address            string `json:"address"`
@@ -11,7 +11,7 @@ type CompanyContactInput struct {
 	Memo               string `json:"memo"`
 }
 
-func CopyContactFromCompany(yc *YearlyCompany, c *Company) {
+func CopyContactFromCompany(yc *Company, c *CompanyMaster) {
 	if yc == nil || c == nil {
 		return
 	}
@@ -24,8 +24,8 @@ func CopyContactFromCompany(yc *YearlyCompany, c *Company) {
 	yc.Memo = c.Memo
 }
 
-// ContactOfYearlyCompany returns the Yearly Company's contact snapshot.
-func ContactOfYearlyCompany(yc *YearlyCompany) CompanyContactInput {
+// ContactOfCompany returns the Yearly Company's contact snapshot.
+func ContactOfCompany(yc *Company) CompanyContactInput {
 	return CompanyContactInput{
 		PostalCode:         yc.PostalCode,
 		Address:            yc.Address,
@@ -37,8 +37,8 @@ func ContactOfYearlyCompany(yc *YearlyCompany) CompanyContactInput {
 	}
 }
 
-// ContactOfCompany returns the Company's contact fields.
-func ContactOfCompany(c *Company) CompanyContactInput {
+// ContactOfCompanyMaster returns the CompanyMaster's contact fields.
+func ContactOfCompanyMaster(c *CompanyMaster) CompanyContactInput {
 	return CompanyContactInput{
 		PostalCode:         c.PostalCode,
 		Address:            c.Address,

@@ -10,6 +10,7 @@
 export type SponsorshipMenu = {
   id: string
   yearId: string
+  masterMenuId: string | null
   name: string
   defaultPrice: number
   requiresSubmission: boolean

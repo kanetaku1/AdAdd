@@ -59,7 +59,7 @@ Database  (MySQL)
 
 ### Model
 
-* GORM entities representing domain objects (e.g. `YearlyCompany`, `SponsorshipContract`).
+* GORM entities representing domain objects (e.g. `Company`, `ConfirmedSponsorship`).
 * Named after domain terminology — see Naming Rules in `CLAUDE.md`.
 
 ---

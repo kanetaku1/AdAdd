@@ -39,10 +39,10 @@ import { canAccess } from "@/lib/auth/roles"
  */
 const NAV_ITEMS = [
   { title: "ダッシュボード", url: "/", icon: LayoutDashboard, yearScoped: true },
-  { title: "企業一覧", url: "/companies", icon: Building2, yearScoped: false },
-  { title: "協賛企業(年度別)", url: "/yearly-companies", icon: CalendarRange, yearScoped: true },
+  { title: "企業一覧", url: "/company-masters", icon: Building2, yearScoped: false },
+  { title: "協賛企業(年度別)", url: "/companies", icon: CalendarRange, yearScoped: true },
   { title: "協賛メニュー", url: "/sponsorship-menus", icon: ListChecks, yearScoped: true },
-  { title: "広告管理", url: "/contract-menus", icon: ClipboardCheck, yearScoped: true },
+  { title: "広告管理", url: "/sponsorship-contents", icon: ClipboardCheck, yearScoped: true },
   { title: "広告進捗", url: "/ad-material-progress", icon: Image, yearScoped: true },
   {
     title: "財務",
@@ -92,7 +92,7 @@ export function AppSidebar() {
         {selectedYear && (
           <div className="px-2 pb-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
             {requestedYearId ? "表示対象年度" : "運用中年度"}:{" "}
-            <span className="font-medium text-foreground">{selectedYear.name}年度</span>
+            <span className="font-medium text-foreground">第{selectedYear.editionNumber}回（{selectedYear.name}）</span>
           </div>
         )}
       </SidebarHeader>
@@ -120,7 +120,7 @@ export function AppSidebar() {
                     }
                     tooltip={
                       item.yearScoped && isPastYearView && selectedYear
-                        ? `${item.title}（${selectedYear.name}年度で表示）`
+                        ? `${item.title}（第${selectedYear.editionNumber}回で表示）`
                         : item.title
                     }
                   >

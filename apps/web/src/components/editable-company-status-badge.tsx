@@ -10,12 +10,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { COMPANY_STATUS_LABEL } from "@/lib/yearly-company-labels"
-import type { CompanyStatus } from "@/types/yearly-company"
+import { COMPANY_STATUS_LABEL } from "@/lib/company-labels"
+import type { CompanyStatus } from "@/types/company"
 
 /**
- * Inline-editable YearlyCompany.companyStatus badge (spec/frontend.md UI Principle 4).
- * Shared by Yearly Company List and Yearly Company Detail (Assignment strip).
+ * Inline-editable Company.companyStatus badge (spec/frontend.md UI Principle 4).
+ * Shared by Company List and Company Detail (Assignment strip).
  */
 export function EditableCompanyStatusBadge({
   value,

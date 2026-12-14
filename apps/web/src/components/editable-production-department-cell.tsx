@@ -12,35 +12,35 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import {
-  CONTRACT_MENU_PRODUCTION_DEPARTMENT_LABEL,
-  CONTRACT_MENU_PRODUCTION_TYPE_LABEL,
-} from "@/lib/contract-menu-labels"
+  SPONSORSHIP_CONTENT_PRODUCTION_DEPARTMENT_LABEL,
+  SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL,
+} from "@/lib/sponsorship-content-labels"
 import { cn } from "@/lib/utils"
 import type {
-  ContractMenuProductionDepartment,
-  ContractMenuProductionType,
-} from "@/types/contract-menu"
+  SponsorshipContentProductionDepartment,
+  SponsorshipContentProductionSource,
+} from "@/types/sponsorship-content"
 
 const UNASSIGNED = "UNASSIGNED"
 
 export function EditableProductionDepartmentCell({
-  productionType,
+  productionSource,
   value,
   disabled,
   onChange,
 }: {
-  productionType: ContractMenuProductionType | null
-  value: ContractMenuProductionDepartment | null
+  productionSource: SponsorshipContentProductionSource | null
+  value: SponsorshipContentProductionDepartment | null
   disabled?: boolean
-  onChange: (value: ContractMenuProductionDepartment | null) => void
+  onChange: (value: SponsorshipContentProductionDepartment | null) => void
 }) {
   const [editing, setEditing] = useState(false)
 
-  if (productionType !== "INTERNAL") {
+  if (productionSource !== "INTERNAL") {
     return (
       <span className="text-muted-foreground">
-        {productionType
-          ? CONTRACT_MENU_PRODUCTION_TYPE_LABEL[productionType]
+        {productionSource
+          ? SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL[productionSource]
           : "-"}
       </span>
     )
@@ -55,7 +55,7 @@ export function EditableProductionDepartmentCell({
           onChange(
             next === UNASSIGNED
               ? null
-              : (next as ContractMenuProductionDepartment)
+              : (next as SponsorshipContentProductionDepartment)
           )
           setEditing(false)
         }}
@@ -68,7 +68,7 @@ export function EditableProductionDepartmentCell({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={UNASSIGNED}>未割当</SelectItem>
-          {Object.entries(CONTRACT_MENU_PRODUCTION_DEPARTMENT_LABEL).map(
+          {Object.entries(SPONSORSHIP_CONTENT_PRODUCTION_DEPARTMENT_LABEL).map(
             ([department, label]) => (
               <SelectItem key={department} value={department}>
                 {label}
@@ -81,8 +81,8 @@ export function EditableProductionDepartmentCell({
   }
 
   const label = value
-    ? `委員（${CONTRACT_MENU_PRODUCTION_DEPARTMENT_LABEL[value]}）`
-    : CONTRACT_MENU_PRODUCTION_TYPE_LABEL.INTERNAL
+    ? `委員（${SPONSORSHIP_CONTENT_PRODUCTION_DEPARTMENT_LABEL[value]}）`
+    : SPONSORSHIP_CONTENT_PRODUCTION_SOURCE_LABEL.INTERNAL
 
   return (
     <Badge

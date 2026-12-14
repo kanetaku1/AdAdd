@@ -22,8 +22,8 @@ import type { PaymentStatus } from "@/types/payment"
  * Only the Finance Department may change this (spec/business.md).
  *
  * IMPORTANT: confirming or reverting a Payment here must never write to
- * YearlyCompany.progress. Payment.status (Waiting/Confirmed) is a
- * deliberately simpler, separate state machine from YearlyCompany.progress
+ * Company.progress. Payment.status (Waiting/Confirmed) is a
+ * deliberately simpler, separate state machine from Company.progress
  * (InvoiceSent/PaymentReceived/ReceiptSent) — advancing progress after
  * payment is a distinct, later action taken by a Sponsorship Member
  * (UC-10 Send Receipt), and the Finance Department is explicitly

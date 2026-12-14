@@ -14,15 +14,14 @@ func (r *AssignmentRepository) Create(a *model.CompanyAssignment) error {
 	return db.DB.Create(a).Error
 }
 
-func (r *AssignmentRepository) GetByYearlyCompany(yearlyCompanyId string) (*model.CompanyAssignment, error) {
+func (r *AssignmentRepository) GetByCompany(companyId string) (*model.CompanyAssignment, error) {
 	var a model.CompanyAssignment
-	if err := db.DB.Where("yearly_company_id = ?", yearlyCompanyId).First(&a).Error; err != nil {
+	if err := db.DB.Where("company_id = ?", companyId).First(&a).Error; err != nil {
 		return nil, err
 	}
 	return &a, nil
 }
 
-func (r *AssignmentRepository) DeleteByYearlyCompany(tx *gorm.DB, yearlyCompanyId string) error {
-	// Hard delete so uniqueIndex on yearly_company_id does not block reassignment after clear
-	return tx.Unscoped().Where("yearly_company_id = ?", yearlyCompanyId).Delete(&model.CompanyAssignment{}).Error
+func (r *AssignmentRepository) DeleteByCompany(tx *gorm.DB, companyId string) error {
+	return tx.Unscoped().Where("company_id = ?", companyId).Delete(&model.CompanyAssignment{}).Error
 }

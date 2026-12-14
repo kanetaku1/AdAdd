@@ -10,12 +10,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { SPONSORSHIP_PROGRESS_LABEL } from "@/lib/yearly-company-labels"
-import type { SponsorshipProgress } from "@/types/yearly-company"
+import { SPONSORSHIP_PROGRESS_LABEL } from "@/lib/company-labels"
+import type { SponsorshipProgress } from "@/types/company"
 
 /**
- * Inline-editable YearlyCompany.progress badge (spec/frontend.md UI Principle 4).
- * Used on both the Yearly Companies list and Yearly Company Detail, so
+ * Inline-editable Company.progress badge (spec/frontend.md UI Principle 4).
+ * Used on both the Company list and Company Detail, so
  * progress can be updated from wherever a Sponsorship Member happens to be.
  */
 export function EditableProgressBadge({

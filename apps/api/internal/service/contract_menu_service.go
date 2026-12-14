@@ -20,15 +20,15 @@ var (
 	ErrPastYearReadOnly                     = errors.New("contract menu cannot be changed for a past year")
 	ErrSubmittedStateConflict               = errors.New("SUBMITTED is derived from active files")
 	ErrInvalidDriveFile                     = errors.New("invalid contract menu drive file")
-	ErrInvalidContractMenuStatus            = errors.New("status is not allowed for this production type")
+	ErrInvalidSponsorshipContentStatus            = errors.New("status is not allowed for this production type")
 	ErrProductionDepartmentRequiresInternal = errors.New("production department requires INTERNAL production")
 	ErrInvalidProductionDepartment          = errors.New("invalid production department")
 	ErrAutomaticStatusConfirmationRequired  = errors.New("automatic status requires explicit acknowledgement")
-	ErrInvalidContractMenuReview            = errors.New("invalid contract menu review")
+	ErrInvalidSponsorshipContentReview            = errors.New("invalid contract menu review")
 
-	// ErrInvalidContractMenu is a Contract Menu input that is malformed by
+	// ErrInvalidSponsorshipContent is a Contract Menu input that is malformed by
 	// itself (missing sponsorshipMenuId, quantity < 1, negative unitPrice).
-	ErrInvalidContractMenu = errors.New("invalid contract menu")
+	ErrInvalidSponsorshipContent = errors.New("invalid contract menu")
 	// ErrSponsorshipMenuNotFound is a sponsorshipMenuId that does not exist.
 	ErrSponsorshipMenuNotFound = errors.New("sponsorship menu not found")
 	// ErrSponsorshipMenuYearMismatch is a Sponsorship Menu of another Year.
@@ -38,44 +38,44 @@ var (
 	ErrSponsorshipMenuInactive = errors.New("sponsorship menu is not active")
 )
 
-// ContractMenuInput is one Contract Menu line of Create Contract or
+// SponsorshipContentInput is one Contract Menu line of Create Contract or
 // Add Contract Menu (spec/api.md#Add Contract Menu).
-type ContractMenuInput struct {
+type SponsorshipContentInput struct {
 	SponsorshipMenuID string
 	Quantity          int
 	// UnitPrice nil means "use SponsorshipMenu.defaultPrice".
 	UnitPrice          *decimal.Decimal
 	IsGoodsSponsorship bool
-	// ProductionType is nil for a Sponsorship Menu that does not require
+	// ProductionSource is nil for a Sponsorship Menu that does not require
 	// submission.
-	ProductionType *string
+	ProductionSource *string
 	Remarks        string
 	// Status defaults to WAITING (development seed sets others).
 	Status string
 }
 
-// ProductionTypeContinued is a Contract Menu that reuses an advertisement
+// ProductionSourceContinued is a Contract Menu that reuses an advertisement
 // from an earlier Year.
-const ProductionTypeContinued = "CONTINUED"
+const ProductionSourceContinued = "CONTINUED"
 
-// ProductionTypes are the ContractMenuProductionType codes
-// (spec/model.md#ContractMenuProductionType).
-var ProductionTypes = []string{"COMPANY", "INTERNAL", ProductionTypeContinued}
+// ProductionSources are the SponsorshipContentProductionSource codes
+// (spec/model.md#SponsorshipContentProductionSource).
+var ProductionSources = []string{"COMPANY", "INTERNAL", ProductionSourceContinued}
 
-// ProductionDepartments are the ContractMenuProductionDepartment codes
-// (spec/model.md#ContractMenuProductionDepartment).
+// ProductionDepartments are the SponsorshipContentProductionDepartment codes
+// (spec/model.md#SponsorshipContentProductionDepartment).
 var ProductionDepartments = []string{
 	"DOCUMENT_CREATION_DEPARTMENT",
 	"PRODUCTION_BUREAU",
 	"SOCIAL_MEDIA_DEPARTMENT",
 }
 
-var ContractMenuWorkflowStatuses = []string{
+var SponsorshipContentWorkflowStatuses = []string{
 	"WAITING", "PROVISIONAL_SUBMITTED", "MATERIAL_COMPLETED", "REQUESTED",
 	"COMPANY_REVIEWING", "COMPLETED", "SUBMITTED",
 }
 
-var automaticContractMenuStatuses = map[string]bool{
+var automaticSponsorshipContentStatuses = map[string]bool{
 	"PROVISIONAL_SUBMITTED": true,
 	"MATERIAL_COMPLETED":    true,
 	"COMPLETED":             true,
@@ -85,54 +85,54 @@ func IsProductionDepartment(value string) bool {
 	return contains(ProductionDepartments, value)
 }
 
-// InvalidProductionTypeError is a productionType that breaks the rule. Its
+// InvalidProductionSourceError is a productionSource that breaks the rule. Its
 // message is a Japanese sentence for the user; it also matches
-// ErrInvalidContractMenu with errors.Is.
-type InvalidProductionTypeError struct {
+// ErrInvalidSponsorshipContent with errors.Is.
+type InvalidProductionSourceError struct {
 	Message string
 }
 
-func (e *InvalidProductionTypeError) Error() string { return e.Message }
+func (e *InvalidProductionSourceError) Error() string { return e.Message }
 
-func (e *InvalidProductionTypeError) Is(target error) bool { return target == ErrInvalidContractMenu }
+func (e *InvalidProductionSourceError) Is(target error) bool { return target == ErrInvalidSponsorshipContent }
 
-// checkProductionType applies the rule: one of ProductionTypes when the
+// checkProductionSource applies the rule: one of ProductionSources when the
 // Sponsorship Menu requires submission, nil when it does not
-// (spec/model.md#ContractMenuProductionType).
-func checkProductionType(sponsorshipMenu *model.SponsorshipMenu, productionType *string) error {
+// (spec/model.md#SponsorshipContentProductionSource).
+func checkProductionSource(sponsorshipMenu *model.SponsorshipMenu, productionSource *string) error {
 	if !sponsorshipMenu.RequiresSubmission {
-		if productionType != nil {
-			return &InvalidProductionTypeError{fmt.Sprintf("提出不要の協賛メニュー「%s」には制作区分を指定できません", sponsorshipMenu.Name)}
+		if productionSource != nil {
+			return &InvalidProductionSourceError{fmt.Sprintf("提出不要の協賛メニュー「%s」には制作区分を指定できません", sponsorshipMenu.Name)}
 		}
 		return nil
 	}
-	if productionType == nil {
-		return &InvalidProductionTypeError{fmt.Sprintf("協賛メニュー「%s」の制作区分（企業・委員・継続）を指定してください", sponsorshipMenu.Name)}
+	if productionSource == nil {
+		return &InvalidProductionSourceError{fmt.Sprintf("協賛メニュー「%s」の制作区分（企業・委員・継続）を指定してください", sponsorshipMenu.Name)}
 	}
-	for _, code := range ProductionTypes {
-		if *productionType == code {
+	for _, code := range ProductionSources {
+		if *productionSource == code {
 			return nil
 		}
 	}
-	return &InvalidProductionTypeError{fmt.Sprintf("制作区分「%s」は指定できません。企業・委員・継続のいずれかを指定してください", *productionType)}
+	return &InvalidProductionSourceError{fmt.Sprintf("制作区分「%s」は指定できません。企業・委員・継続のいずれかを指定してください", *productionSource)}
 }
 
-func (input ContractMenuInput) validate() error {
+func (input SponsorshipContentInput) validate() error {
 	if strings.TrimSpace(input.SponsorshipMenuID) == "" {
-		return fmt.Errorf("%w: sponsorshipMenuId is required", ErrInvalidContractMenu)
+		return fmt.Errorf("%w: sponsorshipMenuId is required", ErrInvalidSponsorshipContent)
 	}
 	if input.Quantity < 1 {
-		return fmt.Errorf("%w: quantity must be >= 1", ErrInvalidContractMenu)
+		return fmt.Errorf("%w: quantity must be >= 1", ErrInvalidSponsorshipContent)
 	}
 	if input.UnitPrice != nil && input.UnitPrice.IsNegative() {
-		return fmt.Errorf("%w: unitPrice must be non-negative", ErrInvalidContractMenu)
+		return fmt.Errorf("%w: unitPrice must be non-negative", ErrInvalidSponsorshipContent)
 	}
 	return nil
 }
 
-// buildContractMenu checks one input against its Sponsorship Menu and applies
+// buildSponsorshipContent checks one input against its Sponsorship Menu and applies
 // the unitPrice defaults. It does not save anything.
-func buildContractMenu(tx *gorm.DB, contractID, contractYearID string, input ContractMenuInput) (*model.ContractMenu, *model.SponsorshipMenu, error) {
+func buildSponsorshipContent(tx *gorm.DB, contractID, contractYearID string, input SponsorshipContentInput) (*model.SponsorshipContent, *model.SponsorshipMenu, error) {
 	if err := input.validate(); err != nil {
 		return nil, nil, err
 	}
@@ -149,85 +149,85 @@ func buildContractMenu(tx *gorm.DB, contractID, contractYearID string, input Con
 	if !sponsorshipMenu.IsActive {
 		return nil, nil, ErrSponsorshipMenuInactive
 	}
-	if err := checkProductionType(&sponsorshipMenu, input.ProductionType); err != nil {
+	if err := checkProductionSource(&sponsorshipMenu, input.ProductionSource); err != nil {
 		return nil, nil, err
 	}
 
-	contractMenu := &model.ContractMenu{
-		ContractID:         contractID,
+	sponsorshipContent := &model.SponsorshipContent{
+		ConfirmedSponsorshipID: contractID,
 		SponsorshipMenuID:  input.SponsorshipMenuID,
 		Quantity:           input.Quantity,
 		IsGoodsSponsorship: input.IsGoodsSponsorship,
-		ProductionType:     input.ProductionType,
+		ProductionSource:     input.ProductionSource,
 		Remarks:            input.Remarks,
 		Status:             input.Status,
 	}
-	if contractMenu.Status == "" {
-		contractMenu.Status = "WAITING"
+	if sponsorshipContent.Status == "" {
+		sponsorshipContent.Status = "WAITING"
 	}
 	switch {
 	case input.IsGoodsSponsorship:
-		contractMenu.UnitPrice = decimal.Zero
+		sponsorshipContent.UnitPrice = decimal.Zero
 	case input.UnitPrice != nil:
-		contractMenu.UnitPrice = *input.UnitPrice
+		sponsorshipContent.UnitPrice = *input.UnitPrice
 	default:
-		contractMenu.UnitPrice = sponsorshipMenu.DefaultPrice
+		sponsorshipContent.UnitPrice = sponsorshipMenu.DefaultPrice
 	}
-	return contractMenu, &sponsorshipMenu, nil
+	return sponsorshipContent, &sponsorshipMenu, nil
 }
 
-type ContractMenuDriveFileInput struct {
+type AdDataFileInput struct {
 	DriveFileID   *string
 	DriveURL      string
 	DriveFileName string
 }
 
-type ContractMenuService struct {
-	repo *repository.ContractMenuRepository
+type SponsorshipContentService struct {
+	repo *repository.SponsorshipContentRepository
 }
 
-func NewContractMenuService() *ContractMenuService {
-	return &ContractMenuService{repo: repository.NewContractMenuRepository()}
+func NewSponsorshipContentService() *SponsorshipContentService {
+	return &SponsorshipContentService{repo: repository.NewSponsorshipContentRepository()}
 }
 
-func (s *ContractMenuService) ListByContract(contractId string) ([]model.ContractMenu, error) {
+func (s *SponsorshipContentService) ListByContract(contractId string) ([]model.SponsorshipContent, error) {
 	return s.repo.ListByContract(contractId)
 }
 
-func (s *ContractMenuService) ListAcrossYear(yearID string, filters map[string]interface{}) ([]model.ContractMenuResponse, error) {
+func (s *SponsorshipContentService) ListAcrossYear(yearID string, filters map[string]interface{}) ([]model.SponsorshipContentResponse, error) {
 	return s.repo.ListAcrossYear(yearID, filters)
 }
 
 // Add adds one Contract Menu to an existing contract, recalculates the total
 // (with Payment synchronization), and writes CONTRACT_MENU_ADDED.
-func (s *ContractMenuService) Add(contractID string, input ContractMenuInput, userID string) (*model.ContractMenu, error) {
-	csvc := NewContractService()
-	var created *model.ContractMenu
+func (s *SponsorshipContentService) Add(contractID string, input SponsorshipContentInput, userID string) (*model.SponsorshipContent, error) {
+	csvc := NewConfirmedSponsorshipService()
+	var created *model.SponsorshipContent
 	err := db.WithTx(func(tx *gorm.DB) error {
-		var contract model.SponsorshipContract
+		var contract model.ConfirmedSponsorship
 		if err := tx.First(&contract, "id = ?", contractID).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return ErrContractNotFound
 			}
 			return err
 		}
-		var yearlyCompany model.YearlyCompany
-		if err := tx.First(&yearlyCompany, "id = ?", contract.YearlyCompanyID).Error; err != nil {
+		var company model.Company
+		if err := tx.First(&company, "id = ?", contract.CompanyID).Error; err != nil {
 			return err
 		}
-		contractMenu, sponsorshipMenu, err := buildContractMenu(tx, contractID, yearlyCompany.YearID, input)
+		sponsorshipContent, sponsorshipMenu, err := buildSponsorshipContent(tx, contractID, company.YearID, input)
 		if err != nil {
 			return err
 		}
-		if err := tx.Omit("Files").Create(contractMenu).Error; err != nil {
+		if err := tx.Omit("Files").Create(sponsorshipContent).Error; err != nil {
 			return err
 		}
 		if _, err := csvc.RecalculateTotalAmount(tx, contractID, userID); err != nil {
 			return err
 		}
-		created = contractMenu
-		return writeActivityLog(tx, contract.YearlyCompanyID, userID, model.EventContractMenuAdded,
-			contractMenuAddedMessage(sponsorshipMenu.Name, contractMenu))
+		created = sponsorshipContent
+		return writeActivityLog(tx, contract.CompanyID, userID, model.EventSponsorshipContentAdded,
+			sponsorshipContentAddedMessage(sponsorshipMenu.Name, sponsorshipContent))
 	})
 	if err != nil {
 		return nil, err
@@ -235,23 +235,23 @@ func (s *ContractMenuService) Add(contractID string, input ContractMenuInput, us
 	return created, nil
 }
 
-func contractMenuAddedMessage(menuName string, contractMenu *model.ContractMenu) string {
-	if contractMenu.IsGoodsSponsorship {
-		return fmt.Sprintf("「%s」を物品協賛として追加（数量 %d）", menuName, contractMenu.Quantity)
+func sponsorshipContentAddedMessage(menuName string, sponsorshipContent *model.SponsorshipContent) string {
+	if sponsorshipContent.IsGoodsSponsorship {
+		return fmt.Sprintf("「%s」を物品協賛として追加（数量 %d）", menuName, sponsorshipContent.Quantity)
 	}
-	return fmt.Sprintf("「%s」を追加（数量 %d、単価 %s）", menuName, contractMenu.Quantity, label.Yen(contractMenu.UnitPrice))
+	return fmt.Sprintf("「%s」を追加（数量 %d、単価 %s）", menuName, sponsorshipContent.Quantity, label.Yen(sponsorshipContent.UnitPrice))
 }
 
-func contractMenuStatusLogMessage(menuName, from, to string) string {
+func sponsorshipContentStatusLogMessage(menuName, from, to string) string {
 	if menuName == "" {
 		menuName = "協賛メニュー"
 	}
-	return menuName + "のステータスを「" + label.ContractMenuStatus(from) + "」から「" + label.ContractMenuStatus(to) + "」に更新"
+	return menuName + "のステータスを「" + label.SponsorshipContentStatus(from) + "」から「" + label.SponsorshipContentStatus(to) + "」に更新"
 }
 
-func validateManualContractMenuStatus(_ *string, _ *string, status string, _ int64) error {
-	if !contains(ContractMenuWorkflowStatuses, status) || status == "SUBMITTED" {
-		return ErrInvalidContractMenuStatus
+func validateManualSponsorshipContentStatus(_ *string, _ *string, status string, _ int64) error {
+	if !contains(SponsorshipContentWorkflowStatuses, status) || status == "SUBMITTED" {
+		return ErrInvalidSponsorshipContentStatus
 	}
 	return nil
 }
@@ -262,39 +262,39 @@ func validateManualContractMenuStatus(_ *string, _ *string, status string, _ int
 // nothing. Only the status column is written, so a concurrent change to the
 // quantity, price, or production type is kept
 // (spec/database.md#Concurrent Updates).
-func (s *ContractMenuService) UpdateStatus(id, status, userID string) error {
+func (s *SponsorshipContentService) UpdateStatus(id, status, userID string) error {
 	return s.UpdateStatusWithAcknowledgement(id, status, false, userID)
 }
 
-func (s *ContractMenuService) UpdateStatusWithAcknowledgement(id, status string, acknowledgeAutomatic bool, userID string) error {
+func (s *SponsorshipContentService) UpdateStatusWithAcknowledgement(id, status string, acknowledgeAutomatic bool, userID string) error {
 	return db.WithTx(func(tx *gorm.DB) error {
-		if err := ensureContractMenuActiveYear(tx, id); err != nil {
+		if err := ensureSponsorshipContentActiveYear(tx, id); err != nil {
 			return err
 		}
-		var existing model.ContractMenu
+		var existing model.SponsorshipContent
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			First(&existing, "id = ?", id).Error; err != nil {
 			return err
 		}
 		var fileCount int64
-		if err := tx.Model(&model.ContractMenuDriveFile{}).
-			Where("contract_menu_id = ?", id).Count(&fileCount).Error; err != nil {
+		if err := tx.Model(&model.AdDataFile{}).
+			Where("sponsorship_content_id = ?", id).Count(&fileCount).Error; err != nil {
 			return err
 		}
-		if err := validateManualContractMenuStatus(existing.ProductionType, existing.ProductionDepartment, status, fileCount); err != nil {
+		if err := validateManualSponsorshipContentStatus(existing.ProductionSource, existing.ProductionDepartment, status, fileCount); err != nil {
 			return err
 		}
 		if existing.Status == status {
 			return nil
 		}
-		if automaticContractMenuStatuses[status] && !acknowledgeAutomatic {
+		if automaticSponsorshipContentStatuses[status] && !acknowledgeAutomatic {
 			return ErrAutomaticStatusConfirmationRequired
 		}
-		if err := tx.Model(&model.ContractMenu{}).Where("id = ?", id).Update("status", status).Error; err != nil {
+		if err := tx.Model(&model.SponsorshipContent{}).Where("id = ?", id).Update("status", status).Error; err != nil {
 			return err
 		}
-		var contract model.SponsorshipContract
-		if err := tx.First(&contract, "id = ?", existing.ContractID).Error; err != nil {
+		var contract model.ConfirmedSponsorship
+		if err := tx.First(&contract, "id = ?", existing.ConfirmedSponsorshipID).Error; err != nil {
 			return err
 		}
 		menuName := "協賛メニュー"
@@ -302,13 +302,13 @@ func (s *ContractMenuService) UpdateStatusWithAcknowledgement(id, status string,
 		if err := tx.First(&smenu, "id = ?", existing.SponsorshipMenuID).Error; err == nil && smenu.Name != "" {
 			menuName = smenu.Name
 		}
-		if err := writeActivityLog(tx, contract.YearlyCompanyID, userID, model.EventContractMenuStatusUpdated,
-			contractMenuStatusLogMessage(menuName, existing.Status, status)); err != nil {
+		if err := writeActivityLog(tx, contract.CompanyID, userID, model.EventSponsorshipContentStatusUpdated,
+			sponsorshipContentStatusLogMessage(menuName, existing.Status, status)); err != nil {
 			return err
 		}
 		details, _ := json.Marshal(map[string]string{"from": existing.Status, "to": status, "source": "MANUAL"})
-		return tx.Create(&model.ContractMenuWorkflowEvent{
-			ContractMenuID: id,
+		return tx.Create(&model.AdDataEvent{
+			SponsorshipContentID: id,
 			EventType:      "STATUS_CHANGED",
 			ActorID:        optionalUserID(userID),
 			Details:        details,
@@ -325,54 +325,54 @@ func optionalUserID(userID string) *string {
 
 // Delete removes a Contract Menu, recalculates the total (which may remove a
 // WAITING Payment), and writes CONTRACT_MENU_REMOVED.
-func (s *ContractMenuService) Delete(id, userID string) error {
-	csvc := NewContractService()
+func (s *SponsorshipContentService) Delete(id, userID string) error {
+	csvc := NewConfirmedSponsorshipService()
 	return db.WithTx(func(tx *gorm.DB) error {
-		var existing model.ContractMenu
+		var existing model.SponsorshipContent
 		if err := tx.First(&existing, "id = ?", id).Error; err != nil {
 			return err
 		}
-		logContext, err := loadContractMenuFileLogContext(tx, id)
+		logContext, err := loadSponsorshipContentFileLogContext(tx, id)
 		if err != nil {
 			return err
 		}
 		if err := tx.Unscoped().Delete(&existing).Error; err != nil {
 			return err
 		}
-		if err := writeActivityLog(tx, logContext.YearlyCompanyID, userID, model.EventContractMenuRemoved,
+		if err := writeActivityLog(tx, logContext.CompanyID, userID, model.EventSponsorshipContentRemoved,
 			fmt.Sprintf("「%s」を削除", logContext.MenuName)); err != nil {
 			return err
 		}
-		_, err = csvc.RecalculateTotalAmount(tx, existing.ContractID, userID)
+		_, err = csvc.RecalculateTotalAmount(tx, existing.ConfirmedSponsorshipID, userID)
 		return err
 	})
 }
 
-func (s *ContractMenuService) GetByID(id string) (*model.ContractMenu, error) {
+func (s *SponsorshipContentService) GetByID(id string) (*model.SponsorshipContent, error) {
 	return s.repo.GetByID(id)
 }
 
-// ProductionTypeChange is the productionType of an Update Contract Menu
+// ProductionSourceChange is the productionSource of an Update Contract Menu
 // request. Sent is false when the field was omitted (keep the stored value);
 // Sent with a nil Value is an explicit null (clear it).
-type ProductionTypeChange struct {
+type ProductionSourceChange struct {
 	Sent  bool
 	Value *string
 }
 
 // PatchDetails edits quantity, unitPrice, isGoodsSponsorship, and
-// productionType. A sent productionType must satisfy the rule against the
+// productionSource. A sent productionSource must satisfy the rule against the
 // Sponsorship Menu's current requiresSubmission; an update without it is
 // accepted even when the stored value no longer matches
-// (spec/model.md#ContractMenuProductionType). It writes one
+// (spec/model.md#SponsorshipContentProductionSource). It writes one
 // CONTRACT_MENU_UPDATED when quantity or unitPrice actually changes
-// (productionType is not recorded).
-func (s *ContractMenuService) PatchDetails(id string, quantity *int, unitPrice *decimal.Decimal, isGoodsSponsorship *bool, productionType ProductionTypeChange, userID string) (*model.ContractMenu, error) {
-	csvc := NewContractService()
-	var m model.ContractMenu
+// (productionSource is not recorded).
+func (s *SponsorshipContentService) PatchDetails(id string, quantity *int, unitPrice *decimal.Decimal, isGoodsSponsorship *bool, productionSource ProductionSourceChange, userID string) (*model.SponsorshipContent, error) {
+	csvc := NewConfirmedSponsorshipService()
+	var m model.SponsorshipContent
 
 	err := db.WithTx(func(tx *gorm.DB) error {
-		if err := ensureContractMenuActiveYear(tx, id); err != nil {
+		if err := ensureSponsorshipContentActiveYear(tx, id); err != nil {
 			return err
 		}
 		// The new unit price depends on the stored isGoodsSponsorship, so the
@@ -384,29 +384,29 @@ func (s *ContractMenuService) PatchDetails(id string, quantity *int, unitPrice *
 		previousQuantity := m.Quantity
 		previousUnitPrice := m.UnitPrice
 		previousStatus := m.Status
-		previousProductionType := m.ProductionType
+		previousProductionSource := m.ProductionSource
 		previousProductionDepartment := m.ProductionDepartment
 		previousSubmittedAt := m.SubmittedAt
 
 		if quantity != nil {
 			m.Quantity = *quantity
 		}
-		if productionType.Sent {
+		if productionSource.Sent {
 			var sponsorshipMenu model.SponsorshipMenu
 			if err := tx.First(&sponsorshipMenu, "id = ?", m.SponsorshipMenuID).Error; err != nil {
 				return err
 			}
-			if err := checkProductionType(&sponsorshipMenu, productionType.Value); err != nil {
+			if err := checkProductionSource(&sponsorshipMenu, productionSource.Value); err != nil {
 				return err
 			}
-			m.ProductionType = productionType.Value
-			if !equalOptionalStrings(previousProductionType, m.ProductionType) {
+			m.ProductionSource = productionSource.Value
+			if !equalOptionalStrings(previousProductionSource, m.ProductionSource) {
 				m.ProductionDepartment = nil
 				if sponsorshipMenu.RequiresSubmission {
 					m.Status = "WAITING"
 					m.SubmittedAt = nil
 				}
-			} else if m.ProductionType == nil || *m.ProductionType != "INTERNAL" {
+			} else if m.ProductionSource == nil || *m.ProductionSource != "INTERNAL" {
 				m.ProductionDepartment = nil
 			}
 		}
@@ -447,8 +447,8 @@ func (s *ContractMenuService) PatchDetails(id string, quantity *int, unitPrice *
 		if m.IsGoodsSponsorship != wasGoods {
 			columns["is_goods_sponsorship"] = m.IsGoodsSponsorship
 		}
-		if !equalOptionalStrings(m.ProductionType, previousProductionType) {
-			columns["production_type"] = m.ProductionType
+		if !equalOptionalStrings(m.ProductionSource, previousProductionSource) {
+			columns["production_source"] = m.ProductionSource
 		}
 		if !equalOptionalStrings(m.ProductionDepartment, previousProductionDepartment) {
 			columns["production_department"] = m.ProductionDepartment
@@ -460,11 +460,11 @@ func (s *ContractMenuService) PatchDetails(id string, quantity *int, unitPrice *
 			columns["submitted_at"] = nil
 		}
 		if len(columns) > 0 {
-			if err := tx.Model(&model.ContractMenu{}).Where("id = ?", m.ID).Updates(columns).Error; err != nil {
+			if err := tx.Model(&model.SponsorshipContent{}).Where("id = ?", m.ID).Updates(columns).Error; err != nil {
 				return err
 			}
 		}
-		if _, err := csvc.RecalculateTotalAmount(tx, m.ContractID, userID); err != nil {
+		if _, err := csvc.RecalculateTotalAmount(tx, m.ConfirmedSponsorshipID, userID); err != nil {
 			return err
 		}
 
@@ -478,16 +478,16 @@ func (s *ContractMenuService) PatchDetails(id string, quantity *int, unitPrice *
 		if len(changes) == 0 && m.Status == previousStatus {
 			return nil
 		}
-		logContext, err := loadContractMenuFileLogContext(tx, m.ID)
+		logContext, err := loadSponsorshipContentFileLogContext(tx, m.ID)
 		if err != nil {
 			return err
 		}
 		if m.Status != previousStatus {
 			statusLog := &model.ActivityLog{
-				YearlyCompanyID: logContext.YearlyCompanyID,
+				CompanyID: logContext.CompanyID,
 				UserID:          userID,
-				Action:          model.EventContractMenuStatusUpdated,
-				Description:     contractMenuStatusLogMessage(logContext.MenuName, previousStatus, m.Status),
+				Action:          model.EventSponsorshipContentStatusUpdated,
+				Description:     sponsorshipContentStatusLogMessage(logContext.MenuName, previousStatus, m.Status),
 				CreatedAt:       time.Now(),
 			}
 			if err := tx.Create(statusLog).Error; err != nil {
@@ -495,7 +495,7 @@ func (s *ContractMenuService) PatchDetails(id string, quantity *int, unitPrice *
 			}
 		}
 		if len(changes) > 0 {
-			return writeActivityLog(tx, logContext.YearlyCompanyID, userID, model.EventContractMenuUpdated,
+			return writeActivityLog(tx, logContext.CompanyID, userID, model.EventSponsorshipContentUpdated,
 				fmt.Sprintf("「%s」の%s更新", logContext.MenuName, strings.Join(changes, "、")))
 		}
 		return nil
@@ -507,19 +507,19 @@ func (s *ContractMenuService) PatchDetails(id string, quantity *int, unitPrice *
 	return &m, nil
 }
 
-func (s *ContractMenuService) PatchProductionDepartment(id string, department *string) (*model.ContractMenu, error) {
+func (s *SponsorshipContentService) PatchProductionDepartment(id string, department *string) (*model.SponsorshipContent, error) {
 	if department != nil && !IsProductionDepartment(*department) {
 		return nil, ErrInvalidProductionDepartment
 	}
 	if err := db.WithTx(func(tx *gorm.DB) error {
-		if err := ensureContractMenuActiveYear(tx, id); err != nil {
+		if err := ensureSponsorshipContentActiveYear(tx, id); err != nil {
 			return err
 		}
-		var menu model.ContractMenu
+		var menu model.SponsorshipContent
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&menu, "id = ?", id).Error; err != nil {
 			return err
 		}
-		if menu.ProductionType == nil || *menu.ProductionType != "INTERNAL" {
+		if menu.ProductionSource == nil || *menu.ProductionSource != "INTERNAL" {
 			return ErrProductionDepartmentRequiresInternal
 		}
 		return tx.Model(&menu).Update("production_department", department).Error
@@ -545,33 +545,33 @@ func equalOptionalStrings(a, b *string) bool {
 	return *a == *b
 }
 
-func (s *ContractMenuService) ListFiles(contractMenuID string) ([]model.ContractMenuDriveFile, error) {
-	if _, err := s.repo.GetByID(contractMenuID); err != nil {
+func (s *SponsorshipContentService) ListFiles(sponsorshipContentID string) ([]model.AdDataFile, error) {
+	if _, err := s.repo.GetByID(sponsorshipContentID); err != nil {
 		return nil, err
 	}
-	return s.repo.ListFiles(contractMenuID)
+	return s.repo.ListFiles(sponsorshipContentID)
 }
 
 // EnsureFilesWritable rejects every material mutation after its Year becomes
 // historical. Handlers call it before performing an external Drive upload;
 // mutation methods repeat the check in their database transaction.
-func (s *ContractMenuService) EnsureFilesWritable(contractMenuID string) error {
-	return ensureContractMenuActiveYear(db.DB, contractMenuID)
+func (s *SponsorshipContentService) EnsureFilesWritable(sponsorshipContentID string) error {
+	return ensureSponsorshipContentActiveYear(db.DB, sponsorshipContentID)
 }
 
-func (s *ContractMenuService) AddFiles(contractMenuID string, inputs []ContractMenuDriveFileInput, userID string) (*model.ContractMenu, error) {
-	return s.addFiles(contractMenuID, inputs, nil, "", userID)
+func (s *SponsorshipContentService) AddFiles(sponsorshipContentID string, inputs []AdDataFileInput, userID string) (*model.SponsorshipContent, error) {
+	return s.addFiles(sponsorshipContentID, inputs, nil, "", userID)
 }
 
-func (s *ContractMenuService) AddUploadedFiles(contractMenuID, driveFolderID string, inputs []ContractMenuDriveFileInput, userID string) (*model.ContractMenu, error) {
-	return s.addFiles(contractMenuID, inputs, &driveFolderID, "", userID)
+func (s *SponsorshipContentService) AddUploadedFiles(sponsorshipContentID, driveFolderID string, inputs []AdDataFileInput, userID string) (*model.SponsorshipContent, error) {
+	return s.addFiles(sponsorshipContentID, inputs, &driveFolderID, "", userID)
 }
 
-func (s *ContractMenuService) AddUploadedFilesWithCategory(contractMenuID, driveFolderID, category string, inputs []ContractMenuDriveFileInput, userID string) (*model.ContractMenu, error) {
-	return s.addFiles(contractMenuID, inputs, &driveFolderID, category, userID)
+func (s *SponsorshipContentService) AddUploadedFilesWithCategory(sponsorshipContentID, driveFolderID, category string, inputs []AdDataFileInput, userID string) (*model.SponsorshipContent, error) {
+	return s.addFiles(sponsorshipContentID, inputs, &driveFolderID, category, userID)
 }
 
-func (s *ContractMenuService) addFiles(contractMenuID string, inputs []ContractMenuDriveFileInput, driveFolderID *string, category, userID string) (*model.ContractMenu, error) {
+func (s *SponsorshipContentService) addFiles(sponsorshipContentID string, inputs []AdDataFileInput, driveFolderID *string, category, userID string) (*model.SponsorshipContent, error) {
 	if len(inputs) == 0 {
 		return nil, fmt.Errorf("%w: at least one file is required", ErrInvalidDriveFile)
 	}
@@ -584,27 +584,27 @@ func (s *ContractMenuService) addFiles(contractMenuID string, inputs []ContractM
 	}
 
 	err := db.WithTx(func(tx *gorm.DB) error {
-		if err := ensureContractMenuActiveYear(tx, contractMenuID); err != nil {
+		if err := ensureSponsorshipContentActiveYear(tx, sponsorshipContentID); err != nil {
 			return err
 		}
-		var menu model.ContractMenu
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&menu, "id = ?", contractMenuID).Error; err != nil {
+		var menu model.SponsorshipContent
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&menu, "id = ?", sponsorshipContentID).Error; err != nil {
 			return err
 		}
-		logContext, err := loadContractMenuFileLogContext(tx, contractMenuID)
+		logContext, err := loadSponsorshipContentFileLogContext(tx, sponsorshipContentID)
 		if err != nil {
 			return err
 		}
 		now := time.Now()
 		var maxSequence int
-		if err := tx.Model(&model.ContractMenuSubmission{}).
-			Where("contract_menu_id = ?", contractMenuID).
+		if err := tx.Model(&model.AdDataSubmission{}).
+			Where("sponsorship_content_id = ?", sponsorshipContentID).
 			Select("COALESCE(MAX(submission_sequence), 0)").Scan(&maxSequence).Error; err != nil {
 			return err
 		}
 		kind := "AD_DATA"
 		nextStatus := "PROVISIONAL_SUBMITTED"
-		if menu.ProductionType != nil && *menu.ProductionType == "INTERNAL" {
+		if menu.ProductionSource != nil && *menu.ProductionSource == "INTERNAL" {
 			kind = "MATERIAL"
 			if category == "完成" {
 				kind = "FINAL_DATA"
@@ -615,8 +615,8 @@ func (s *ContractMenuService) addFiles(contractMenuID string, inputs []ContractM
 		if kind == "FINAL_DATA" {
 			reviewStatus = "APPROVED"
 		}
-		submission := &model.ContractMenuSubmission{
-			ContractMenuID: contractMenuID, Kind: kind, SubmissionSequence: maxSequence + 1,
+		submission := &model.AdDataSubmission{
+			SponsorshipContentID: sponsorshipContentID, Kind: kind, SubmissionSequence: maxSequence + 1,
 			SubmittedByID: optionalUserID(userID), SubmittedAt: now, ReviewStatus: reviewStatus,
 		}
 		if kind == "FINAL_DATA" {
@@ -627,8 +627,8 @@ func (s *ContractMenuService) addFiles(contractMenuID string, inputs []ContractM
 			return err
 		}
 		for _, input := range inputs {
-			file := &model.ContractMenuDriveFile{
-				ContractMenuID: contractMenuID,
+			file := &model.AdDataFile{
+				SponsorshipContentID: sponsorshipContentID,
 				SubmissionID:   &submission.ID,
 				UploadedByID:   optionalUserID(userID),
 				DriveFileID:    input.DriveFileID,
@@ -640,7 +640,7 @@ func (s *ContractMenuService) addFiles(contractMenuID string, inputs []ContractM
 			}
 			if userID != "" {
 				if err := tx.Create(&model.ActivityLog{
-					YearlyCompanyID: logContext.YearlyCompanyID,
+					CompanyID: logContext.CompanyID,
 					UserID:          userID,
 					Action:          model.EventAdMaterialUploaded,
 					Description:     fmt.Sprintf("%sの広告資料「%s」をアップロード", logContext.MenuName, file.DriveFileName),
@@ -657,22 +657,22 @@ func (s *ContractMenuService) addFiles(contractMenuID string, inputs []ContractM
 		if driveFolderID != nil {
 			updates["drive_folder_id"] = *driveFolderID
 		}
-		if err := tx.Model(&model.ContractMenu{}).Where("id = ?", contractMenuID).Updates(updates).Error; err != nil {
+		if err := tx.Model(&model.SponsorshipContent{}).Where("id = ?", sponsorshipContentID).Updates(updates).Error; err != nil {
 			return err
 		}
 		details, _ := json.Marshal(map[string]interface{}{"kind": kind, "fileCount": len(inputs), "status": nextStatus})
-		return tx.Create(&model.ContractMenuWorkflowEvent{
-			ContractMenuID: contractMenuID, SubmissionID: &submission.ID,
+		return tx.Create(&model.AdDataEvent{
+			SponsorshipContentID: sponsorshipContentID, SubmissionID: &submission.ID,
 			EventType: "SUBMISSION_CREATED", ActorID: optionalUserID(userID), Details: details,
 		}).Error
 	})
 	if err != nil {
 		return nil, err
 	}
-	return s.GetByID(contractMenuID)
+	return s.GetByID(sponsorshipContentID)
 }
 
-func (s *ContractMenuService) UpdateFile(contractMenuID, fileID string, driveURL, driveFileName *string) (*model.ContractMenuDriveFile, error) {
+func (s *SponsorshipContentService) UpdateFile(sponsorshipContentID, fileID string, driveURL, driveFileName *string) (*model.AdDataFile, error) {
 	if driveURL == nil && driveFileName == nil {
 		return nil, fmt.Errorf("%w: driveUrl or driveFileName is required", ErrInvalidDriveFile)
 	}
@@ -692,12 +692,12 @@ func (s *ContractMenuService) UpdateFile(contractMenuID, fileID string, driveURL
 		updates["drive_file_name"] = value
 	}
 
-	var file model.ContractMenuDriveFile
+	var file model.AdDataFile
 	err := db.WithTx(func(tx *gorm.DB) error {
-		if err := ensureContractMenuActiveYear(tx, contractMenuID); err != nil {
+		if err := ensureSponsorshipContentActiveYear(tx, sponsorshipContentID); err != nil {
 			return err
 		}
-		if err := tx.First(&file, "id = ? AND contract_menu_id = ?", fileID, contractMenuID).Error; err != nil {
+		if err := tx.First(&file, "id = ? AND sponsorship_content_id = ?", fileID, sponsorshipContentID).Error; err != nil {
 			return err
 		}
 		if err := tx.Model(&file).Updates(updates).Error; err != nil {
@@ -708,27 +708,27 @@ func (s *ContractMenuService) UpdateFile(contractMenuID, fileID string, driveURL
 	return &file, err
 }
 
-func (s *ContractMenuService) GetFileForDeletion(contractMenuID, fileID string) (*model.ContractMenuDriveFile, error) {
-	if err := ensureContractMenuActiveYear(db.DB, contractMenuID); err != nil {
+func (s *SponsorshipContentService) GetFileForDeletion(sponsorshipContentID, fileID string) (*model.AdDataFile, error) {
+	if err := ensureSponsorshipContentActiveYear(db.DB, sponsorshipContentID); err != nil {
 		return nil, err
 	}
-	var file model.ContractMenuDriveFile
-	if err := db.DB.First(&file, "id = ? AND contract_menu_id = ?", fileID, contractMenuID).Error; err != nil {
+	var file model.AdDataFile
+	if err := db.DB.First(&file, "id = ? AND sponsorship_content_id = ?", fileID, sponsorshipContentID).Error; err != nil {
 		return nil, err
 	}
 	return &file, nil
 }
 
-func (s *ContractMenuService) DeleteFile(contractMenuID, fileID, driveFileID, userID string) (*model.ContractMenu, error) {
+func (s *SponsorshipContentService) DeleteFile(sponsorshipContentID, fileID, driveFileID, userID string) (*model.SponsorshipContent, error) {
 	err := db.WithTx(func(tx *gorm.DB) error {
-		if err := ensureContractMenuActiveYear(tx, contractMenuID); err != nil {
+		if err := ensureSponsorshipContentActiveYear(tx, sponsorshipContentID); err != nil {
 			return err
 		}
-		var file model.ContractMenuDriveFile
-		if err := tx.First(&file, "id = ? AND contract_menu_id = ?", fileID, contractMenuID).Error; err != nil {
+		var file model.AdDataFile
+		if err := tx.First(&file, "id = ? AND sponsorship_content_id = ?", fileID, sponsorshipContentID).Error; err != nil {
 			return err
 		}
-		logContext, err := loadContractMenuFileLogContext(tx, contractMenuID)
+		logContext, err := loadSponsorshipContentFileLogContext(tx, sponsorshipContentID)
 		if err != nil {
 			return err
 		}
@@ -741,7 +741,7 @@ func (s *ContractMenuService) DeleteFile(contractMenuID, fileID, driveFileID, us
 		}
 		if userID != "" {
 			if err := tx.Create(&model.ActivityLog{
-				YearlyCompanyID: logContext.YearlyCompanyID,
+				CompanyID: logContext.CompanyID,
 				UserID:          userID,
 				Action:          model.EventAdMaterialTrashed,
 				Description:     fmt.Sprintf("%sの広告資料「%s」をゴミ箱へ移動", logContext.MenuName, file.DriveFileName),
@@ -751,12 +751,12 @@ func (s *ContractMenuService) DeleteFile(contractMenuID, fileID, driveFileID, us
 			}
 		}
 		var remaining int64
-		if err := tx.Model(&model.ContractMenuDriveFile{}).
-			Where("contract_menu_id = ?", contractMenuID).Count(&remaining).Error; err != nil {
+		if err := tx.Model(&model.AdDataFile{}).
+			Where("sponsorship_content_id = ?", sponsorshipContentID).Count(&remaining).Error; err != nil {
 			return err
 		}
 		if remaining == 0 {
-			return tx.Model(&model.ContractMenu{}).Where("id = ?", contractMenuID).
+			return tx.Model(&model.SponsorshipContent{}).Where("id = ?", sponsorshipContentID).
 				Updates(map[string]interface{}{"status": "WAITING", "submitted_at": nil}).Error
 		}
 		return nil
@@ -764,12 +764,12 @@ func (s *ContractMenuService) DeleteFile(contractMenuID, fileID, driveFileID, us
 	if err != nil {
 		return nil, err
 	}
-	return s.GetByID(contractMenuID)
+	return s.GetByID(sponsorshipContentID)
 }
 
-func (s *ContractMenuService) UpdateLegacyProduction(contractMenuID string, remarks *string, file *ContractMenuDriveFileInput, userID string) (*model.ContractMenu, error) {
+func (s *SponsorshipContentService) UpdateLegacyProduction(sponsorshipContentID string, remarks *string, file *AdDataFileInput, userID string) (*model.SponsorshipContent, error) {
 	if remarks == nil && file == nil {
-		return s.GetByID(contractMenuID)
+		return s.GetByID(sponsorshipContentID)
 	}
 	if file != nil {
 		file.DriveURL = strings.TrimSpace(file.DriveURL)
@@ -780,33 +780,33 @@ func (s *ContractMenuService) UpdateLegacyProduction(contractMenuID string, rema
 	}
 	if remarks != nil {
 		if err := db.WithTx(func(tx *gorm.DB) error {
-			if err := ensureContractMenuActiveYear(tx, contractMenuID); err != nil {
+			if err := ensureSponsorshipContentActiveYear(tx, sponsorshipContentID); err != nil {
 				return err
 			}
-			return tx.Model(&model.ContractMenu{}).Where("id = ?", contractMenuID).
+			return tx.Model(&model.SponsorshipContent{}).Where("id = ?", sponsorshipContentID).
 				Update("remarks", *remarks).Error
 		}); err != nil {
 			return nil, err
 		}
 	}
 	if file != nil {
-		return s.AddFiles(contractMenuID, []ContractMenuDriveFileInput{*file}, userID)
+		return s.AddFiles(sponsorshipContentID, []AdDataFileInput{*file}, userID)
 	}
-	return s.GetByID(contractMenuID)
+	return s.GetByID(sponsorshipContentID)
 }
 
-type contractMenuFileLogContext struct {
-	YearlyCompanyID string
+type sponsorshipContentFileLogContext struct {
+	CompanyID string
 	MenuName        string
 }
 
-func loadContractMenuFileLogContext(tx *gorm.DB, contractMenuID string) (*contractMenuFileLogContext, error) {
-	var result contractMenuFileLogContext
-	err := tx.Table("contract_menus").
-		Select("sponsorship_contracts.yearly_company_id, sponsorship_menus.name AS menu_name").
-		Joins("JOIN sponsorship_contracts ON sponsorship_contracts.id = contract_menus.contract_id").
-		Joins("JOIN sponsorship_menus ON sponsorship_menus.id = contract_menus.sponsorship_menu_id").
-		Where("contract_menus.id = ?", contractMenuID).
+func loadSponsorshipContentFileLogContext(tx *gorm.DB, sponsorshipContentID string) (*sponsorshipContentFileLogContext, error) {
+	var result sponsorshipContentFileLogContext
+	err := tx.Table("sponsorship_contents").
+		Select("confirmed_sponsorships.company_id AS company_id, sponsorship_menus.name AS menu_name").
+		Joins("JOIN confirmed_sponsorships ON confirmed_sponsorships.id = sponsorship_contents.confirmed_sponsorship_id").
+		Joins("JOIN sponsorship_menus ON sponsorship_menus.id = sponsorship_contents.sponsorship_menu_id").
+		Where("sponsorship_contents.id = ?", sponsorshipContentID).
 		Take(&result).Error
 	if err != nil {
 		return nil, err
@@ -817,16 +817,16 @@ func loadContractMenuFileLogContext(tx *gorm.DB, contractMenuID string) (*contra
 	return &result, nil
 }
 
-func ensureContractMenuActiveYear(tx *gorm.DB, contractMenuID string) error {
+func ensureSponsorshipContentActiveYear(tx *gorm.DB, sponsorshipContentID string) error {
 	var row struct {
 		IsActive bool `gorm:"column:is_active"`
 	}
-	err := tx.Table("contract_menus").
+	err := tx.Table("sponsorship_contents").
 		Select("years.is_active").
-		Joins("JOIN sponsorship_contracts ON sponsorship_contracts.id = contract_menus.contract_id AND sponsorship_contracts.deleted_at IS NULL").
-		Joins("JOIN yearly_companies ON yearly_companies.id = sponsorship_contracts.yearly_company_id AND yearly_companies.deleted_at IS NULL").
-		Joins("JOIN years ON years.id = yearly_companies.year_id AND years.deleted_at IS NULL").
-		Where("contract_menus.id = ? AND contract_menus.deleted_at IS NULL", contractMenuID).
+		Joins("JOIN confirmed_sponsorships ON confirmed_sponsorships.id = sponsorship_contents.confirmed_sponsorship_id AND confirmed_sponsorships.deleted_at IS NULL").
+		Joins("JOIN companies ON companies.id = confirmed_sponsorships.company_id AND companies.deleted_at IS NULL").
+		Joins("JOIN years ON years.id = companies.year_id AND years.deleted_at IS NULL").
+		Where("sponsorship_contents.id = ? AND sponsorship_contents.deleted_at IS NULL", sponsorshipContentID).
 		Take(&row).Error
 	if err != nil {
 		return err

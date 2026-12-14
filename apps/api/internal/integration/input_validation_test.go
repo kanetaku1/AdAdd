@@ -68,44 +68,44 @@ func TestCreateYear_ServerFieldsIgnored(t *testing.T) {
 
 // --- #206: Yearly company creation validation ---
 
-func TestCreateYearlyCompany_CompanyIDRequired(t *testing.T) {
+func TestCreateCompany_CompanyIDRequired(t *testing.T) {
 	actor := newActors(t)
 	yearID := createYear(t, actor.administrator, "2027", festivalDate(2027, 4, 1), festivalDate(2027, 11, 30))
 	resp := actor.sponsorshipMember.do(http.MethodPost, "/years/"+yearID+"/companies", map[string]any{})
 	expectStatus(t, resp, http.StatusBadRequest)
 }
 
-func TestCreateYearlyCompany_YearNotFound(t *testing.T) {
+func TestCreateCompany_YearNotFound(t *testing.T) {
 	actor := newActors(t)
-	companyID := createCompany(t, actor.administrator, "年度なし企業")
+	companyID := createCompanyMaster(t, actor.administrator, "年度なし企業")
 	resp := actor.sponsorshipMember.do(http.MethodPost, "/years/nonexistent/companies", map[string]any{
-		"companyId": companyID,
+		"companyMasterId": companyID,
 	})
 	expectStatus(t, resp, http.StatusNotFound)
 }
 
-func TestCreateYearlyCompany_CompanyNotFound(t *testing.T) {
+func TestCreateCompany_CompanyNotFound(t *testing.T) {
 	actor := newActors(t)
 	yearID := createYear(t, actor.administrator, "2027", festivalDate(2027, 4, 1), festivalDate(2027, 11, 30))
 	resp := actor.sponsorshipMember.do(http.MethodPost, "/years/"+yearID+"/companies", map[string]any{
-		"companyId": "nonexistent",
+		"companyMasterId": "nonexistent",
 	})
 	expectStatus(t, resp, http.StatusNotFound)
 }
 
-func TestCreateYearlyCompany_ServerFieldsIgnored(t *testing.T) {
+func TestCreateCompany_ServerFieldsIgnored(t *testing.T) {
 	actor := newActors(t)
 	// Create year first (no companies yet), then create a company, then
 	// register it manually so the auto-generation side effect does not
 	// create a duplicate.
 	yearID := createYear(t, actor.administrator, "2027", festivalDate(2027, 4, 1), festivalDate(2027, 11, 30))
-	companyID := createCompany(t, actor.administrator, "サーバ管理テスト企業")
+	companyID := createCompanyMaster(t, actor.administrator, "サーバ管理テスト企業")
 
 	resp := actor.sponsorshipMember.do(http.MethodPost, "/years/"+yearID+"/companies", map[string]any{
-		"companyId": companyID, "progress": "CONFIRMED", "phase": "PHASE_1",
+		"companyMasterId": companyID, "progress": "CONFIRMED", "phase": "PHASE_1",
 	})
 	expectStatus(t, resp, http.StatusCreated)
-	yc := decodeData[model.YearlyCompany](t, resp)
+	yc := decodeData[model.Company](t, resp)
 	if yc.Progress != "NOT_CONTACTED" {
 		t.Fatalf("progress = %s, want NOT_CONTACTED", yc.Progress)
 	}
@@ -114,37 +114,37 @@ func TestCreateYearlyCompany_ServerFieldsIgnored(t *testing.T) {
 	}
 }
 
-// --- #207: Company create/update validation ---
+// --- #207: CompanyMaster create/update validation ---
 
-func TestCreateCompany_NameRequired(t *testing.T) {
+func TestCreateCompanyMaster_NameRequired(t *testing.T) {
 	actor := newActors(t)
 	for _, name := range []string{"", "   "} {
-		resp := actor.sponsorshipMember.do(http.MethodPost, "/companies", map[string]any{"companyName": name})
+		resp := actor.sponsorshipMember.do(http.MethodPost, "/company-masters", map[string]any{"companyName": name})
 		expectStatus(t, resp, http.StatusBadRequest)
 	}
 }
 
-func TestCreateCompany_ServerFieldsIgnored(t *testing.T) {
+func TestCreateCompanyMaster_ServerFieldsIgnored(t *testing.T) {
 	actor := newActors(t)
-	resp := actor.sponsorshipMember.do(http.MethodPost, "/companies", map[string]any{
+	resp := actor.sponsorshipMember.do(http.MethodPost, "/company-masters", map[string]any{
 		"id": "injected-id", "companyName": "テスト企業",
 	})
 	expectStatus(t, resp, http.StatusCreated)
-	company := decodeData[model.Company](t, resp)
+	company := decodeData[model.CompanyMaster](t, resp)
 	if company.ID == "injected-id" {
 		t.Fatal("client-supplied id was accepted")
 	}
 }
 
-func TestUpdateCompany_PartialUpdate(t *testing.T) {
+func TestUpdateCompanyMaster_PartialUpdate(t *testing.T) {
 	actor := newActors(t)
-	companyID := createCompany(t, actor.sponsorshipMember, "部分更新テスト企業")
+	companyID := createCompanyMaster(t, actor.sponsorshipMember, "部分更新テスト企業")
 
-	resp := actor.sponsorshipMember.do(http.MethodPatch, "/companies/"+companyID, map[string]any{
+	resp := actor.sponsorshipMember.do(http.MethodPatch, "/company-masters/"+companyID, map[string]any{
 		"phoneNumber": "03-1234-5678",
 	})
 	expectStatus(t, resp, http.StatusOK)
-	updated := decodeData[model.Company](t, resp)
+	updated := decodeData[model.CompanyMaster](t, resp)
 	if updated.PhoneNumber != "03-1234-5678" {
 		t.Fatalf("phoneNumber = %q, want 03-1234-5678", updated.PhoneNumber)
 	}
@@ -153,18 +153,18 @@ func TestUpdateCompany_PartialUpdate(t *testing.T) {
 	}
 }
 
-func TestUpdateCompany_EmptyNameRejected(t *testing.T) {
+func TestUpdateCompanyMaster_EmptyNameRejected(t *testing.T) {
 	actor := newActors(t)
-	companyID := createCompany(t, actor.sponsorshipMember, "名前チェック企業")
-	resp := actor.sponsorshipMember.do(http.MethodPatch, "/companies/"+companyID, map[string]any{
+	companyID := createCompanyMaster(t, actor.sponsorshipMember, "名前チェック企業")
+	resp := actor.sponsorshipMember.do(http.MethodPatch, "/company-masters/"+companyID, map[string]any{
 		"companyName": "",
 	})
 	expectStatus(t, resp, http.StatusBadRequest)
 }
 
-func TestUpdateCompany_NotFound(t *testing.T) {
+func TestUpdateCompanyMaster_NotFound(t *testing.T) {
 	actor := newActors(t)
-	resp := actor.sponsorshipMember.do(http.MethodPatch, "/companies/nonexistent", map[string]any{
+	resp := actor.sponsorshipMember.do(http.MethodPatch, "/company-masters/nonexistent", map[string]any{
 		"phoneNumber": "000",
 	})
 	expectStatus(t, resp, http.StatusNotFound)
@@ -204,9 +204,9 @@ func TestUpdateSponsorshipMenu_NotFound(t *testing.T) {
 
 // --- #209: Assignment / Advisor validation ---
 
-func TestAssignment_YearlyCompanyNotFound(t *testing.T) {
+func TestAssignment_CompanyNotFound(t *testing.T) {
 	actor := newActors(t)
-	resp := actor.administrator.do(http.MethodPost, "/yearly-companies/nonexistent/assignments", map[string]any{
+	resp := actor.administrator.do(http.MethodPost, "/companies/nonexistent/assignments", map[string]any{
 		"userId": sponsorshipMemberID,
 	})
 	expectStatus(t, resp, http.StatusNotFound)
@@ -214,11 +214,11 @@ func TestAssignment_YearlyCompanyNotFound(t *testing.T) {
 
 func TestAssignment_UserNotFound(t *testing.T) {
 	actor := newActors(t)
-	companyID := createCompany(t, actor.administrator, "割当テスト企業")
+	companyID := createCompanyMaster(t, actor.administrator, "割当テスト企業")
 	yearID := createYear(t, actor.administrator, "2027", festivalDate(2027, 4, 1), festivalDate(2027, 11, 30))
-	ycID := loadYearlyCompany(t, yearID, companyID).ID
+	ycID := loadCompany(t, yearID, companyID).ID
 
-	resp := actor.administrator.do(http.MethodPost, "/yearly-companies/"+ycID+"/assignments", map[string]any{
+	resp := actor.administrator.do(http.MethodPost, "/companies/"+ycID+"/assignments", map[string]any{
 		"userId": "nonexistent-user",
 	})
 	expectStatus(t, resp, http.StatusNotFound)
@@ -226,15 +226,15 @@ func TestAssignment_UserNotFound(t *testing.T) {
 
 func TestAssignment_InactiveUserRejected(t *testing.T) {
 	actor := newActors(t)
-	companyID := createCompany(t, actor.administrator, "無効ユーザー割当テスト")
+	companyID := createCompanyMaster(t, actor.administrator, "無効ユーザー割当テスト")
 	yearID := createYear(t, actor.administrator, "2027", festivalDate(2027, 4, 1), festivalDate(2027, 11, 30))
-	ycID := loadYearlyCompany(t, yearID, companyID).ID
+	ycID := loadCompany(t, yearID, companyID).ID
 
 	inactiveUserID := "user-inactive"
 	createUserWithRoles(t, inactiveUserID, "SPONSORSHIP_MEMBER")
 	db.DB.Model(&model.User{}).Where("id = ?", inactiveUserID).Update("is_active", false)
 
-	resp := actor.administrator.do(http.MethodPost, "/yearly-companies/"+ycID+"/assignments", map[string]any{
+	resp := actor.administrator.do(http.MethodPost, "/companies/"+ycID+"/assignments", map[string]any{
 		"userId": inactiveUserID,
 	})
 	expectStatus(t, resp, http.StatusBadRequest)

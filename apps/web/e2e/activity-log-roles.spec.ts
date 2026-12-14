@@ -14,23 +14,23 @@ test.describe.serial("活動記録を見られるロール", () => {
 
   test("管理者が企業を登録し、担当メンバーを割り当てる", async ({ page }) => {
     await actAs(page, seedUsers.administrator)
-    await page.goto("/companies/new")
+    await page.goto("/company-masters/new")
     await page.getByLabel("会社名").fill(companyName)
     await page.getByLabel("フリガナ").fill("イーツーイーカツドウキロク")
     await page.getByRole("button", { name: "登録", exact: true }).click()
-    await expect(page).toHaveURL(/\/companies$/)
+    await expect(page).toHaveURL(/\/company-masters$/)
     const companyRow = page.getByRole("row").filter({ hasText: companyName })
-    await companyRow.getByRole("button", { name: "2026年度に登録" }).click()
-    await expect(companyRow.getByRole("button", { name: "2026年度に登録" })).toHaveCount(0)
+    await companyRow.getByRole("button", { name: "第45回年度に登録" }).click()
+    await expect(companyRow.getByRole("button", { name: "第45回年度に登録" })).toHaveCount(0)
 
-    await page.goto("/yearly-companies")
+    await page.goto("/companies")
     await page.getByPlaceholder("企業名で検索").fill(companyName)
     const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: companyName, exact: true }) })
     await row.getByText("未割当", { exact: true }).click()
     await page.getByRole("option", { name: seedUsers.sponsorshipMember.name, exact: true }).click()
     await expect(row.getByText(seedUsers.sponsorshipMember.name, { exact: true })).toBeVisible()
     detailPath = (await row.getByRole("link", { name: companyName, exact: true }).getAttribute("href")) ?? ""
-    expect(detailPath).toMatch(/^\/yearly-companies\//)
+    expect(detailPath).toMatch(/^\/companies\//)
   })
 
   for (const [user, role] of [

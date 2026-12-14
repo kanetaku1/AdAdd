@@ -49,8 +49,10 @@ func (s *YearService) Create(y *model.Year) error {
 		if precedingID != "" {
 			providedEdition := y.EditionNumber
 			copyDocumentIssuer(y, &preceding)
-			if providedEdition != nil {
+			if providedEdition != 0 {
 				y.EditionNumber = providedEdition
+			} else {
+				y.EditionNumber = preceding.EditionNumber + 1
 			}
 		}
 
@@ -63,18 +65,18 @@ func (s *YearService) Create(y *model.Year) error {
 			return err
 		}
 
-		var companies []model.Company
-		if err := tx.Find(&companies).Error; err != nil {
+		var company_masters []model.CompanyMaster
+		if err := tx.Find(&company_masters).Error; err != nil {
 			return err
 		}
 
-		for _, c := range companies {
+		for _, c := range company_masters {
 			status := "NEW"
 			if precedingID != "" {
 				var count int64
-				if err := tx.Table("yearly_companies").
-					Joins("JOIN sponsorship_contracts ON sponsorship_contracts.yearly_company_id = yearly_companies.id").
-					Where("yearly_companies.company_id = ? AND yearly_companies.year_id = ?", c.ID, precedingID).
+				if err := tx.Table("companies").
+					Joins("JOIN confirmed_sponsorships ON confirmed_sponsorships.company_id = companies.id").
+					Where("companies.company_master_id = ? AND companies.year_id = ?", c.ID, precedingID).
 					Count(&count).Error; err != nil {
 					return err
 				}
@@ -83,9 +85,9 @@ func (s *YearService) Create(y *model.Year) error {
 				}
 			}
 
-			yc := &model.YearlyCompany{
+			yc := &model.Company{
 				YearID:        y.ID,
-				CompanyID:     c.ID,
+				CompanyMasterID: c.ID,
 				CompanyStatus: status,
 				Phase:         "PHASE_3",
 				Progress:      "NOT_CONTACTED",
@@ -198,8 +200,6 @@ func (s *YearService) Update(yearID string, input UpdateYearInput) (*model.Year,
 	if input.EditionNumberSent {
 		if input.EditionNumber != nil {
 			updates["edition_number"] = *input.EditionNumber
-		} else {
-			updates["edition_number"] = nil
 		}
 	}
 	if len(updates) == 0 {

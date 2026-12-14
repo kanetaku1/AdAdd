@@ -12,24 +12,24 @@ import (
 	"gorm.io/gorm"
 )
 
-func RegisterYearlyCompanyRoutes(e *echo.Echo) {
+func RegisterCompanyRoutes(e *echo.Echo) {
 	r := e.Group("")
 	r.GET("/years/:yearId/companies", listYearlyCompanies)
-	r.GET("/yearly-companies/:id", getYearlyCompany)
-	r.GET("/yearly-companies/:id/progress", getProgress)
+	r.GET("/companies/:id", getCompany)
+	r.GET("/companies/:id/progress", getProgress)
 	// Create and updates require staff or admin
 	rStaff := e.Group("")
 	rStaff.Use(RequireRoles("SPONSORSHIP_MEMBER", "ADMINISTRATOR"))
-	rStaff.POST("/years/:yearId/companies", createYearlyCompany)
-	rStaff.PATCH("/yearly-companies/:id/company-status", updateCompanyStatus)
-	rStaff.PATCH("/yearly-companies/:id/phase", updatePhase)
-	rStaff.PATCH("/yearly-companies/:id/progress", updateProgress)
-	rStaff.PATCH("/yearly-companies/:id/company-contact", updateCompanyContact)
+	rStaff.POST("/years/:yearId/companies", createCompany)
+	rStaff.PATCH("/companies/:id/company-status", updateCompanyStatus)
+	rStaff.PATCH("/companies/:id/phase", updatePhase)
+	rStaff.PATCH("/companies/:id/progress", updateProgress)
+	rStaff.PATCH("/companies/:id/company-contact", updateCompanyContact)
 }
 
-func getYearlyCompany(c echo.Context) error {
+func getCompany(c echo.Context) error {
 	id := c.Param("id")
-	svc := service.NewYearlyCompanyService()
+	svc := service.NewCompanyService()
 	yc, err := svc.GetByID(id)
 	if err != nil {
 		return respondNotFound(c, "yearly company not found")
@@ -39,7 +39,7 @@ func getYearlyCompany(c echo.Context) error {
 
 func getProgress(c echo.Context) error {
 	id := c.Param("id")
-	svc := service.NewYearlyCompanyService()
+	svc := service.NewCompanyService()
 	yc, err := svc.GetByID(id)
 	if err != nil {
 		return respondNotFound(c, "yearly company not found")
@@ -61,7 +61,7 @@ func updateProgress(c echo.Context) error {
 	if err := ValidateProgress(body.Progress); err != nil {
 		return respondBadRequest(c, err.Error())
 	}
-	svc := service.NewYearlyCompanyService()
+	svc := service.NewCompanyService()
 	yc, err := svc.GetByID(id)
 	if err != nil {
 		return respondNotFound(c, "yearly company not found")
@@ -78,7 +78,7 @@ func updateProgress(c echo.Context) error {
 		userID = uid.(string)
 	}
 	logEntry := &model.ActivityLog{
-		YearlyCompanyID: yc.ID,
+		CompanyID: yc.ID,
 		UserID:          userID,
 		Action:          model.EventProgressUpdated,
 		Description:     label.StatusChange("進捗", label.Progress(oldVal), label.Progress(yc.Progress)),
@@ -93,7 +93,7 @@ func updateProgress(c echo.Context) error {
 
 func listYearlyCompanies(c echo.Context) error {
 	yearId := c.Param("yearId")
-	filters := model.YearlyCompanyFilters{
+	filters := model.CompanyFilters{
 		Keyword:        c.QueryParam("keyword"),
 		CompanyStatus:  c.QueryParam("companyStatus"),
 		Phase:          c.QueryParam("phase"),
@@ -110,7 +110,7 @@ func listYearlyCompanies(c echo.Context) error {
 			filters.HasContract = &v
 		}
 	}
-	svc := service.NewYearlyCompanyService()
+	svc := service.NewCompanyService()
 	list, err := svc.ListByYear(yearId, filters)
 	if err != nil {
 		return respondInternalServerError(c, err)
@@ -118,16 +118,16 @@ func listYearlyCompanies(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": list, "message": "success"})
 }
 
-func createYearlyCompany(c echo.Context) error {
+func createCompany(c echo.Context) error {
 	yearId := c.Param("yearId")
 	var req struct {
-		CompanyID string `json:"companyId"`
+		CompanyMasterID string `json:"companyMasterId"`
 	}
 	if err := c.Bind(&req); err != nil {
 		return respondRequestBodyError(c, err, "invalid request body")
 	}
-	if req.CompanyID == "" {
-		return respondBadRequest(c, "companyId is required")
+	if req.CompanyMasterID == "" {
+		return respondBadRequest(c, "companyMasterId is required")
 	}
 
 	yearRepo := repository.NewYearRepository()
@@ -135,16 +135,16 @@ func createYearlyCompany(c echo.Context) error {
 		return respondNotFound(c, "year not found")
 	}
 
-	companyRepo := repository.NewCompanyRepository()
-	if _, err := companyRepo.GetByID(req.CompanyID); err != nil {
+	companyRepo := repository.NewCompanyMasterRepository()
+	if _, err := companyRepo.GetByID(req.CompanyMasterID); err != nil {
 		return respondNotFound(c, "company not found")
 	}
 
-	yc := &model.YearlyCompany{
-		YearID:    yearId,
-		CompanyID: req.CompanyID,
+	yc := &model.Company{
+		YearID:          yearId,
+		CompanyMasterID: req.CompanyMasterID,
 	}
-	svc := service.NewYearlyCompanyService()
+	svc := service.NewCompanyService()
 	if err := svc.Create(yc); err != nil {
 		return respondInternalServerError(c, err)
 	}
@@ -162,7 +162,7 @@ func updateCompanyStatus(c echo.Context) error {
 	if err := ValidateCompanyStatus(body.CompanyStatus); err != nil {
 		return respondBadRequest(c, err.Error())
 	}
-	svc := service.NewYearlyCompanyService()
+	svc := service.NewCompanyService()
 	yc, err := svc.GetByID(id)
 	if err != nil {
 		return respondNotFound(c, "yearly company not found")
@@ -179,7 +179,7 @@ func updateCompanyStatus(c echo.Context) error {
 		userID = uid.(string)
 	}
 	logEntry := &model.ActivityLog{
-		YearlyCompanyID: yc.ID,
+		CompanyID: yc.ID,
 		UserID:          userID,
 		Action:          model.EventCompanyStatusUpdated,
 		Description:     label.StatusChange("企業ステータス", label.CompanyStatus(oldVal), label.CompanyStatus(yc.CompanyStatus)),
@@ -202,7 +202,7 @@ func updatePhase(c echo.Context) error {
 	if err := ValidatePhase(body.Phase); err != nil {
 		return respondBadRequest(c, err.Error())
 	}
-	svc := service.NewYearlyCompanyService()
+	svc := service.NewCompanyService()
 	yc, err := svc.GetByID(id)
 	if err != nil {
 		return respondNotFound(c, "yearly company not found")
@@ -219,7 +219,7 @@ func updatePhase(c echo.Context) error {
 		userID = uid.(string)
 	}
 	logEntry := &model.ActivityLog{
-		YearlyCompanyID: yc.ID,
+		CompanyID: yc.ID,
 		UserID:          userID,
 		Action:          model.EventPhaseUpdated,
 		Description:     label.StatusChange("フェーズ", label.Phase(oldVal), label.Phase(yc.Phase)),
@@ -237,7 +237,7 @@ func updateCompanyContact(c echo.Context) error {
 	if err := c.Bind(&body); err != nil {
 		return respondRequestBodyError(c, err, "invalid request body")
 	}
-	svc := service.NewYearlyCompanyService()
+	svc := service.NewCompanyService()
 	yc, err := svc.UpdateContact(id, body)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
