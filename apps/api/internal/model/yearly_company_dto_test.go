@@ -6,10 +6,10 @@ import (
 	"testing"
 )
 
-func TestYearlyCompanyResponse_AssignmentConstraint(t *testing.T) {
+func TestCompanyResponse_AssignmentConstraint(t *testing.T) {
 	// 0..1 constraint test: when there is no assigned member, it should serialize to null
 	t.Run("No Assigned Member (0)", func(t *testing.T) {
-		dto := YearlyCompanyResponse{
+		dto := CompanyResponse{
 			CompanyName:        "Test Company",
 			AssignedMemberID:   nil,
 			AssignedMemberName: nil,
@@ -30,7 +30,7 @@ func TestYearlyCompanyResponse_AssignmentConstraint(t *testing.T) {
 	t.Run("Assigned Member (1)", func(t *testing.T) {
 		memberID := "u123"
 		memberName := "Member Taro"
-		dto := YearlyCompanyResponse{
+		dto := CompanyResponse{
 			CompanyName:        "Test Company 2",
 			AssignedMemberID:   &memberID,
 			AssignedMemberName: &memberName,

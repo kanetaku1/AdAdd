@@ -11,7 +11,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog"
 import { ErrorBanner } from "@/components/query-state"
-import { uploadContractMenuToDrive } from "@/lib/data/sponsorship"
+import { uploadSponsorshipContentToDrive } from "@/lib/data/sponsorship"
 import { ensureDriveFolderStructure } from "@/lib/data/drive-folders"
 import { getErrorMessage } from "@/lib/errors"
 import { ApiError } from "@/lib/api/client"
@@ -20,7 +20,7 @@ import {
     DataCategorySelector,
     type DataCategory,
 } from "@/components/data-category-selector"
-import type { ContractMenu } from "@/types/contract-menu"
+import type { SponsorshipContent } from "@/types/sponsorship-content"
 
 type UploadMode = "auto" | "manual"
 
@@ -35,7 +35,7 @@ export function DriveUploadDialog({
     menuId: string
     open: boolean
     onOpenChange: (open: boolean) => void
-    onSuccess?: (updated: ContractMenu) => void
+    onSuccess?: (updated: SponsorshipContent) => void
     fixedCategory?: DataCategory
     title?: string
 }) {
@@ -65,7 +65,7 @@ export function DriveUploadDialog({
                 setError("フォルダの自動生成に失敗しました。手動モードをお試しください。")
                 return
             }
-            const updated = await uploadContractMenuToDrive(menuId, files, folderId, category)
+            const updated = await uploadSponsorshipContentToDrive(menuId, files, folderId, category)
             onSuccess?.(updated)
             onOpenChange(false)
         } catch (err) {
@@ -86,7 +86,7 @@ export function DriveUploadDialog({
         setBusy(true)
         setError(null)
         try {
-            const updated = await uploadContractMenuToDrive(menuId, files, folderId)
+            const updated = await uploadSponsorshipContentToDrive(menuId, files, folderId)
             onSuccess?.(updated)
             onOpenChange(false)
         } catch (err) {

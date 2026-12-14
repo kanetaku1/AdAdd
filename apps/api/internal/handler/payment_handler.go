@@ -14,13 +14,13 @@ import (
 
 func RegisterPaymentRoutes(e *echo.Echo) {
 	r := e.Group("")
-	r.GET("/contracts/:contractId/payment", getPaymentByContract)
+	r.GET("/confirmed-sponsorships/:confirmedSponsorshipId/payment", getPaymentByContract)
 	r.GET("/years/:yearId/payments", listPaymentsAcrossYear)
 
 	// Create payment records (staff or admin or finance)
 	rc := e.Group("")
 	rc.Use(RequireRoles("SPONSORSHIP_MEMBER", "ADMINISTRATOR", "FINANCE_DEPARTMENT"))
-	rc.POST("/contracts/:contractId/payment", createPayment)
+	rc.POST("/confirmed-sponsorships/:confirmedSponsorshipId/payment", createPayment)
 
 	// Only finance or admin can update payments
 	rp := e.Group("")
@@ -29,9 +29,9 @@ func RegisterPaymentRoutes(e *echo.Echo) {
 }
 
 func getPaymentByContract(c echo.Context) error {
-	contractId := c.Param("contractId")
+	confirmedSponsorshipId := c.Param("confirmedSponsorshipId")
 	svc := service.NewPaymentService()
-	p, err := svc.GetByContractID(contractId)
+	p, err := svc.GetByContractID(confirmedSponsorshipId)
 	if err != nil {
 		return respondNotFound(c, "payment not found")
 	}
@@ -120,21 +120,21 @@ func updatePayment(c echo.Context) error {
 }
 
 func createPayment(c echo.Context) error {
-	contractId := c.Param("contractId")
+	confirmedSponsorshipId := c.Param("confirmedSponsorshipId")
 
-	csvc := service.NewContractService()
-	contract, err := csvc.GetByID(contractId)
+	csvc := service.NewConfirmedSponsorshipService()
+	contract, err := csvc.GetByID(confirmedSponsorshipId)
 	if err != nil {
 		return respondNotFound(c, "contract not found")
 	}
 
 	// A goods-sponsorship-only contract, or one with no Contract Menu, has no
 	// Payment (spec/model.md#Payment).
-	contractMenus, err := service.NewContractMenuService().ListByContract(contractId)
+	sponsorshipContents, err := service.NewSponsorshipContentService().ListByContract(confirmedSponsorshipId)
 	if err != nil {
 		return respondInternalServerError(c, err)
 	}
-	if len(contractMenus) == 0 {
+	if len(sponsorshipContents) == 0 {
 		return respondConflict(c, "契約メニューがない契約には入金を登録できません")
 	}
 	if contract.TotalAmount.IsZero() {
@@ -143,12 +143,12 @@ func createPayment(c echo.Context) error {
 
 	psvc := service.NewPaymentService()
 	// check if payment already exists
-	if existing, err := psvc.GetByContractID(contractId); err == nil && existing != nil {
+	if existing, err := psvc.GetByContractID(confirmedSponsorshipId); err == nil && existing != nil {
 		return respondConflict(c, "payment already exists for this contract")
 	}
 
 	payment := &model.Payment{
-		ContractID: contractId,
+		ConfirmedSponsorshipID: confirmedSponsorshipId,
 		Amount:     contract.TotalAmount,
 		Status:     "WAITING",
 	}

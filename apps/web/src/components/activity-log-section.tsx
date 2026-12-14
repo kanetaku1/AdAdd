@@ -28,7 +28,7 @@ import {
 
 type Props = {
   logs: ActivityLog[]
-  yearlyCompanyId: string
+  companyId: string
   currentUserId: string | null
   isPastYear: boolean
   onRefresh: () => void
@@ -37,13 +37,13 @@ type Props = {
 const CONTACT_METHODS: ContactMethod[] = ["EMAIL", "PHONE", "VISIT", "OTHER"]
 
 /**
- * 活動記録 block on Yearly Company Detail
- * (spec/frontend.md#Yearly Company Detail → 活動記録).
+ * 活動記録 block on Company Detail
+ * (spec/frontend.md#Company Detail → 活動記録).
  * Collapsed by default — it is a supplementary view, not a primary one.
  */
 export function ActivityLogSection({
   logs,
-  yearlyCompanyId,
+  companyId,
   currentUserId,
   isPastYear,
   onRefresh,
@@ -75,7 +75,7 @@ export function ActivityLogSection({
         <div className="flex flex-col gap-3">
           {!isPastYear && (
             <QuickRecordForm
-              yearlyCompanyId={yearlyCompanyId}
+              companyId={companyId}
               onCreated={onRefresh}
             />
           )}
@@ -106,10 +106,10 @@ export function ActivityLogSection({
 }
 
 function QuickRecordForm({
-  yearlyCompanyId,
+  companyId,
   onCreated,
 }: {
-  yearlyCompanyId: string
+  companyId: string
   onCreated: () => void
 }) {
   const [contactMethod, setContactMethod] = useState<ContactMethod>("EMAIL")
@@ -124,7 +124,7 @@ function QuickRecordForm({
     setSubmitting(true)
     setError(null)
     try {
-      await createManualNote(yearlyCompanyId, {
+      await createManualNote(companyId, {
         contactMethod,
         message: message.trim(),
         nextContactDate: nextContactDate || null,

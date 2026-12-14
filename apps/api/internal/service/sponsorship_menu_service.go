@@ -31,7 +31,7 @@ func (s *SponsorshipMenuService) Delete(id string) error {
 	if _, err := s.repo.GetByID(id); err != nil {
 		return err
 	}
-	inUse, err := s.repo.HasContractMenus(id)
+	inUse, err := s.repo.HasSponsorshipContents(id)
 	if err != nil {
 		return err
 	}

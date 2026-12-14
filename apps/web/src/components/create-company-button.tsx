@@ -22,7 +22,7 @@ export function CreateCompanyButton() {
     <IconActionButton
       label="企業を登録"
       variant="default"
-      render={<Link href="/companies/new" />}
+      render={<Link href="/company-masters/new" />}
     >
       <Plus />
     </IconActionButton>

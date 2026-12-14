@@ -46,7 +46,7 @@ func TestEachTestStartsFromEmptyDatabase(t *testing.T) {
 			}
 
 			if err := db.DB.Exec(
-				"INSERT INTO years (id, name, start_date, end_date, is_active, created_at, updated_at) VALUES (?, ?, NOW(), NOW(), false, NOW(), NOW())",
+				"INSERT INTO years (id, name, edition_number, start_date, end_date, is_active, created_at, updated_at) VALUES (?, ?, 0, NOW(), NOW(), false, NOW(), NOW())",
 				"year-"+name, "isolation-"+name,
 			).Error; err != nil {
 				t.Fatalf("insert year: %v", err)

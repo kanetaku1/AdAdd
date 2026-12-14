@@ -11,71 +11,71 @@ import (
 	"gorm.io/gorm"
 )
 
-func RegisterContractRoutes(e *echo.Echo) {
+func RegisterConfirmedSponsorshipRoutes(e *echo.Echo) {
 	r := e.Group("")
-	r.GET("/yearly-companies/:id/contract", getContractByYearlyCompany)
+	r.GET("/companies/:id/confirmed-sponsorship", getContractByCompany)
 	rc := e.Group("")
 	rc.Use(RequireRoles("SPONSORSHIP_MEMBER", "ADMINISTRATOR"))
-	rc.POST("/yearly-companies/:id/contract", createContract)
-	rc.PATCH("/contracts/:contractId", updateContract)
+	rc.POST("/companies/:id/confirmed-sponsorship", createContract)
+	rc.PATCH("/confirmed-sponsorships/:confirmedSponsorshipId", updateContract)
 }
 
-func getContractByYearlyCompany(c echo.Context) error {
+func getContractByCompany(c echo.Context) error {
 	id := c.Param("id")
-	svc := service.NewContractService()
-	ct, err := svc.GetByYearlyCompanyID(id)
+	svc := service.NewConfirmedSponsorshipService()
+	ct, err := svc.GetByCompanyID(id)
 	if err != nil {
 		return respondNotFound(c, "contract not found")
 	}
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": ct, "message": "success"})
 }
 
-// contractMenuRequest is one Contract Menu line in Create Contract and
+// sponsorshipContentRequest is one Contract Menu line in Create Contract and
 // Add Contract Menu (spec/api.md#Add Contract Menu).
-type contractMenuRequest struct {
+type sponsorshipContentRequest struct {
 	SponsorshipMenuID  string           `json:"sponsorshipMenuId"`
 	Quantity           int              `json:"quantity"`
 	UnitPrice          *decimal.Decimal `json:"unitPrice"`
 	IsGoodsSponsorship bool             `json:"isGoodsSponsorship"`
-	ProductionType     *string          `json:"productionType"`
+	ProductionSource     *string          `json:"productionSource"`
 	Remarks            string           `json:"remarks"`
 }
 
-func (r contractMenuRequest) toInput() service.ContractMenuInput {
-	return service.ContractMenuInput{
+func (r sponsorshipContentRequest) toInput() service.SponsorshipContentInput {
+	return service.SponsorshipContentInput{
 		SponsorshipMenuID:  r.SponsorshipMenuID,
 		Quantity:           r.Quantity,
 		UnitPrice:          r.UnitPrice,
 		IsGoodsSponsorship: r.IsGoodsSponsorship,
-		ProductionType:     r.ProductionType,
+		ProductionSource:     r.ProductionSource,
 		Remarks:            r.Remarks,
 	}
 }
 
 func createContract(c echo.Context) error {
-	yearlyCompanyID := c.Param("id")
+	companyID := c.Param("id")
 	// A request-only struct: totalAmount and id are never accepted from
 	// the client (spec/api.md#Create Contract).
 	var body struct {
-		ContractDate  *model.Date           `json:"contractDate"`
+		ConfirmedDate  *model.Date           `json:"confirmedDate"`
 		Remarks       string                `json:"remarks"`
-		ContractMenus []contractMenuRequest `json:"contractMenus"`
+		SponsorshipContents []sponsorshipContentRequest `json:"sponsorshipContents"`
 	}
 	if err := c.Bind(&body); err != nil {
 		return respondRequestBodyError(c, err, "invalid request body")
 	}
 
 	input := service.ContractCreationInput{
-		YearlyCompanyID: yearlyCompanyID,
-		ContractDate:    body.ContractDate,
+		CompanyID: companyID,
+		ConfirmedDate:    body.ConfirmedDate,
 		Remarks:         body.Remarks,
-		ContractMenus:   make([]service.ContractMenuInput, 0, len(body.ContractMenus)),
+		SponsorshipContents:   make([]service.SponsorshipContentInput, 0, len(body.SponsorshipContents)),
 	}
-	for _, menu := range body.ContractMenus {
-		input.ContractMenus = append(input.ContractMenus, menu.toInput())
+	for _, menu := range body.SponsorshipContents {
+		input.SponsorshipContents = append(input.SponsorshipContents, menu.toInput())
 	}
 	actorID, _ := c.Get("userId").(string)
-	created, err := service.NewContractService().CreateWithMenus(input, actorID)
+	created, err := service.NewConfirmedSponsorshipService().CreateWithMenus(input, actorID)
 	if err != nil {
 		return respondContractWriteError(c, err)
 	}
@@ -84,7 +84,7 @@ func createContract(c echo.Context) error {
 
 func updateContract(c echo.Context) error {
 	var body struct {
-		ContractDate *model.Date `json:"contractDate"`
+		ConfirmedDate *model.Date `json:"confirmedDate"`
 		Remarks      *string     `json:"remarks"`
 	}
 	if err := c.Bind(&body); err != nil {
@@ -93,8 +93,8 @@ func updateContract(c echo.Context) error {
 	// totalAmount remains server-owned
 
 	actorID, _ := c.Get("userId").(string)
-	updated, err := service.NewContractService().Update(c.Param("contractId"), service.ContractUpdateInput{
-		ContractDate: body.ContractDate,
+	updated, err := service.NewConfirmedSponsorshipService().Update(c.Param("confirmedSponsorshipId"), service.ContractUpdateInput{
+		ConfirmedDate: body.ConfirmedDate,
 		Remarks:      body.Remarks,
 	}, actorID)
 	if err != nil {
@@ -106,19 +106,19 @@ func updateContract(c echo.Context) error {
 // respondContractWriteError maps the business errors of contract and
 // Contract Menu writes to 404 / 400 / 409 (Issue #165); anything else is 500.
 func respondContractWriteError(c echo.Context, err error) error {
-	var invalidProductionType *service.InvalidProductionTypeError
+	var invalidProductionSource *service.InvalidProductionSourceError
 	switch {
-	case errors.Is(err, service.ErrYearlyCompanyNotFound):
+	case errors.Is(err, service.ErrCompanyNotFound):
 		return respondNotFound(c, "年度別企業が見つかりません")
 	case errors.Is(err, service.ErrContractNotFound):
 		return respondNotFound(c, "契約が見つかりません")
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return respondNotFound(c, "契約メニューが見つかりません")
-	case errors.Is(err, service.ErrContractMenusRequired):
+	case errors.Is(err, service.ErrSponsorshipContentsRequired):
 		return respondBadRequest(c, "協賛メニューを1件以上指定してください")
-	case errors.As(err, &invalidProductionType):
-		return respondBadRequest(c, invalidProductionType.Message)
-	case errors.Is(err, service.ErrInvalidContractMenu):
+	case errors.As(err, &invalidProductionSource):
+		return respondBadRequest(c, invalidProductionSource.Message)
+	case errors.Is(err, service.ErrInvalidSponsorshipContent):
 		return respondBadRequest(c, "契約メニューの入力が不正です: "+err.Error())
 	case errors.Is(err, service.ErrSponsorshipMenuNotFound):
 		return respondBadRequest(c, "協賛メニューが見つかりません: "+err.Error())

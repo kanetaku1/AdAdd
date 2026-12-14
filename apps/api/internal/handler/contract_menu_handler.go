@@ -20,64 +20,60 @@ import (
 	"gorm.io/gorm"
 )
 
-type ContractMenuDriveOperator interface {
+type SponsorshipContentDriveOperator interface {
 	UploadFile(ctx context.Context, folderId, rootFolderId, suffix, originalExt, providedMimeType string, fileContent io.Reader) (*drive.File, error)
 	UploadFileWithName(ctx context.Context, folderId, fullName, originalExt, providedMimeType string, fileContent io.Reader) (*drive.File, error)
 	TrashFile(context.Context, string) error
 	CountFilesWithName(ctx context.Context, folderID, name string) (int, error)
 }
 
-var newContractMenuDriveOperator = func() ContractMenuDriveOperator {
+var newSponsorshipContentDriveOperator = func() SponsorshipContentDriveOperator {
 	return service.NewDriveService()
 }
 
-// SetContractMenuDriveOperatorFactory wires the Drive dependency. Production
+// SetSponsorshipContentDriveOperatorFactory wires the Drive dependency. Production
 // uses the dedicated-account service above; integration tests inject a fake.
-func SetContractMenuDriveOperatorFactory(factory func() ContractMenuDriveOperator) {
-	newContractMenuDriveOperator = factory
+func SetSponsorshipContentDriveOperatorFactory(factory func() SponsorshipContentDriveOperator) {
+	newSponsorshipContentDriveOperator = factory
 }
 
-func RegisterContractMenuRoutes(e *echo.Echo) {
+func RegisterSponsorshipContentRoutes(e *echo.Echo) {
 	r := e.Group("")
-	r.GET("/contracts/:contractId/menus", listContractMenus)
-	r.GET("/contract-menus/:id/production/files", listContractMenuFiles)
-	r.GET("/contract-menus/:id/review-workflow", getContractMenuReviewWorkflow)
-	// staff and admin manage contract menus — create/update only
+	r.GET("/confirmed-sponsorships/:confirmedSponsorshipId/sponsorship-contents", listSponsorshipContents)
+	r.GET("/sponsorship-contents/:id/production/files", listSponsorshipContentFiles)
+	r.GET("/sponsorship-contents/:id/review-workflow", getSponsorshipContentReviewWorkflow)
 	rStaff := e.Group("")
 	rStaff.Use(RequireRoles("SPONSORSHIP_MEMBER", "ADMINISTRATOR"))
-	rStaff.POST("/contracts/:contractId/menus", addContractMenu)
-	rStaff.PATCH("/contract-menus/:id", updateContractMenuDetails)
+	rStaff.POST("/confirmed-sponsorships/:confirmedSponsorshipId/sponsorship-contents", addSponsorshipContent)
+	rStaff.PATCH("/sponsorship-contents/:id", updateSponsorshipContentDetails)
 
 	rAdvertisementManager := e.Group("")
 	rAdvertisementManager.Use(RequireRoles("ADVERTISEMENT_MANAGER", "ADMINISTRATOR"))
-	rAdvertisementManager.PATCH("/contract-menus/:id/status", updateContractMenuStatus)
-	rAdvertisementManager.PATCH("/contract-menus/:id/production-department", updateContractMenuProductionDepartment)
-	rAdvertisementManager.POST("/contract-menus/:id/submissions/:submissionId/review", reviewContractMenuSubmission)
+	rAdvertisementManager.PATCH("/sponsorship-contents/:id/status", updateSponsorshipContentStatus)
+	rAdvertisementManager.PATCH("/sponsorship-contents/:id/production-department", updateSponsorshipContentProductionDepartment)
+	rAdvertisementManager.POST("/sponsorship-contents/:id/submissions/:submissionId/review", reviewAdDataSubmission)
 
 	rFileWrite := e.Group("")
 	rFileWrite.Use(RequireRoles("SPONSORSHIP_MEMBER", "ADVISOR", "ADVERTISEMENT_MANAGER", "ADMINISTRATOR"))
-	rFileWrite.PATCH("/contract-menus/:id/production", uploadContractMenuProduction)
-	rFileWrite.POST("/contract-menus/:id/drive-upload", driveUploadContractMenu)
-	rFileWrite.POST("/contract-menus/:id/production/files", addContractMenuFiles)
-	rFileWrite.PATCH("/contract-menus/:id/production/files/:fileId", updateContractMenuFile)
-	rFileWrite.POST("/contract-menus/:id/drive-folder", ensureDriveFolder)
+	rFileWrite.PATCH("/sponsorship-contents/:id/production", uploadSponsorshipContentProduction)
+	rFileWrite.POST("/sponsorship-contents/:id/drive-upload", driveUploadSponsorshipContent)
+	rFileWrite.POST("/sponsorship-contents/:id/production/files", addSponsorshipContentFiles)
+	rFileWrite.PATCH("/sponsorship-contents/:id/production/files/:fileId", updateSponsorshipContentFile)
+	rFileWrite.POST("/sponsorship-contents/:id/drive-folder", ensureDriveFolder)
 
 	rFileDelete := e.Group("")
 	rFileDelete.Use(RequireRoles("SPONSORSHIP_MEMBER", "ADVISOR", "ADVERTISEMENT_MANAGER", "ADMINISTRATOR"))
-	rFileDelete.DELETE("/contract-menus/:id/production/files/:fileId", deleteContractMenuFile)
-	// Compatibility for the path used by the first multiple-file prototype.
-	rFileDelete.DELETE("/contract-menus/:id/files/:fileId", deleteContractMenuFile)
+	rFileDelete.DELETE("/sponsorship-contents/:id/production/files/:fileId", deleteSponsorshipContentFile)
+	rFileDelete.DELETE("/sponsorship-contents/:id/files/:fileId", deleteSponsorshipContentFile)
 
-	// Deletion is Administrator-only system-wide (spec/api.md#Authorization
-	// Matrix) — Sponsorship Member's "manage menus" access stops at update.
 	rAdmin := e.Group("")
 	rAdmin.Use(RequireRoles("ADMINISTRATOR"))
-	rAdmin.DELETE("/contract-menus/:id", deleteContractMenu)
+	rAdmin.DELETE("/sponsorship-contents/:id", deleteSponsorshipContent)
 
-	r.GET("/years/:yearId/contract-menus", listContractMenusAcrossYear)
+	r.GET("/years/:yearId/sponsorship-contents", listSponsorshipContentsAcrossYear)
 }
 
-func listContractMenusAcrossYear(c echo.Context) error {
+func listSponsorshipContentsAcrossYear(c echo.Context) error {
 	yearId := c.Param("yearId")
 	filters := make(map[string]interface{})
 
@@ -90,8 +86,8 @@ func listContractMenusAcrossYear(c echo.Context) error {
 	if q := c.QueryParam("status"); q != "" {
 		filters["status"] = q
 	}
-	if q := c.QueryParam("productionType"); q != "" {
-		filters["productionType"] = q
+	if q := c.QueryParam("productionSource"); q != "" {
+		filters["productionSource"] = q
 	}
 	if q := c.QueryParam("productionDepartment"); q != "" {
 		if !service.IsProductionDepartment(q) {
@@ -100,39 +96,39 @@ func listContractMenusAcrossYear(c echo.Context) error {
 		filters["productionDepartment"] = q
 	}
 
-	svc := service.NewContractMenuService()
+	svc := service.NewSponsorshipContentService()
 	list, err := svc.ListAcrossYear(yearId, filters)
 	if err != nil {
 		return respondInternalServerError(c, err)
 	}
 	for i := range list {
-		applyContractMenuCapabilities(c, &list[i].ContractMenu)
+		applySponsorshipContentCapabilities(c, &list[i].SponsorshipContent)
 	}
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": list, "message": "success"})
 }
 
-func listContractMenus(c echo.Context) error {
-	contractId := c.Param("contractId")
-	svc := service.NewContractMenuService()
-	list, err := svc.ListByContract(contractId)
+func listSponsorshipContents(c echo.Context) error {
+	confirmedSponsorshipId := c.Param("confirmedSponsorshipId")
+	svc := service.NewSponsorshipContentService()
+	list, err := svc.ListByContract(confirmedSponsorshipId)
 	if err != nil {
 		return respondInternalServerError(c, err)
 	}
 	for i := range list {
-		applyContractMenuCapabilities(c, &list[i])
+		applySponsorshipContentCapabilities(c, &list[i])
 	}
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": list, "message": "success"})
 }
 
-func addContractMenu(c echo.Context) error {
-	var body contractMenuRequest
+func addSponsorshipContent(c echo.Context) error {
+	var body sponsorshipContentRequest
 	if err := c.Bind(&body); err != nil {
 		return respondRequestBodyError(c, err, "invalid request body")
 	}
 
 	userID, _ := c.Get("userId").(string)
-	svc := service.NewContractMenuService()
-	created, err := svc.Add(c.Param("contractId"), body.toInput(), userID)
+	svc := service.NewSponsorshipContentService()
+	created, err := svc.Add(c.Param("confirmedSponsorshipId"), body.toInput(), userID)
 	if err != nil {
 		return respondContractWriteError(c, err)
 	}
@@ -140,19 +136,19 @@ func addContractMenu(c echo.Context) error {
 	if err != nil {
 		return respondInternalServerError(c, err)
 	}
-	applyContractMenuCapabilities(c, created)
+	applySponsorshipContentCapabilities(c, created)
 	return c.JSON(http.StatusCreated, map[string]interface{}{"data": created, "message": "created"})
 }
 
-func deleteContractMenu(c echo.Context) error {
+func deleteSponsorshipContent(c echo.Context) error {
 	userID, _ := c.Get("userId").(string)
-	if err := service.NewContractMenuService().Delete(c.Param("id"), userID); err != nil {
+	if err := service.NewSponsorshipContentService().Delete(c.Param("id"), userID); err != nil {
 		return respondContractWriteError(c, err)
 	}
 	return c.JSON(http.StatusOK, map[string]interface{}{"message": "deleted"})
 }
 
-func updateContractMenuStatus(c echo.Context) error {
+func updateSponsorshipContentStatus(c echo.Context) error {
 	id := c.Param("id")
 	var body struct {
 		Status                    string `json:"status"`
@@ -162,10 +158,10 @@ func updateContractMenuStatus(c echo.Context) error {
 		return respondRequestBodyError(c, err, "invalid request body")
 	}
 	// validate status
-	if err := ValidateContractMenuStatus(body.Status); err != nil {
+	if err := ValidateSponsorshipContentStatus(body.Status); err != nil {
 		return respondBadRequest(c, err.Error())
 	}
-	svc := service.NewContractMenuService()
+	svc := service.NewSponsorshipContentService()
 	if _, err := svc.GetByID(id); err != nil {
 		return respondNotFound(c, "contract menu not found")
 	}
@@ -180,7 +176,7 @@ func updateContractMenuStatus(c echo.Context) error {
 		if errors.Is(err, service.ErrSubmittedStateConflict) {
 			return respondConflict(c, err.Error())
 		}
-		if errors.Is(err, service.ErrInvalidContractMenuStatus) {
+		if errors.Is(err, service.ErrInvalidSponsorshipContentStatus) {
 			return respondConflict(c, err.Error())
 		}
 		if errors.Is(err, service.ErrAutomaticStatusConfirmationRequired) {
@@ -192,11 +188,11 @@ func updateContractMenuStatus(c echo.Context) error {
 	if err != nil {
 		return respondInternalServerError(c, err)
 	}
-	applyContractMenuCapabilities(c, cm)
+	applySponsorshipContentCapabilities(c, cm)
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": cm, "message": "updated"})
 }
 
-func updateContractMenuProductionDepartment(c echo.Context) error {
+func updateSponsorshipContentProductionDepartment(c echo.Context) error {
 	var body struct {
 		ProductionDepartment optionalString `json:"productionDepartment"`
 	}
@@ -211,7 +207,7 @@ func updateContractMenuProductionDepartment(c echo.Context) error {
 		return respondBadRequest(c, "invalid productionDepartment")
 	}
 
-	svc := service.NewContractMenuService()
+	svc := service.NewSponsorshipContentService()
 	menu, err := svc.PatchProductionDepartment(c.Param("id"), body.ProductionDepartment.Value)
 	if err != nil {
 		switch {
@@ -226,11 +222,11 @@ func updateContractMenuProductionDepartment(c echo.Context) error {
 			return respondInternalServerError(c, err)
 		}
 	}
-	applyContractMenuCapabilities(c, menu)
+	applySponsorshipContentCapabilities(c, menu)
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": menu, "message": "updated"})
 }
 
-func uploadContractMenuProduction(c echo.Context) error {
+func uploadSponsorshipContentProduction(c echo.Context) error {
 	id := c.Param("id")
 	var body struct {
 		DriveFolderUrl *string `json:"driveFolderUrl"`
@@ -240,25 +236,25 @@ func uploadContractMenuProduction(c echo.Context) error {
 	if err := c.Bind(&body); err != nil {
 		return respondRequestBodyError(c, err, "invalid request body")
 	}
-	svc := service.NewContractMenuService()
-	var file *service.ContractMenuDriveFileInput
+	svc := service.NewSponsorshipContentService()
+	var file *service.AdDataFileInput
 	if body.DriveFolderUrl != nil {
 		name := "資料"
 		if body.DriveFileName != nil {
 			name = *body.DriveFileName
 		}
-		file = &service.ContractMenuDriveFileInput{DriveURL: *body.DriveFolderUrl, DriveFileName: name}
+		file = &service.AdDataFileInput{DriveURL: *body.DriveFolderUrl, DriveFileName: name}
 	}
 	userID, _ := c.Get("userId").(string)
 	cm, err := svc.UpdateLegacyProduction(id, body.Remarks, file, userID)
 	if err != nil {
-		return respondContractMenuFileError(c, err)
+		return respondSponsorshipContentFileError(c, err)
 	}
-	applyContractMenuCapabilities(c, cm)
+	applySponsorshipContentCapabilities(c, cm)
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": cm, "message": "updated"})
 }
 
-func driveUploadContractMenu(c echo.Context) error {
+func driveUploadSponsorshipContent(c echo.Context) error {
 	id := c.Param("id")
 
 	form, err := c.MultipartForm()
@@ -276,16 +272,16 @@ func driveUploadContractMenu(c echo.Context) error {
 		return respondBadRequest(c, "file or files is required")
 	}
 
-	// Get ContractMenu to obtain suffix (ProductionType)
-	menuSvc := service.NewContractMenuService()
+	// Get SponsorshipContent to obtain suffix (ProductionSource)
+	menuSvc := service.NewSponsorshipContentService()
 	cm, err := menuSvc.GetByID(id)
 	if err != nil {
 		return respondNotFound(c, "contract menu not found")
 	}
 	if err := menuSvc.EnsureFilesWritable(id); err != nil {
-		return respondContractMenuFileError(c, err)
+		return respondSponsorshipContentFileError(c, err)
 	}
-	if cm.ProductionType != nil && *cm.ProductionType == "INTERNAL" && category == "完成" {
+	if cm.ProductionSource != nil && *cm.ProductionSource == "INTERNAL" && category == "完成" {
 		roles, _ := c.Get("userRoles").([]string)
 		if !hasAnyRole(roles, "ADVERTISEMENT_MANAGER", "ADMINISTRATOR") {
 			return respondForbidden(c, "only Advertisement Manager may upload final artwork")
@@ -297,17 +293,18 @@ func driveUploadContractMenu(c echo.Context) error {
 
 	// Resolve naming context: company name, sponsorship menu name, edition number
 	companyName := "不明な企業"
-	var editionNumber *int
+	var editionNumber int
 	var sponsorshipMenuName string
 
-	csvc := service.NewContractService()
-	if contract, err := csvc.GetByID(cm.ContractID); err == nil {
-		ycsvc := service.NewYearlyCompanyService()
-		if yc, err := ycsvc.GetByID(contract.YearlyCompanyID); err == nil {
+	csvc := service.NewConfirmedSponsorshipService()
+	if contract, err := csvc.GetByID(cm.ConfirmedSponsorshipID); err == nil {
+		ycsvc := service.NewCompanyService()
+		if yc, err := ycsvc.GetByID(contract.CompanyID); err == nil {
 			companyName = yc.CompanyName
 			yearSvc := service.NewYearService()
 			if year, err := yearSvc.GetByID(yc.YearID); err == nil {
 				editionNumber = year.EditionNumber
+
 			}
 		}
 	}
@@ -317,10 +314,10 @@ func driveUploadContractMenu(c echo.Context) error {
 		sponsorshipMenuName = sm.Name
 	}
 
-	fullName := buildDriveFileName(editionNumber, companyName, sponsorshipMenuName, cm.ProductionType, category)
+	fullName := buildDriveFileName(editionNumber, companyName, sponsorshipMenuName, cm.ProductionSource, category)
 
-	driveSvc := newContractMenuDriveOperator()
-	inputs := make([]service.ContractMenuDriveFileInput, 0, len(fileHeaders))
+	driveSvc := newSponsorshipContentDriveOperator()
+	inputs := make([]service.AdDataFileInput, 0, len(fileHeaders))
 	fileNames := make([]string, 0, len(fileHeaders))
 	for i, fileHeader := range fileHeaders {
 		file, err := fileHeader.Open()
@@ -366,7 +363,7 @@ func driveUploadContractMenu(c echo.Context) error {
 			return respondDriveOperationError(c, service.ErrDriveFileIDMissing)
 		}
 		driveFileID := uploadedFile.Id
-		inputs = append(inputs, service.ContractMenuDriveFileInput{
+		inputs = append(inputs, service.AdDataFileInput{
 			DriveFileID:   &driveFileID,
 			DriveURL:      uploadedFile.WebViewLink,
 			DriveFileName: uploadedFile.Name,
@@ -378,9 +375,9 @@ func driveUploadContractMenu(c echo.Context) error {
 	cm, err = menuSvc.AddUploadedFilesWithCategory(id, folderId, category, inputs, userID)
 	if err != nil {
 		cleanupUploadedDriveFiles(c.Request().Context(), driveSvc, inputs)
-		return respondContractMenuFileError(c, err)
+		return respondSponsorshipContentFileError(c, err)
 	}
-	applyContractMenuCapabilities(c, cm)
+	applySponsorshipContentCapabilities(c, cm)
 
 	return c.JSON(http.StatusOK, map[string]interface{}{
 		"message":   "upload successful",
@@ -392,7 +389,7 @@ func driveUploadContractMenu(c echo.Context) error {
 
 // cleanupUploadedDriveFiles is a best-effort compensation for a request that
 // uploaded Drive bodies but could not commit their AdAdd references.
-func cleanupUploadedDriveFiles(ctx context.Context, driveSvc ContractMenuDriveOperator, inputs []service.ContractMenuDriveFileInput) {
+func cleanupUploadedDriveFiles(ctx context.Context, driveSvc SponsorshipContentDriveOperator, inputs []service.AdDataFileInput) {
 	for _, input := range inputs {
 		if input.DriveFileID == nil || strings.TrimSpace(*input.DriveFileID) == "" {
 			continue
@@ -401,13 +398,13 @@ func cleanupUploadedDriveFiles(ctx context.Context, driveSvc ContractMenuDriveOp
 	}
 }
 
-func updateContractMenuDetails(c echo.Context) error {
+func updateSponsorshipContentDetails(c echo.Context) error {
 	id := c.Param("id")
 	var body struct {
 		Quantity           *int             `json:"quantity"`
 		UnitPrice          *decimal.Decimal `json:"unitPrice"`
 		IsGoodsSponsorship *bool            `json:"isGoodsSponsorship"`
-		ProductionType     optionalString   `json:"productionType"`
+		ProductionSource     optionalString   `json:"productionSource"`
 	}
 	if err := c.Bind(&body); err != nil {
 		return respondRequestBodyError(c, err, "invalid request body")
@@ -420,10 +417,10 @@ func updateContractMenuDetails(c echo.Context) error {
 	}
 
 	userID, _ := c.Get("userId").(string)
-	svc := service.NewContractMenuService()
-	updated, err := svc.PatchDetails(id, body.Quantity, body.UnitPrice, body.IsGoodsSponsorship, service.ProductionTypeChange{
-		Sent:  body.ProductionType.Sent,
-		Value: body.ProductionType.Value,
+	svc := service.NewSponsorshipContentService()
+	updated, err := svc.PatchDetails(id, body.Quantity, body.UnitPrice, body.IsGoodsSponsorship, service.ProductionSourceChange{
+		Sent:  body.ProductionSource.Sent,
+		Value: body.ProductionSource.Value,
 	}, userID)
 	if err != nil {
 		return respondContractWriteError(c, err)
@@ -433,19 +430,19 @@ func updateContractMenuDetails(c echo.Context) error {
 	if err != nil {
 		return respondInternalServerError(c, err)
 	}
-	applyContractMenuCapabilities(c, updated)
+	applySponsorshipContentCapabilities(c, updated)
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": updated, "message": "updated"})
 }
 
-func listContractMenuFiles(c echo.Context) error {
-	files, err := service.NewContractMenuService().ListFiles(c.Param("id"))
+func listSponsorshipContentFiles(c echo.Context) error {
+	files, err := service.NewSponsorshipContentService().ListFiles(c.Param("id"))
 	if err != nil {
-		return respondContractMenuFileError(c, err)
+		return respondSponsorshipContentFileError(c, err)
 	}
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": files, "message": "success"})
 }
 
-func addContractMenuFiles(c echo.Context) error {
+func addSponsorshipContentFiles(c echo.Context) error {
 	var body struct {
 		Files []struct {
 			DriveFileID   *string `json:"driveFileId"`
@@ -456,24 +453,24 @@ func addContractMenuFiles(c echo.Context) error {
 	if err := c.Bind(&body); err != nil {
 		return respondRequestBodyError(c, err, "invalid request body")
 	}
-	inputs := make([]service.ContractMenuDriveFileInput, 0, len(body.Files))
+	inputs := make([]service.AdDataFileInput, 0, len(body.Files))
 	for _, file := range body.Files {
-		inputs = append(inputs, service.ContractMenuDriveFileInput{
+		inputs = append(inputs, service.AdDataFileInput{
 			DriveFileID:   file.DriveFileID,
 			DriveURL:      file.DriveURL,
 			DriveFileName: file.DriveFileName,
 		})
 	}
 	userID, _ := c.Get("userId").(string)
-	cm, err := service.NewContractMenuService().AddFiles(c.Param("id"), inputs, userID)
+	cm, err := service.NewSponsorshipContentService().AddFiles(c.Param("id"), inputs, userID)
 	if err != nil {
-		return respondContractMenuFileError(c, err)
+		return respondSponsorshipContentFileError(c, err)
 	}
-	applyContractMenuCapabilities(c, cm)
+	applySponsorshipContentCapabilities(c, cm)
 	return c.JSON(http.StatusCreated, map[string]interface{}{"data": cm, "message": "created"})
 }
 
-func updateContractMenuFile(c echo.Context) error {
+func updateSponsorshipContentFile(c echo.Context) error {
 	var body struct {
 		DriveURL      *string `json:"driveUrl"`
 		DriveFileName *string `json:"driveFileName"`
@@ -481,20 +478,20 @@ func updateContractMenuFile(c echo.Context) error {
 	if err := c.Bind(&body); err != nil {
 		return respondRequestBodyError(c, err, "invalid request body")
 	}
-	file, err := service.NewContractMenuService().UpdateFile(
+	file, err := service.NewSponsorshipContentService().UpdateFile(
 		c.Param("id"), c.Param("fileId"), body.DriveURL, body.DriveFileName,
 	)
 	if err != nil {
-		return respondContractMenuFileError(c, err)
+		return respondSponsorshipContentFileError(c, err)
 	}
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": file, "message": "updated"})
 }
 
-func deleteContractMenuFile(c echo.Context) error {
-	menuSvc := service.NewContractMenuService()
+func deleteSponsorshipContentFile(c echo.Context) error {
+	menuSvc := service.NewSponsorshipContentService()
 	file, err := menuSvc.GetFileForDeletion(c.Param("id"), c.Param("fileId"))
 	if err != nil {
-		return respondContractMenuFileError(c, err)
+		return respondSponsorshipContentFileError(c, err)
 	}
 	driveFileID := ""
 	if file.DriveFileID != nil {
@@ -506,15 +503,15 @@ func deleteContractMenuFile(c echo.Context) error {
 			return respondConflict(c, "Google DriveのファイルIDを特定できないため削除できません")
 		}
 	}
-	if err := newContractMenuDriveOperator().TrashFile(c.Request().Context(), driveFileID); err != nil {
+	if err := newSponsorshipContentDriveOperator().TrashFile(c.Request().Context(), driveFileID); err != nil {
 		return respondDriveOperationError(c, err)
 	}
 	userID, _ := c.Get("userId").(string)
 	cm, err := menuSvc.DeleteFile(c.Param("id"), c.Param("fileId"), driveFileID, userID)
 	if err != nil {
-		return respondContractMenuFileError(c, err)
+		return respondSponsorshipContentFileError(c, err)
 	}
-	applyContractMenuCapabilities(c, cm)
+	applySponsorshipContentCapabilities(c, cm)
 	return c.JSON(http.StatusOK, map[string]interface{}{"data": cm, "message": "deleted"})
 }
 
@@ -528,7 +525,7 @@ func respondDriveOperationError(c echo.Context, err error) error {
 	return respondDriveUnavailable(c, http.StatusBadGateway, "Google Driveの操作に失敗しました。AdAddの資料は変更されていません")
 }
 
-func respondContractMenuFileError(c echo.Context, err error) error {
+func respondSponsorshipContentFileError(c echo.Context, err error) error {
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return respondNotFound(c, "contract menu or file not found")
@@ -541,7 +538,7 @@ func respondContractMenuFileError(c echo.Context, err error) error {
 	}
 }
 
-func applyContractMenuCapabilities(c echo.Context, cm *model.ContractMenu) {
+func applySponsorshipContentCapabilities(c echo.Context, cm *model.SponsorshipContent) {
 	roles, _ := c.Get("userRoles").([]string)
 	canUpload := hasAnyRole(roles, "SPONSORSHIP_MEMBER", "ADVISOR", "ADVERTISEMENT_MANAGER", "ADMINISTRATOR")
 	canDelete := hasAnyRole(roles, "SPONSORSHIP_MEMBER", "ADVISOR", "ADVERTISEMENT_MANAGER", "ADMINISTRATOR")
@@ -576,20 +573,20 @@ func ensureDriveFolder(c echo.Context) error {
 		return respondBadRequest(c, "category is required")
 	}
 
-	menuSvc := service.NewContractMenuService()
+	menuSvc := service.NewSponsorshipContentService()
 	cm, err := menuSvc.GetByID(id)
 	if err != nil {
 		return respondNotFound(c, "contract menu not found")
 	}
 
-	contractSvc := service.NewContractService()
-	contract, err := contractSvc.GetByID(cm.ContractID)
+	contractSvc := service.NewConfirmedSponsorshipService()
+	contract, err := contractSvc.GetByID(cm.ConfirmedSponsorshipID)
 	if err != nil {
 		return respondNotFound(c, "contract not found")
 	}
 
-	ycSvc := service.NewYearlyCompanyService()
-	yc, err := ycSvc.GetByID(contract.YearlyCompanyID)
+	ycSvc := service.NewCompanyService()
+	yc, err := ycSvc.GetByID(contract.CompanyID)
 	if err != nil {
 		return respondNotFound(c, "yearly company not found")
 	}
@@ -623,15 +620,15 @@ func ensureDriveFolder(c echo.Context) error {
 	return c.JSON(http.StatusOK, result)
 }
 
-func buildDriveFileName(editionNumber *int, companyName, sponsorshipMenuName string, productionType *string, category string) string {
+func buildDriveFileName(editionNumber int, companyName, sponsorshipMenuName string, productionSource *string, category string) string {
 	var base string
-	if editionNumber != nil {
-		base = fmt.Sprintf("%d_%s_%s", *editionNumber, companyName, sponsorshipMenuName)
+	if editionNumber != 0 {
+		base = fmt.Sprintf("%d_%s_%s", editionNumber, companyName, sponsorshipMenuName)
 	} else {
 		base = fmt.Sprintf("%s_%s", companyName, sponsorshipMenuName)
 	}
-	if productionType != nil {
-		base += "_" + label.ProductionType(*productionType)
+	if productionSource != nil {
+		base += "_" + label.ProductionSource(*productionSource)
 	}
 	if category != "" {
 		base += "_" + category

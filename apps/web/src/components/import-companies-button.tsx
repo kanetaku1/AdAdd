@@ -9,7 +9,7 @@ import {
   COMPANY_CSV_HEADERS,
   type CompanyImportRow,
 } from "@/lib/data/companies"
-import { COMPANY_STATUS_LABEL } from "@/lib/yearly-company-labels"
+import { COMPANY_STATUS_LABEL } from "@/lib/company-labels"
 
 const ALLOWED_ROLES = ["SPONSORSHIP_MEMBER", "ADMINISTRATOR"]
 

@@ -9,29 +9,29 @@ import (
 	"gorm.io/gorm"
 )
 
-type CompanyService struct {
-	repo *repository.CompanyRepository
+type CompanyMasterService struct {
+	repo *repository.CompanyMasterRepository
 }
 
-func NewCompanyService() *CompanyService {
-	return &CompanyService{repo: repository.NewCompanyRepository()}
+func NewCompanyMasterService() *CompanyMasterService {
+	return &CompanyMasterService{repo: repository.NewCompanyMasterRepository()}
 }
 
-func (s *CompanyService) ListAll(keyword string) ([]model.Company, error) {
+func (s *CompanyMasterService) ListAll(keyword string) ([]model.CompanyMaster, error) {
 	return s.repo.ListAll(keyword)
 }
 
-func (s *CompanyService) Create(c *model.Company) error {
+func (s *CompanyMasterService) Create(c *model.CompanyMaster) error {
 	return s.repo.Create(c)
 }
 
-func (s *CompanyService) GetByID(id string) (*model.Company, error) {
+func (s *CompanyMasterService) GetByID(id string) (*model.CompanyMaster, error) {
 	return s.repo.GetByID(id)
 }
 
 // UpdateColumns writes only the given columns and returns the Company as
 // stored. An empty changes map is a no-op.
-func (s *CompanyService) UpdateColumns(id string, changes map[string]interface{}) (*model.Company, error) {
+func (s *CompanyMasterService) UpdateColumns(id string, changes map[string]interface{}) (*model.CompanyMaster, error) {
 	if _, err := s.repo.GetByID(id); err != nil {
 		return nil, err
 	}
@@ -62,7 +62,7 @@ type CompanyCsvRow struct {
 // CompanyStatus is the status its Yearly Company gets in the active Year;
 // empty when no Year is active (spec/api.md#Bulk Import Companies).
 type CompanyImportRow struct {
-	model.Company
+	model.CompanyMaster
 	CompanyStatus string `json:"companyStatus,omitempty"`
 }
 
@@ -72,7 +72,7 @@ const (
 	previousYearContractNo  = "なし"
 )
 
-func (s *CompanyService) BulkImport(rows []CompanyCsvRow, dryRun bool) (*model.BulkResult, error) {
+func (s *CompanyMasterService) BulkImport(rows []CompanyCsvRow, dryRun bool) (*model.BulkResult, error) {
 	result := &model.BulkResult{
 		TotalCount:     len(rows),
 		SuccessCount:   0,
@@ -115,7 +115,7 @@ func (s *CompanyService) BulkImport(rows []CompanyCsvRow, dryRun bool) (*model.B
 
 		csvCompanyMap[row.CompanyName] = true
 		importRow := &CompanyImportRow{
-			Company: model.Company{
+			CompanyMaster: model.CompanyMaster{
 				CompanyName:          row.CompanyName,
 				CompanyNameKana:      row.CompanyNameKana,
 				PostalCode:           row.PostalCode,
@@ -143,20 +143,20 @@ func (s *CompanyService) BulkImport(rows []CompanyCsvRow, dryRun bool) (*model.B
 		// All or nothing: a success response means every row was created.
 		err := db.WithTx(func(tx *gorm.DB) error {
 			for _, r := range validRows {
-				if err := tx.Create(&r.Company).Error; err != nil {
+				if err := tx.Create(&r.CompanyMaster).Error; err != nil {
 					return err
 				}
 				if activeYear == nil {
 					continue
 				}
-				yc := &model.YearlyCompany{
+				yc := &model.Company{
 					YearID:        activeYear.ID,
-					CompanyID:     r.Company.ID,
+					CompanyMasterID: r.CompanyMaster.ID,
 					CompanyStatus: r.CompanyStatus,
 					Phase:         "PHASE_3",
 					Progress:      "NOT_CONTACTED",
 				}
-				model.CopyContactFromCompany(yc, &r.Company)
+				model.CopyContactFromCompany(yc, &r.CompanyMaster)
 				if err := tx.Create(yc).Error; err != nil {
 					return err
 				}
@@ -180,7 +180,7 @@ func (s *CompanyService) BulkImport(rows []CompanyCsvRow, dryRun bool) (*model.B
 // Company — its sponsorship history must not be lost (spec/api.md#Delete Company).
 var ErrCompanyInUse = errors.New("company has yearly companies")
 
-func (s *CompanyService) Delete(id string) error {
+func (s *CompanyMasterService) Delete(id string) error {
 	if _, err := s.repo.GetByID(id); err != nil {
 		return err
 	}

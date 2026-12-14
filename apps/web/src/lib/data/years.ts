@@ -25,7 +25,7 @@ function mapApiYear(raw: ApiYear): Year {
     startDate: raw.startDate.slice(0, 10),
     endDate: raw.endDate.slice(0, 10),
     isActive: raw.isActive,
-    editionNumber: raw.editionNumber ?? null,
+    editionNumber: raw.editionNumber ?? 0,
     issuerName: raw.issuerName,
     issuerPostalCode: raw.issuerPostalCode,
     issuerAddressLine1: raw.issuerAddressLine1,
@@ -49,14 +49,14 @@ export async function listYears(): Promise<Year[]> {
 
 /**
  * Creates a Year and makes it the active one. The backend bulk-generates a
- * Yearly Company for every existing Company as a side effect (spec/api.md
+ * Company for every existing Company as a side effect (spec/api.md
  * → Create Year); the mock branch mirrors that via addYear/registerCompanyToYear.
  */
 export async function createYear(input: {
   name: string
   startDate: string
   endDate: string
-  editionNumber?: number | null
+  editionNumber: number
 }): Promise<Year> {
   if (isApiEnabled()) {
     const raw = await apiFetch<ApiYear>("/years", {
@@ -73,7 +73,7 @@ export async function createYear(input: {
 
 export async function updateYear(
   yearId: string,
-  input: { name?: string; startDate?: string; endDate?: string; editionNumber?: number | null }
+  input: { name?: string; startDate?: string; endDate?: string; editionNumber?: number }
 ): Promise<Year> {
   if (isApiEnabled()) {
     const raw = await apiFetch<ApiYear>(`/years/${yearId}`, {
@@ -119,7 +119,7 @@ export async function registerCompanyToYear(
   if (isApiEnabled()) {
     await apiFetch(`/years/${yearId}/companies`, {
       method: "POST",
-      body: JSON.stringify({ companyId }),
+      body: JSON.stringify({ companyMasterId: companyId }),
     })
     return
   }

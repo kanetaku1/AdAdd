@@ -31,29 +31,29 @@ func expectMySQLError(t *testing.T, label string, err error, number uint16) {
 // (spec/database.md#Referential Integrity, Issue #175).
 func TestDatabaseRejectsReferencesToMissingRows(t *testing.T) {
 	actor := newActors(t)
-	companyID := createCompany(t, actor.administrator, "参照整合性株式会社")
+	companyMasterID := createCompanyMaster(t, actor.administrator, "参照整合性株式会社")
 	yearID := createYear(t, actor.administrator, "2026", festivalDate(2026, 4, 1), festivalDate(2026, 11, 30))
 	menuID := createSponsorshipMenu(t, actor.administrator, yearID, "パンフレット広告", 10000)
-	yearlyCompanyID := loadYearlyCompany(t, yearID, companyID).ID
-	contractID := createContract(t, actor.sponsorshipMember, yearlyCompanyID).ID
+	companyID := loadCompany(t, yearID, companyMasterID).ID
+	contractID := createContract(t, actor.sponsorshipMember, companyID).ID
 
 	missingUser := missingID
 	cases := []struct {
 		name string
 		row  any
 	}{
-		{"yearly company without year", &model.YearlyCompany{YearID: missingID, CompanyID: companyID}},
-		{"yearly company without company", &model.YearlyCompany{YearID: yearID, CompanyID: missingID}},
-		{"contract without yearly company", &model.SponsorshipContract{YearlyCompanyID: missingID}},
+		{"yearly company without year", &model.Company{YearID: missingID, CompanyMasterID: companyID}},
+		{"yearly company without company", &model.Company{YearID: yearID, CompanyMasterID: missingID}},
+		{"contract without yearly company", &model.ConfirmedSponsorship{CompanyID: missingID}},
 		{"sponsorship menu without year", &model.SponsorshipMenu{YearID: missingID, Name: "存在しない年度のメニュー"}},
-		{"contract menu without contract", &model.ContractMenu{ContractID: missingID, SponsorshipMenuID: menuID, Quantity: 1}},
-		{"contract menu without sponsorship menu", &model.ContractMenu{ContractID: contractID, SponsorshipMenuID: missingID, Quantity: 1}},
-		{"payment without contract", &model.Payment{ContractID: missingID, Status: "WAITING"}},
-		{"payment confirmed by missing user", &model.Payment{ContractID: contractID, Status: "CONFIRMED", ConfirmedByID: &missingUser}},
-		{"assignment without user", &model.CompanyAssignment{YearlyCompanyID: yearlyCompanyID, UserID: missingID, AssignedAt: time.Now()}},
+		{"contract menu without contract", &model.SponsorshipContent{ConfirmedSponsorshipID: missingID, SponsorshipMenuID: menuID, Quantity: 1}},
+		{"contract menu without sponsorship menu", &model.SponsorshipContent{ConfirmedSponsorshipID: contractID, SponsorshipMenuID: missingID, Quantity: 1}},
+		{"payment without contract", &model.Payment{ConfirmedSponsorshipID: missingID, Status: "WAITING"}},
+		{"payment confirmed by missing user", &model.Payment{ConfirmedSponsorshipID: contractID, Status: "CONFIRMED", ConfirmedByID: &missingUser}},
+		{"assignment without user", &model.CompanyAssignment{CompanyID: companyID, UserID: missingID, AssignedAt: time.Now()}},
 		{"advisor assignment without member", &model.AdvisorAssignment{YearID: yearID, AdvisorID: advisorID, MemberID: missingID, AssignedAt: time.Now()}},
-		{"activity log without yearly company", &model.ActivityLog{YearlyCompanyID: missingID, UserID: administratorID, Action: "TEST", CreatedAt: time.Now()}},
-		{"activity log without user", &model.ActivityLog{YearlyCompanyID: yearlyCompanyID, UserID: missingID, Action: "TEST", CreatedAt: time.Now()}},
+		{"activity log without yearly company", &model.ActivityLog{CompanyID: missingID, UserID: administratorID, Action: "TEST", CreatedAt: time.Now()}},
+		{"activity log without user", &model.ActivityLog{CompanyID: companyID, UserID: missingID, Action: "TEST", CreatedAt: time.Now()}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -62,7 +62,7 @@ func TestDatabaseRejectsReferencesToMissingRows(t *testing.T) {
 	}
 
 	// An unset optional reference is NULL, which is allowed.
-	payment := &model.Payment{ContractID: contractID, Status: "WAITING", Amount: decimal.Zero}
+	payment := &model.Payment{ConfirmedSponsorshipID: contractID, Status: "WAITING", Amount: decimal.Zero}
 	if err := db.DB.Create(payment).Error; err != nil {
 		t.Fatalf("payment with NULL confirmedById: %v", err)
 	}
@@ -79,18 +79,18 @@ func TestDatabaseRejectsReferencesToMissingRows(t *testing.T) {
 // progress back.
 func TestPhaseChangeKeepsProgressConfirmedByConcurrentContractCreation(t *testing.T) {
 	actor := newActors(t)
-	companyID := createCompany(t, actor.administrator, "同時更新株式会社")
+	companyID := createCompanyMaster(t, actor.administrator, "同時更新株式会社")
 	yearID := createYear(t, actor.administrator, "2026", festivalDate(2026, 4, 1), festivalDate(2026, 11, 30))
-	yearlyCompany := loadYearlyCompany(t, yearID, companyID)
-	if yearlyCompany.Progress == "CONFIRMED" {
+	company := loadCompany(t, yearID, companyID)
+	if company.Progress == "CONFIRMED" {
 		t.Fatal("fixture must start before CONFIRMED")
 	}
 
 	// Stand-in for the contract creation: it holds the Yearly Company row
 	// with progress already CONFIRMED, not yet committed.
 	contractCreation := db.DB.Begin()
-	if err := contractCreation.Model(&model.YearlyCompany{}).
-		Where("id = ?", yearlyCompany.ID).
+	if err := contractCreation.Model(&model.Company{}).
+		Where("id = ?", company.ID).
 		Update("progress", "CONFIRMED").Error; err != nil {
 		contractCreation.Rollback()
 		t.Fatalf("hold yearly company: %v", err)
@@ -98,10 +98,10 @@ func TestPhaseChangeKeepsProgressConfirmedByConcurrentContractCreation(t *testin
 
 	// The phase update reads the committed row (progress not CONFIRMED) and
 	// then waits for the row lock.
-	newPhase := otherPhase(yearlyCompany.Phase)
+	newPhase := otherPhase(company.Phase)
 	done := make(chan *httptest.ResponseRecorder, 1)
 	go func() {
-		done <- actor.sponsorshipMember.do(http.MethodPatch, "/yearly-companies/"+yearlyCompany.ID+"/phase",
+		done <- actor.sponsorshipMember.do(http.MethodPatch, "/companies/"+company.ID+"/phase",
 			map[string]any{"phase": newPhase})
 	}()
 	time.Sleep(500 * time.Millisecond)
@@ -111,7 +111,7 @@ func TestPhaseChangeKeepsProgressConfirmedByConcurrentContractCreation(t *testin
 	}
 	expectStatus(t, <-done, http.StatusOK)
 
-	got := loadYearlyCompany(t, yearID, companyID)
+	got := loadCompany(t, yearID, companyID)
 	if got.Progress != "CONFIRMED" || got.Phase != newPhase {
 		t.Fatalf("progress = %s, phase = %s; want CONFIRMED and %s", got.Progress, got.Phase, newPhase)
 	}

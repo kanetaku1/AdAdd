@@ -38,7 +38,7 @@ export async function ensureDriveFolderStructure(
   category: string
 ): Promise<AutoFolderResult> {
   return apiFetch<AutoFolderResult>(
-    `/contract-menus/${contractMenuId}/drive-folder`,
+    `/sponsorship-contents/${contractMenuId}/drive-folder`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

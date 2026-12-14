@@ -55,7 +55,7 @@ Deleting an AdAdd material performs these steps in order:
    extract it from a recognized Drive URL).
 3. As the dedicated account, update the Drive file with `trashed = true`.
 4. Only after Drive succeeds, soft-delete the MySQL reference and update the
-   Contract Menu's derived submission state.
+   Sponsorship Content's derived submission state.
 5. Record the acting AdAdd User in Activity Log.
 
 If Drive returns an error, AdAdd keeps the reference active and returns an
@@ -70,7 +70,7 @@ require ownership transfer or an explicit data-repair decision.
 
 Sponsorship Member, Advisor, Advertisement Manager, and Administrator may
 upload and trash material in the active Year. Past Years are read-only for all
-Roles. Contract Menu, Sponsorship Menu, and Company deletion remains
+Roles. Sponsorship Content, Sponsorship Menu, and Company deletion remains
 Administrator-only.
 
 Drive records the dedicated account as the Google actor. Activity Log records
@@ -105,7 +105,7 @@ limitation but requires Google's review for the `drive` scope).
 
 ## Consequences
 
-* `ContractMenuDriveFile` gains nullable `driveFileId`; new API uploads always
+* `AdDataFile` gains nullable `driveFileId`; new API uploads always
   populate it.
 * The multipart upload endpoint no longer accepts `accessToken`.
 * The frontend may still use Google Picker to choose a folder, but its token is

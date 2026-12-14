@@ -15,7 +15,7 @@ func (r *PaymentRepository) GetByContractID(contractId string) (*model.PaymentDe
 		Select("payments.*, users.name as confirmed_by_name").
 		Joins("LEFT JOIN users ON users.id = payments.confirmed_by_id").
 		Where("payments.deleted_at IS NULL").
-		Where("payments.contract_id = ?", contractId).
+		Where("payments.confirmed_sponsorship_id = ?", contractId).
 		First(&p).Error
 	if err != nil {
 		return nil, err
@@ -33,19 +33,19 @@ func (r *PaymentRepository) GetByID(id string) (*model.Payment, error) {
 
 // ListAcrossYear returns every Payment for a Year's Contracts, joined with
 // Company / Yearly Company / confirming User (spec/api.md#List Payments
-// Across a Year). Mirrors ContractMenuRepository.ListAcrossYear's join style.
+// Across a Year). Mirrors SponsorshipContentRepository.ListAcrossYear's join style.
 func (r *PaymentRepository) ListAcrossYear(yearID string, filters map[string]interface{}) ([]model.PaymentResponse, error) {
 	var list []model.PaymentResponse
 	query := db.DB.Table("payments").
-		Select("payments.*, companies.company_name, companies.company_name_kana, yearly_companies.id as yearly_company_id, assigned_users.name as assigned_member_name, users.name as confirmed_by_name").
-		Joins("JOIN sponsorship_contracts ON sponsorship_contracts.id = payments.contract_id AND sponsorship_contracts.deleted_at IS NULL").
-		Joins("JOIN yearly_companies ON yearly_companies.id = sponsorship_contracts.yearly_company_id AND yearly_companies.deleted_at IS NULL").
-		Joins("JOIN companies ON companies.id = yearly_companies.company_id AND companies.deleted_at IS NULL").
-		Joins("LEFT JOIN assignments ON assignments.yearly_company_id = yearly_companies.id").
-		Joins("LEFT JOIN users AS assigned_users ON assigned_users.id = assignments.user_id").
+		Select("payments.*, company_masters.company_name, company_masters.company_name_kana, companies.id as company_id, assigned_users.name as assigned_member_name, users.name as confirmed_by_name").
+		Joins("JOIN confirmed_sponsorships ON confirmed_sponsorships.id = payments.confirmed_sponsorship_id AND confirmed_sponsorships.deleted_at IS NULL").
+		Joins("JOIN companies ON companies.id = confirmed_sponsorships.company_id AND companies.deleted_at IS NULL").
+		Joins("JOIN company_masters ON company_masters.id = companies.company_master_id AND company_masters.deleted_at IS NULL").
+		Joins("LEFT JOIN company_assignments ON company_assignments.company_id = companies.id").
+		Joins("LEFT JOIN users AS assigned_users ON assigned_users.id = company_assignments.user_id").
 		Joins("LEFT JOIN users ON users.id = payments.confirmed_by_id").
 		Where("payments.deleted_at IS NULL").
-		Where("yearly_companies.year_id = ?", yearID)
+		Where("companies.year_id = ?", yearID)
 
 	if status, ok := filters["status"]; ok && status != "" {
 		query = query.Where("payments.status = ?", status)

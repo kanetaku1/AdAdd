@@ -1,9 +1,9 @@
-import { CONTRACT_MENU_STATUS_LABEL } from "@/lib/contract-menu-labels"
+import { SPONSORSHIP_CONTENT_STATUS_LABEL } from "@/lib/sponsorship-content-labels"
 import {
   COMPANY_STATUS_LABEL,
   SPONSORSHIP_PHASE_LABEL,
   SPONSORSHIP_PROGRESS_LABEL,
-} from "@/lib/yearly-company-labels"
+} from "@/lib/company-labels"
 
 /** ActivityEventType (spec/api.md#List Activity Logs). */
 export type ActivityEventType =
@@ -36,7 +36,7 @@ export const CONTACT_METHOD_LABEL: Record<ContactMethod, string> = {
 
 export type ActivityLog = {
   id: string
-  yearlyCompanyId: string
+  companyId: string
   eventType: ActivityEventType
   message: string
   contactMethod: ContactMethod | null
@@ -104,7 +104,7 @@ function enumLabel(
  * New writes are already Japanese; this keeps older rows readable.
  */
 export function normalizeActivityMessage(message: string): string {
-  if (message === "Member assigned to YearlyCompany") {
+  if (message === "Member assigned to Company") {
     return "担当メンバーを設定"
   }
   if (
@@ -144,7 +144,7 @@ export function normalizeActivityMessage(message: string): string {
     message
   )
   if (jaMenu) {
-    return `${jaMenu[1]}のステータスを「${enumLabel(jaMenu[2], CONTRACT_MENU_STATUS_LABEL)}」から「${enumLabel(jaMenu[3], CONTRACT_MENU_STATUS_LABEL)}」に更新`
+    return `${jaMenu[1]}のステータスを「${enumLabel(jaMenu[2], SPONSORSHIP_CONTENT_STATUS_LABEL)}」から「${enumLabel(jaMenu[3], SPONSORSHIP_CONTENT_STATUS_LABEL)}」に更新`
   }
   return message
 }

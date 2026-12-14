@@ -1,7 +1,7 @@
 /**
  * AdvisorAssignment (spec/model.md#AdvisorAssignment) — the supervision
  * relationship between a Sponsorship Advisor and a Sponsorship Member.
- * An Advisor is assigned to a Member, never to a Yearly Company
+ * An Advisor is assigned to a Member, never to a Company
  * (spec/domain.md Rule 9) — supervision of companies is indirect, through
  * whichever Yearly Companies the supervised Member is assigned to.
  *

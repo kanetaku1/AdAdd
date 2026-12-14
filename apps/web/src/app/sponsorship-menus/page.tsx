@@ -116,6 +116,7 @@ function SponsorshipMenusPageContent() {
     try {
       const updated = await updateSponsorshipMenu(id, {
         yearId: fields.yearId,
+        masterMenuId: fields.masterMenuId,
         name: fields.name,
         defaultPrice: fields.defaultPrice,
         requiresSubmission: fields.requiresSubmission,
@@ -145,6 +146,7 @@ function SponsorshipMenusPageContent() {
     setError(null)
     try {
       const created = await createSponsorshipMenu(activeYearId, {
+        masterMenuId: null,
         name: "新規メニュー",
         defaultPrice: 0,
         requiresSubmission: false,
@@ -192,7 +194,7 @@ function SponsorshipMenusPageContent() {
         <div>
           <h1 className="text-2xl font-semibold">協賛メニュー</h1>
           <p className="text-muted-foreground">
-            {selectedYear?.name ?? ""}年度 協賛メニューマスタ
+            {selectedYear ? `第${selectedYear.editionNumber}回` : ""} 協賛メニューマスタ
           </p>
         </div>
         {canManage && (

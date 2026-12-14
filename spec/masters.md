@@ -18,14 +18,14 @@ Distinguishing master data from transactional data helps implementers (including
 
 A concept is master data if it satisfies at least one of the following:
 
-* It is referenced by many transactional records (e.g. a Sponsorship Menu is referenced by many Contract Menus).
+* It is referenced by many transactional records (e.g. a Sponsorship Menu is referenced by many Sponsorship Contents).
 * It is configured by an operator before the season/year starts, not created as a side effect of a sponsorship activity.
 * Its definition can change from year to year, but individual instances must remain stable once referenced.
 
 Master data is distinct from:
 
 * **Value Objects / Enumerations** defined at the code level (e.g. `PaymentStatus`), which rarely change and do not need an admin UI.
-* **Transactional entities** (e.g. `SponsorshipContract`, `ContractMenu`, `Payment`), which are created and updated as business activities occur.
+* **Transactional entities** (e.g. `ConfirmedSponsorship`, `SponsorshipContent`, `Payment`), which are created and updated as business activities occur.
 
 Some enumerations listed below started as fixed value objects but are documented here because they are strong candidates to become operator-managed master data as the system matures.
 
@@ -41,7 +41,7 @@ The set of sponsorship benefits offered during a specific festival Year (e.g. Pa
 
 ### Scope
 
-Per Year. Defined before sponsorship activities begin, referenced throughout the year by Contract Menus.
+Per Year. Defined before sponsorship activities begin, referenced throughout the year by Sponsorship Contents.
 
 ### Maintained By
 
@@ -49,7 +49,7 @@ Sponsorship Menu Management Team.
 
 ### Referenced By
 
-`ContractMenu.sponsorshipMenuId`
+`SponsorshipContent.sponsorshipMenuId`
 
 ### Source
 
@@ -57,7 +57,7 @@ See `spec/model.md` → `SponsorshipMenu`, `spec/domain.md` → Sponsorship Menu
 
 ### Notes
 
-Once a Sponsorship Menu is referenced by a Contract Menu, its identity must remain stable for that Year. New Years get their own set of Sponsorship Menus — menus are not shared or mutated across years.
+Once a Sponsorship Menu is referenced by a Sponsorship Content, its identity must remain stable for that Year. New Years get their own set of Sponsorship Menus — menus are not shared or mutated across years.
 
 ---
 
@@ -77,7 +77,7 @@ System Administrator.
 
 ### Referenced By
 
-`User` (via `UserRole`)
+`User.roles` (attribute, not a separate entity)
 
 ### Source
 
@@ -111,11 +111,11 @@ Not a dedicated entity yet. If departments and permission roles diverge in the f
 
 ### Definition
 
-The classification of a company's ongoing relationship history with the festival (e.g. Continuing, New, Dormant).
+The classification of a company's ongoing relationship history with the festival (e.g. Continuing, New, Do Not Contact).
 
 ### Scope
 
-Global enumeration, applied per Yearly Company.
+Global enumeration, applied per Company.
 
 ### Maintained By
 
@@ -123,7 +123,7 @@ Company Management Team.
 
 ### Referenced By
 
-`YearlyCompany.companyStatus`
+`Company.companyStatus`
 
 ### Source
 
@@ -135,11 +135,11 @@ See `spec/model.md` → `CompanyStatus`.
 
 ### Definition
 
-The outreach priority ranking (Phase1, Phase2, Phase3) assigned to a Yearly Company during the Year preparation period, used to sequence sponsorship outreach. Independent of Company Status.
+The outreach priority ranking (Phase1, Phase2, Phase3) assigned to a Company during the Year preparation period, used to sequence sponsorship outreach. Independent of Company Status.
 
 ### Scope
 
-Per Year, applied per Yearly Company. Reset/reassigned every Year.
+Per Year, applied per Company. Reset/reassigned every Year.
 
 ### Maintained By
 
@@ -147,7 +147,7 @@ Company Management Team.
 
 ### Referenced By
 
-`YearlyCompany.phase`
+`Company.phase`
 
 ### Source
 
@@ -159,11 +159,11 @@ See `spec/model.md` → `SponsorshipPhase`, `spec/usecase.md` → UC-02.
 
 ### Definition
 
-The stages a Yearly Company's sponsorship activity moves through (e.g. Not Contacted, Materials Sent, Sponsorship Confirmed, Invoice Sent, Payment Received, Receipt Sent, Declined, Pending).
+The stages a Company's sponsorship activity moves through (e.g. Not Contacted, Materials Sent, Sponsorship Confirmed, Invoice Sent, Payment Received, Receipt Sent, Declined, Pending).
 
 ### Scope
 
-Global enumeration, applied per Yearly Company.
+Global enumeration, applied per Company.
 
 ### Maintained By
 
@@ -171,7 +171,7 @@ Company Management Team / Sponsorship Advisors (definition); Sponsorship Members
 
 ### Referenced By
 
-`YearlyCompany.progress`
+`Company.progress`
 
 ### Source
 
@@ -179,33 +179,33 @@ See `spec/model.md` → `SponsorshipProgress`, `spec/business.md` → Sponsorshi
 
 ---
 
-## Contract Menu Status / Production Type
+## Sponsorship Content Status / Production Source
 
 ### Definition
 
-The progress states (`Waiting`, `Requested`, `Producing`, `Completed`, `Submitted`) and production methods (`Company`, `Internal`, `Continued`) of a Contract Menu, and the production department of an `Internal` Contract Menu (`DOCUMENT_CREATION_DEPARTMENT` 資料作成部門 / `PRODUCTION_BUREAU` 制作局 / `SOCIAL_MEDIA_DEPARTMENT` SNS部門).
+The progress states (`Waiting`, `Requested`, `Producing`, `Completed`, `Submitted`) and production methods (`Company`, `Committee`, `Continued`) of a Sponsorship Content, and the production department (year-scoped choice — `ProductionDepartment`).
 
 ### Scope
 
-Global enumeration, applied per Contract Menu.
+Global enumeration, applied per Sponsorship Content.
 
 ### Maintained By
 
-The enumeration values are fixed and are not maintained as editable master data. Per Contract Menu, Sponsorship Members select the production type; Advertisement Managers update the status and production department. Administrators are allowed as superusers (`spec/api.md#Authorization Matrix`).
+The enumeration values are fixed and are not maintained as editable master data. Per Sponsorship Content, Sponsorship Members select the production source; Advertisement Managers update the status and production department. Administrators are allowed as superusers (`spec/api.md#Authorization Matrix`).
 
 ### Referenced By
 
-`ContractMenu.status`, `ContractMenu.productionType`, `ContractMenu.productionDepartment`
+`SponsorshipContent.status`, `SponsorshipContent.productionSource`, `SponsorshipContent.productionDepartment`
 
 ### Notes
 
-The values themselves are fixed. Per Contract Menu, `status` and `productionDepartment` are set by the Advertisement Manager Role (and Administrator); `productionType` is selected by the Sponsorship Member. On the 広告管理 list, `productionType` is read-only and the Advertisement Manager may assign or change a department only for `INTERNAL` (`spec/api.md#Authorization Matrix`, `spec/frontend.md#Contract Menu List`).
+The values themselves are fixed. Per Sponsorship Content, `status` and `productionDepartment` are set by the Advertisement Manager Role (and Administrator); `productionSource` is selected by the Sponsorship Member. On the 広告管理 list, `productionSource` is read-only and the Advertisement Manager may assign or change a department only for `COMMITTEE` (`spec/api.md#Authorization Matrix`, `spec/frontend.md#Sponsorship Content List`).
 
-Submission-required menus use `WAITING`, `PROVISIONAL_SUBMITTED`, `MATERIAL_COMPLETED`, `REQUESTED`, `COMPANY_REVIEWING`, and `COMPLETED` according to `productionType`. `SUBMITTED` is legacy-only. File presence is exposed separately through `isSubmitted` / `fileCount`.
+Submission-required menus use `WAITING`, `PROVISIONAL_SUBMITTED`, `MATERIAL_COMPLETED`, `REQUESTED`, `COMPANY_REVIEWING`, and `COMPLETED` according to `productionSource`. `SUBMITTED` is legacy-only. File presence is exposed separately through `isSubmitted` / `fileCount`.
 
 ### Source
 
-See `spec/model.md` → `ContractMenuStatus`, `ContractMenuProductionType`, `ContractMenuProductionDepartment`.
+See `spec/model.md` → `SponsorshipContentStatus`, `ProductionSource`, `ProductionDepartment`.
 
 ---
 

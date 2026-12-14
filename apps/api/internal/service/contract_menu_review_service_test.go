@@ -25,7 +25,7 @@ func (p *reviewTestSlackPoster) PostMessage(_ context.Context, message string) e
 }
 
 func completeChecklist(kind, result string) map[string]string {
-	checklist := contractMenuReviewChecklist(kind)
+	checklist := sponsorshipContentReviewChecklist(kind)
 	items := make(map[string]string, len(checklist))
 	for _, definition := range checklist {
 		items[definition.Code] = result
@@ -33,9 +33,9 @@ func completeChecklist(kind, result string) map[string]string {
 	return items
 }
 
-func TestContractMenuReviewChecklistBySubmissionKind(t *testing.T) {
-	material := contractMenuReviewChecklist("MATERIAL")
-	adData := contractMenuReviewChecklist("AD_DATA")
+func TestSponsorshipContentReviewChecklistBySubmissionKind(t *testing.T) {
+	material := sponsorshipContentReviewChecklist("MATERIAL")
+	adData := sponsorshipContentReviewChecklist("AD_DATA")
 	if len(material) != 4 || len(adData) != 5 {
 		t.Fatalf("checklist lengths = material:%d adData:%d", len(material), len(adData))
 	}
@@ -53,11 +53,11 @@ func TestContractMenuReviewChecklistBySubmissionKind(t *testing.T) {
 	}
 }
 
-func TestValidateContractMenuReviewInputs(t *testing.T) {
-	files := []model.ContractMenuDriveFile{{ID: "file-1", DriveFileName: "ad.pdf"}}
-	checklist := contractMenuReviewChecklist("AD_DATA")
+func TestValidateSponsorshipContentReviewInputs(t *testing.T) {
+	files := []model.AdDataFile{{ID: "file-1", DriveFileName: "ad.pdf"}}
+	checklist := sponsorshipContentReviewChecklist("AD_DATA")
 
-	_, allPassed, missing, err := validateContractMenuReviewInputs(files, checklist, []ContractMenuFileReviewInput{{
+	_, allPassed, missing, err := validateSponsorshipContentReviewInputs(files, checklist, []AdDataReviewInput{{
 		FileID: "file-1", Items: completeChecklist("AD_DATA", ReviewItemPass),
 	}})
 	if err != nil || !allPassed || len(missing) != 0 {
@@ -66,7 +66,7 @@ func TestValidateContractMenuReviewInputs(t *testing.T) {
 
 	items := completeChecklist("AD_DATA", ReviewItemPass)
 	items["MEDIA_REQUIREMENTS_MET"] = ReviewItemFail
-	_, allPassed, missing, err = validateContractMenuReviewInputs(files, checklist, []ContractMenuFileReviewInput{{
+	_, allPassed, missing, err = validateSponsorshipContentReviewInputs(files, checklist, []AdDataReviewInput{{
 		FileID: "file-1", Items: items,
 	}})
 	if err != nil || allPassed || len(missing) != 1 {
@@ -74,33 +74,33 @@ func TestValidateContractMenuReviewInputs(t *testing.T) {
 	}
 
 	delete(items, "TEXT_OUTLINED")
-	_, _, _, err = validateContractMenuReviewInputs(files, checklist, []ContractMenuFileReviewInput{{FileID: "file-1", Items: items}})
-	if !errors.Is(err, ErrInvalidContractMenuReview) {
+	_, _, _, err = validateSponsorshipContentReviewInputs(files, checklist, []AdDataReviewInput{{FileID: "file-1", Items: items}})
+	if !errors.Is(err, ErrInvalidSponsorshipContentReview) {
 		t.Fatalf("incomplete checklist error = %v", err)
 	}
 
 	items = completeChecklist("AD_DATA", ReviewItemPass)
 	items["TEXT_OUTLINED"] = "UNKNOWN"
-	_, _, _, err = validateContractMenuReviewInputs(files, checklist, []ContractMenuFileReviewInput{{FileID: "file-1", Items: items}})
-	if !errors.Is(err, ErrInvalidContractMenuReview) {
+	_, _, _, err = validateSponsorshipContentReviewInputs(files, checklist, []AdDataReviewInput{{FileID: "file-1", Items: items}})
+	if !errors.Is(err, ErrInvalidSponsorshipContentReview) {
 		t.Fatalf("invalid result error = %v", err)
 	}
 
 	items = completeChecklist("AD_DATA", ReviewItemPass)
 	items["PHOTOS_EMBEDDED"] = ReviewItemNotApplicable
-	_, allPassed, missing, err = validateContractMenuReviewInputs(files, checklist, []ContractMenuFileReviewInput{{FileID: "file-1", Items: items}})
+	_, allPassed, missing, err = validateSponsorshipContentReviewInputs(files, checklist, []AdDataReviewInput{{FileID: "file-1", Items: items}})
 	if err != nil || !allPassed || len(missing) != 0 {
 		t.Fatalf("not-applicable validation = passed:%v missing:%v err:%v", allPassed, missing, err)
 	}
 }
 
-func seedReviewableSubmission(t *testing.T, productionType string) (*model.ContractMenu, *model.ContractMenuSubmission) {
+func seedReviewableSubmission(t *testing.T, productionSource string) (*model.SponsorshipContent, *model.AdDataSubmission) {
 	t.Helper()
-	cm := seedStatusLogContractMenu(t)
-	if err := db.DB.Model(cm).Update("production_type", productionType).Error; err != nil {
-		t.Fatalf("set production type: %v", err)
+	cm := seedStatusLogSponsorshipContent(t)
+	if err := db.DB.Model(cm).Update("production_source", productionSource).Error; err != nil {
+		t.Fatalf("set production source: %v", err)
 	}
-	updated, err := NewContractMenuService().AddFiles(cm.ID, []ContractMenuDriveFileInput{
+	updated, err := NewSponsorshipContentService().AddFiles(cm.ID, []AdDataFileInput{
 		{DriveURL: "https://drive.google.com/file/d/one/view", DriveFileName: "one.pdf"},
 		{DriveURL: "https://drive.google.com/file/d/two/view", DriveFileName: "two.pdf"},
 	}, "user-test")
@@ -119,7 +119,7 @@ func assignReviewSlackRecipient(t *testing.T) {
 		t.Fatalf("set Slack ID: %v", err)
 	}
 	if err := db.DB.Create(&model.CompanyAssignment{
-		YearlyCompanyID: testYearlyCompanyID,
+		CompanyID: testCompanyID,
 		UserID:          testActorUserID,
 		AssignedAt:      time.Now(),
 	}).Error; err != nil {
@@ -130,12 +130,12 @@ func assignReviewSlackRecipient(t *testing.T) {
 func TestReviewSubmissionApprovesCompanyFiles(t *testing.T) {
 	testdb.Open(t)
 	menu, submission := seedReviewableSubmission(t, "COMPANY")
-	inputs := make([]ContractMenuFileReviewInput, 0, len(menu.Files))
+	inputs := make([]AdDataReviewInput, 0, len(menu.Files))
 	for _, file := range menu.Files {
-		inputs = append(inputs, ContractMenuFileReviewInput{FileID: file.ID, Items: completeChecklist("AD_DATA", ReviewItemPass)})
+		inputs = append(inputs, AdDataReviewInput{FileID: file.ID, Items: completeChecklist("AD_DATA", ReviewItemPass)})
 	}
 
-	result, err := NewContractMenuService().ReviewSubmission(menu.ID, submission.ID, "user-test", "", inputs)
+	result, err := NewSponsorshipContentService().ReviewSubmission(menu.ID, submission.ID, "user-test", "", inputs)
 	if err != nil {
 		t.Fatalf("review submission: %v", err)
 	}
@@ -146,7 +146,7 @@ func TestReviewSubmissionApprovesCompanyFiles(t *testing.T) {
 		t.Fatalf("workflow submissions = %+v", result.Workflow.Submissions)
 	}
 	for _, review := range result.Workflow.Submissions[0].Reviews {
-		if review.Result != "APPROVED" || len(review.Items) != len(contractMenuReviewChecklist("AD_DATA")) {
+		if review.Result != "APPROVED" || len(review.Items) != len(sponsorshipContentReviewChecklist("AD_DATA")) {
 			t.Fatalf("review = %+v", review)
 		}
 	}
@@ -159,16 +159,16 @@ func TestReviewSubmissionRequestsInternalChanges(t *testing.T) {
 	poster := &reviewTestSlackPoster{}
 	SetSlackPosterForTest(poster)
 	t.Cleanup(func() { SetSlackPosterForTest(nil) })
-	inputs := make([]ContractMenuFileReviewInput, 0, len(menu.Files))
+	inputs := make([]AdDataReviewInput, 0, len(menu.Files))
 	for index, file := range menu.Files {
 		items := completeChecklist("MATERIAL", ReviewItemPass)
 		if index == 0 {
 			items["COLOR_MODE_CMYK"] = ReviewItemFail
 		}
-		inputs = append(inputs, ContractMenuFileReviewInput{FileID: file.ID, Items: items})
+		inputs = append(inputs, AdDataReviewInput{FileID: file.ID, Items: items})
 	}
 
-	result, err := NewContractMenuService().ReviewSubmission(menu.ID, submission.ID, "user-test", "", inputs)
+	result, err := NewSponsorshipContentService().ReviewSubmission(menu.ID, submission.ID, "user-test", "", inputs)
 	if err != nil {
 		t.Fatalf("review submission: %v", err)
 	}
@@ -194,12 +194,12 @@ func TestReviewSubmissionNoteOnlyRequestsChanges(t *testing.T) {
 	SetSlackPosterForTest(poster)
 	t.Cleanup(func() { SetSlackPosterForTest(nil) })
 
-	inputs := make([]ContractMenuFileReviewInput, 0, len(menu.Files))
+	inputs := make([]AdDataReviewInput, 0, len(menu.Files))
 	for _, file := range menu.Files {
-		inputs = append(inputs, ContractMenuFileReviewInput{FileID: file.ID, Items: completeChecklist("AD_DATA", ReviewItemPass)})
+		inputs = append(inputs, AdDataReviewInput{FileID: file.ID, Items: completeChecklist("AD_DATA", ReviewItemPass)})
 	}
 	const note = "チェックリスト外ですが、担当者名の表記を修正してください。"
-	result, err := NewContractMenuService().ReviewSubmission(menu.ID, submission.ID, "user-test", "  "+note+"  ", inputs)
+	result, err := NewSponsorshipContentService().ReviewSubmission(menu.ID, submission.ID, "user-test", "  "+note+"  ", inputs)
 	if err != nil {
 		t.Fatalf("review submission: %v", err)
 	}
@@ -225,9 +225,9 @@ func TestReviewSubmissionNoteOnlyRequestsChanges(t *testing.T) {
 }
 
 func TestReviewSubmissionRejectsTooLongNote(t *testing.T) {
-	_, err := NewContractMenuService().ReviewSubmission("menu", "submission", "reviewer", strings.Repeat("あ", MaxContractMenuReviewNoteLength+1), nil)
-	if !errors.Is(err, ErrInvalidContractMenuReview) {
-		t.Fatalf("err = %v, want ErrInvalidContractMenuReview", err)
+	_, err := NewSponsorshipContentService().ReviewSubmission("menu", "submission", "reviewer", strings.Repeat("あ", MaxSponsorshipContentReviewNoteLength+1), nil)
+	if !errors.Is(err, ErrInvalidSponsorshipContentReview) {
+		t.Fatalf("err = %v, want ErrInvalidSponsorshipContentReview", err)
 	}
 }
 
@@ -239,18 +239,18 @@ func TestReviewSubmissionKeepsResultWhenSlackFails(t *testing.T) {
 	SetSlackPosterForTest(poster)
 	t.Cleanup(func() { SetSlackPosterForTest(nil) })
 
-	inputs := make([]ContractMenuFileReviewInput, 0, len(menu.Files))
+	inputs := make([]AdDataReviewInput, 0, len(menu.Files))
 	for _, file := range menu.Files {
-		inputs = append(inputs, ContractMenuFileReviewInput{FileID: file.ID, Items: completeChecklist("AD_DATA", ReviewItemFail)})
+		inputs = append(inputs, AdDataReviewInput{FileID: file.ID, Items: completeChecklist("AD_DATA", ReviewItemFail)})
 	}
-	result, err := NewContractMenuService().ReviewSubmission(menu.ID, submission.ID, "user-test", "", inputs)
+	result, err := NewSponsorshipContentService().ReviewSubmission(menu.ID, submission.ID, "user-test", "", inputs)
 	if err != nil {
 		t.Fatalf("review submission: %v", err)
 	}
 	if result.Status != "WAITING" || result.SlackDelivery.Status != "FAILED" {
 		t.Fatalf("result = %+v", result)
 	}
-	var stored model.ContractMenuSubmission
+	var stored model.AdDataSubmission
 	if err := db.DB.First(&stored, "id = ?", submission.ID).Error; err != nil {
 		t.Fatalf("load reviewed submission: %v", err)
 	}
@@ -265,11 +265,11 @@ func TestReviewSubmissionRejectsPastYear(t *testing.T) {
 	if err := db.DB.Model(&model.Year{}).Where("id = ?", testYearID).Update("is_active", false).Error; err != nil {
 		t.Fatalf("deactivate year: %v", err)
 	}
-	inputs := make([]ContractMenuFileReviewInput, 0, len(menu.Files))
+	inputs := make([]AdDataReviewInput, 0, len(menu.Files))
 	for _, file := range menu.Files {
-		inputs = append(inputs, ContractMenuFileReviewInput{FileID: file.ID, Items: completeChecklist("AD_DATA", ReviewItemPass)})
+		inputs = append(inputs, AdDataReviewInput{FileID: file.ID, Items: completeChecklist("AD_DATA", ReviewItemPass)})
 	}
-	_, err := NewContractMenuService().ReviewSubmission(menu.ID, submission.ID, "user-test", "", inputs)
+	_, err := NewSponsorshipContentService().ReviewSubmission(menu.ID, submission.ID, "user-test", "", inputs)
 	if !errors.Is(err, ErrPastYearReadOnly) {
 		t.Fatalf("err = %v, want ErrPastYearReadOnly", err)
 	}

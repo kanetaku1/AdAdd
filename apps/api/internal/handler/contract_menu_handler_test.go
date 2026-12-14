@@ -11,7 +11,7 @@ import (
 	"google.golang.org/api/drive/v3"
 )
 
-func TestApplyContractMenuCapabilities(t *testing.T) {
+func TestApplySponsorshipContentCapabilities(t *testing.T) {
 	cases := []struct {
 		name       string
 		roles      []string
@@ -34,8 +34,8 @@ func TestApplyContractMenuCapabilities(t *testing.T) {
 			e := echo.New()
 			c := e.NewContext(nil, nil)
 			c.Set("userRoles", testCase.roles)
-			menu := &model.ContractMenu{ActiveYear: testCase.active}
-			applyContractMenuCapabilities(c, menu)
+			menu := &model.SponsorshipContent{ActiveYear: testCase.active}
+			applySponsorshipContentCapabilities(c, menu)
 			if menu.AllowUpload != testCase.wantUpload || menu.AllowDelete != testCase.wantDelete ||
 				menu.AllowReview != testCase.wantReview || menu.AllowStatusChange != testCase.wantStatus {
 				t.Fatalf("capabilities = upload:%v delete:%v review:%v status:%v", menu.AllowUpload, menu.AllowDelete, menu.AllowReview, menu.AllowStatusChange)
@@ -69,7 +69,7 @@ func TestCleanupUploadedDriveFilesOnlyTrashesPersistableIDs(t *testing.T) {
 	operator := &cleanupDriveOperator{}
 	firstID := "file-1"
 	blankID := " "
-	cleanupUploadedDriveFiles(context.Background(), operator, []service.ContractMenuDriveFileInput{
+	cleanupUploadedDriveFiles(context.Background(), operator, []service.AdDataFileInput{
 		{DriveFileID: &firstID},
 		{DriveFileID: nil},
 		{DriveFileID: &blankID},
@@ -81,26 +81,25 @@ func TestCleanupUploadedDriveFilesOnlyTrashesPersistableIDs(t *testing.T) {
 
 func TestBuildDriveFileName(t *testing.T) {
 	code := func(value string) *string { return &value }
-	intPtr := func(v int) *int { return &v }
 	cases := []struct {
-		editionNumber   *int
+		editionNumber   int
 		companyName     string
 		sponsorshipMenu string
-		productionType  *string
+		productionSource  *string
 		category        string
 		want            string
 	}{
-		{intPtr(45), "長岡テクノ", "パンフレット広告", code("COMPANY"), "素材", "45_長岡テクノ_パンフレット広告_企業_素材"},
-		{intPtr(45), "長岡テクノ", "パンフレット広告", code("INTERNAL"), "仮完成", "45_長岡テクノ_パンフレット広告_委員_仮完成"},
-		{intPtr(45), "長岡テクノ", "パンフレット広告", nil, "完成", "45_長岡テクノ_パンフレット広告_完成"},
-		{nil, "長岡テクノ", "パンフレット広告", code("COMPANY"), "素材", "長岡テクノ_パンフレット広告_企業_素材"},
-		{nil, "長岡テクノ", "パンフレット広告", nil, "", "長岡テクノ_パンフレット広告"},
-		{intPtr(45), "長岡テクノ", "パンフレット広告", code("COMPANY"), "", "45_長岡テクノ_パンフレット広告_企業"},
+		{45, "長岡テクノ", "パンフレット広告", code("COMPANY"), "素材", "45_長岡テクノ_パンフレット広告_企業_素材"},
+		{45, "長岡テクノ", "パンフレット広告", code("INTERNAL"), "仮完成", "45_長岡テクノ_パンフレット広告_委員_仮完成"},
+		{45, "長岡テクノ", "パンフレット広告", nil, "完成", "45_長岡テクノ_パンフレット広告_完成"},
+		{0, "長岡テクノ", "パンフレット広告", code("COMPANY"), "素材", "長岡テクノ_パンフレット広告_企業_素材"},
+		{0, "長岡テクノ", "パンフレット広告", nil, "", "長岡テクノ_パンフレット広告"},
+		{45, "長岡テクノ", "パンフレット広告", code("COMPANY"), "", "45_長岡テクノ_パンフレット広告_企業"},
 	}
 	for _, c := range cases {
-		if got := buildDriveFileName(c.editionNumber, c.companyName, c.sponsorshipMenu, c.productionType, c.category); got != c.want {
+		if got := buildDriveFileName(c.editionNumber, c.companyName, c.sponsorshipMenu, c.productionSource, c.category); got != c.want {
 			t.Fatalf("buildDriveFileName(%v, %q, %q, %v, %q) = %q, want %q",
-				c.editionNumber, c.companyName, c.sponsorshipMenu, c.productionType, c.category, got, c.want)
+				c.editionNumber, c.companyName, c.sponsorshipMenu, c.productionSource, c.category, got, c.want)
 		}
 	}
 }

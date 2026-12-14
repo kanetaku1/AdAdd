@@ -49,11 +49,11 @@ func newActors(t *testing.T) actors {
 	}
 }
 
-func createCompany(t *testing.T, client *apiClient, companyName string) string {
+func createCompanyMaster(t *testing.T, client *apiClient, companyName string) string {
 	t.Helper()
-	response := client.do(http.MethodPost, "/companies", map[string]any{"companyName": companyName})
+	response := client.do(http.MethodPost, "/company-masters", map[string]any{"companyName": companyName})
 	expectStatus(t, response, http.StatusCreated)
-	return decodeData[model.Company](t, response).ID
+	return decodeData[model.CompanyMaster](t, response).ID
 }
 
 // createYear creates a festival Year, which generates a Yearly Company for
@@ -89,35 +89,35 @@ func createSponsorshipMenu(t *testing.T, client *apiClient, yearID, name string,
 // contract needs at least one line (spec/api.md#Create Contract); when none is
 // given, one goods-sponsorship line (¥0) of a fixture menu is used, so the
 // total stays 0 and tests can add the lines they care about afterwards.
-func createContract(t *testing.T, client *apiClient, yearlyCompanyID string, contractMenus ...map[string]any) model.SponsorshipContract {
+func createContract(t *testing.T, client *apiClient, companyID string, sponsorshipContents ...map[string]any) model.ConfirmedSponsorship {
 	t.Helper()
-	if len(contractMenus) == 0 {
-		var yearlyCompany model.YearlyCompany
-		if err := db.DB.First(&yearlyCompany, "id = ?", yearlyCompanyID).Error; err != nil {
+	if len(sponsorshipContents) == 0 {
+		var company model.Company
+		if err := db.DB.First(&company, "id = ?", companyID).Error; err != nil {
 			t.Fatalf("load yearly company: %v", err)
 		}
-		menuID := createSponsorshipMenu(t, client, yearlyCompany.YearID, "契約作成用メニュー "+yearlyCompanyID, 1000)
-		contractMenus = []map[string]any{{"sponsorshipMenuId": menuID, "quantity": 1, "isGoodsSponsorship": true, "productionType": "COMPANY"}}
+		menuID := createSponsorshipMenu(t, client, company.YearID, "契約作成用メニュー "+companyID, 1000)
+		sponsorshipContents = []map[string]any{{"sponsorshipMenuId": menuID, "quantity": 1, "isGoodsSponsorship": true, "productionSource": "COMPANY"}}
 	}
-	response := client.do(http.MethodPost, "/yearly-companies/"+yearlyCompanyID+"/contract", map[string]any{
-		"contractMenus": contractMenus,
+	response := client.do(http.MethodPost, "/companies/"+companyID+"/confirmed-sponsorship", map[string]any{
+		"sponsorshipContents": sponsorshipContents,
 	})
 	expectStatus(t, response, http.StatusCreated)
-	return decodeData[model.SponsorshipContract](t, response)
+	return decodeData[model.ConfirmedSponsorship](t, response)
 }
 
-func loadYearlyCompany(t *testing.T, yearID, companyID string) model.YearlyCompany {
+func loadCompany(t *testing.T, yearID, companyID string) model.Company {
 	t.Helper()
-	var yearlyCompany model.YearlyCompany
-	if err := db.DB.First(&yearlyCompany, "year_id = ? AND company_id = ?", yearID, companyID).Error; err != nil {
+	var company model.Company
+	if err := db.DB.First(&company, "year_id = ? AND company_master_id = ?", yearID, companyID).Error; err != nil {
 		t.Fatalf("load yearly company (%s, %s): %v", yearID, companyID, err)
 	}
-	return yearlyCompany
+	return company
 }
 
-func loadContract(t *testing.T, contractID string) model.SponsorshipContract {
+func loadContract(t *testing.T, contractID string) model.ConfirmedSponsorship {
 	t.Helper()
-	var contract model.SponsorshipContract
+	var contract model.ConfirmedSponsorship
 	if err := db.DB.First(&contract, "id = ?", contractID).Error; err != nil {
 		t.Fatalf("load contract %s: %v", contractID, err)
 	}
@@ -127,17 +127,17 @@ func loadContract(t *testing.T, contractID string) model.SponsorshipContract {
 func loadPayment(t *testing.T, contractID string) model.Payment {
 	t.Helper()
 	var payment model.Payment
-	if err := db.DB.First(&payment, "contract_id = ?", contractID).Error; err != nil {
+	if err := db.DB.First(&payment, "confirmed_sponsorship_id = ?", contractID).Error; err != nil {
 		t.Fatalf("load payment for %s: %v", contractID, err)
 	}
 	return payment
 }
 
-func countActivityLogs(t *testing.T, yearlyCompanyID, action string) int64 {
+func countActivityLogs(t *testing.T, companyID, action string) int64 {
 	t.Helper()
 	var count int64
 	if err := db.DB.Model(&model.ActivityLog{}).
-		Where("yearly_company_id = ? AND action = ?", yearlyCompanyID, action).
+		Where("company_id = ? AND action = ?", companyID, action).
 		Count(&count).Error; err != nil {
 		t.Fatalf("count activity logs: %v", err)
 	}

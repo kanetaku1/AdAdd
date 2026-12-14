@@ -32,8 +32,8 @@ func NewActivityLogService() *ActivityLogService {
 
 func (s *ActivityLogService) Create(al *model.ActivityLog) error { return s.repo.Create(al) }
 
-func (s *ActivityLogService) ListByYearlyCompany(yearlyCompanyId string) ([]model.ActivityLogResponse, error) {
-	return s.repo.ListByYearlyCompany(yearlyCompanyId)
+func (s *ActivityLogService) ListByCompany(companyId string) ([]model.ActivityLogResponse, error) {
+	return s.repo.ListByCompany(companyId)
 }
 
 type CreateManualNoteInput struct {
@@ -42,7 +42,7 @@ type CreateManualNoteInput struct {
 	NextContactDate *string `json:"nextContactDate"`
 }
 
-func (s *ActivityLogService) CreateManualNote(yearlyCompanyID, userID string, input CreateManualNoteInput) (*model.ActivityLog, error) {
+func (s *ActivityLogService) CreateManualNote(companyID, userID string, input CreateManualNoteInput) (*model.ActivityLog, error) {
 	if !validContactMethods[input.ContactMethod] {
 		return nil, ErrInvalidContactMethod
 	}
@@ -55,7 +55,7 @@ func (s *ActivityLogService) CreateManualNote(yearlyCompanyID, userID string, in
 	}
 
 	al := &model.ActivityLog{
-		YearlyCompanyID: yearlyCompanyID,
+		CompanyID:       companyID,
 		UserID:          userID,
 		Action:          model.EventManualNote,
 		Description:     msg,

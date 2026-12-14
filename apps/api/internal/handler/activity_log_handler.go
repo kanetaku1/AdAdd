@@ -17,8 +17,8 @@ func RegisterActivityLogRoutes(e *echo.Echo) {
 	// 活動記録 is sales history: Finance-only and no-Role Users do not need it
 	// (UC-14, spec/api.md#Authorization Matrix, Issue #167).
 	r.Use(RequireRoles("SPONSORSHIP_MEMBER", "ADVISOR", "ADVERTISEMENT_MANAGER", "ADMINISTRATOR"))
-	r.GET("/yearly-companies/:id/activity-logs", listActivityLogs)
-	r.POST("/yearly-companies/:id/activity-logs", createManualNote)
+	r.GET("/companies/:id/activity-logs", listActivityLogs)
+	r.POST("/companies/:id/activity-logs", createManualNote)
 	r.PATCH("/activity-logs/:id", updateManualNote)
 	r.DELETE("/activity-logs/:id", deleteManualNote)
 }
@@ -26,7 +26,7 @@ func RegisterActivityLogRoutes(e *echo.Echo) {
 func listActivityLogs(c echo.Context) error {
 	ycId := c.Param("id")
 	svc := service.NewActivityLogService()
-	list, err := svc.ListByYearlyCompany(ycId)
+	list, err := svc.ListByCompany(ycId)
 	if err != nil {
 		return respondInternalServerError(c, err)
 	}
@@ -149,7 +149,7 @@ func activityLogToResponse(al *model.ActivityLog, actorID string) map[string]int
 
 	return map[string]interface{}{
 		"id":              al.ID,
-		"yearlyCompanyId": al.YearlyCompanyID,
+		"companyId":       al.CompanyID,
 		"eventType":       al.Action,
 		"message":         al.Description,
 		"contactMethod":   al.ContactMethod,
