@@ -4,6 +4,8 @@
 
 Accepted — 2026-10-08
 
+Production hosting superseded by ADR-0008 (`spec/decisions/0008-hosting-cloudflare-tunnel.md`).
+
 ---
 
 ## Context

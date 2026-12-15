@@ -23,9 +23,7 @@ API の認証は、Google ログインで発行する AdAdd の JWT（セッシ�
 開発時の起動方法は2つです（`spec/development.md#Development Modes`）。
 
 * **モックモード**：`apps/web` で `npm run dev:mock`。ログイン画面でロールごとのユーザーを選んで、各ロールの画面を確認できます。
-* **MySQL モード**：`docker compose up -d` のあと `apps/web` で `npm run dev`。本番と同じく Google でログインします（GCP の OAuth テストユーザーと AdAdd のユーザーの両方に登録が必要）。
-
-開発用の `X-User-ID` / `X-User-Roles` ヘッダー認証はなくしました（`spec/decisions/0004-development-modes-and-sessions.md` の Decision 7）。どの環境でも、ログインは Google だけです。
+* **MySQL モード**：`docker compose up -d` のあと `apps/web` で `npm run dev`。本番と同じく Google でログインします（AdAdd にユーザー登録が必要）。
 
 `JWT_SECRET` は開発でも必須です。設定しないと API が起動しません。ルートの `.env`（`.env.example` を参照）に、長いランダムな値を入れてください。
 
@@ -131,7 +129,7 @@ API の認証は、Google ログインで発行する AdAdd の JWT（セッシ�
 
 ### Operations
 
-* `spec/operations.md`（本番DBの作成・最初の管理者・初期データ移行の手順）
+* `spec/operations.md`（本番DBの作成・最初の管理者・初期データ移行・デプロイ・運用手順）
 
 ### Architecture Decision Records
 
@@ -198,7 +196,47 @@ Test
 
 ## Getting Started
 
-Coming Soon
+### 前提
+
+* Docker Engine + Docker Compose v2
+* Node.js 22+（フロントエンド開発用）
+* Go（バックエンド開発用）
+* Google Cloud の OAuth クライアント（ログインに必要）
+
+### 開発環境の起動
+
+1. `.env.example` を参考に `.env` をルートに作成し、`JWT_SECRET` と `GOOGLE_CLIENT_ID` を設定する。
+
+2. バックエンド + DB を起動する。
+
+```bash
+docker compose up -d
+```
+
+3. フロントエンドを起動する。
+
+```bash
+cd apps/web
+npm install
+npm run dev        # MySQL モード（Google ログイン）
+# または
+npm run dev:mock   # モックモード（ロール選択でログイン）
+```
+
+4. http://localhost:3000 を開く。
+
+詳しくは `spec/development.md` を参照。
+
+### 本番環境
+
+本番は Docker Compose で web / api / mysql の3サービスを動かし、Cloudflare Tunnel で公開します（`spec/decisions/0008-hosting-cloudflare-tunnel.md`）。
+
+```bash
+# .env.production.example を参考に .env.production を作成してから
+docker compose -f compose.production.yml --env-file .env.production up -d --build
+```
+
+運用手順は `spec/operations.md` を参照。
 
 ---
 

@@ -6,7 +6,7 @@ How AdAdd is set up and run for real operation: the production database, the fir
 
 This is a handover document. A new Administrator should be able to repeat every step from here alone.
 
-Hosting (where the web app and API run) is still undecided — see `spec/decisions/0002-deployment.md`.
+Hosting is decided: all three services (web, API, MySQL) run in one Docker Compose project on a persistent server, exposed via Cloudflare Tunnel — see `spec/decisions/0008-hosting-cloudflare-tunnel.md`.
 
 ---
 
@@ -55,7 +55,7 @@ Run it with the production configuration below, never with the development `dock
 
 ## Production Configuration
 
-Production runs from its own Compose file, `compose.production.yml` (Issue #156). It contains MySQL and the API only. Where the web app runs, and how members reach it, is decided with the hosting (`spec/decisions/0002-deployment.md`).
+Production runs from its own Compose file, `compose.production.yml` (Issue #156). It contains MySQL, the API, and the web app (`spec/decisions/0008-hosting-cloudflare-tunnel.md`).
 
 | Setting | Production value |
 | ------- | ---------------- |
@@ -515,3 +515,96 @@ docker rm -f adadd-restore-check
 Then delete the downloaded dump file from the machine.
 
 **TBD:** who runs the semester check, and where its date and result are recorded.
+
+---
+
+# Deployment and Operation
+
+## Prerequisites
+
+The production server needs:
+
+* Docker Engine and Docker Compose (v2)
+* `cloudflared` — Cloudflare Tunnel client, configured by the infrastructure team
+* `.env.production` — copied from `.env.production.example` and filled in (gitignored, never committed)
+
+## Starting
+
+```bash
+# From the repository root on the production server
+docker compose -f compose.production.yml --env-file .env.production up -d --build
+```
+
+This builds all three images (web, api, mysql) and starts them. On subsequent starts where the code has not changed, `--build` is still safe — Docker caches unchanged layers.
+
+Verify:
+
+```bash
+docker compose -f compose.production.yml --env-file .env.production ps
+```
+
+All three containers (`adadd-prod-web`, `adadd-prod-api`, `adadd-prod-mysql`) should show `Up`.
+
+Then confirm that the Cloudflare Tunnel is running and routing to `http://localhost:3000`:
+
+```bash
+systemctl status cloudflared   # or however the infra team manages cloudflared
+```
+
+Open `https://adadd.nutfes` in a browser. The login page should appear without the mock-mode banner.
+
+## Stopping
+
+```bash
+docker compose -f compose.production.yml --env-file .env.production stop
+```
+
+`stop` halts the containers without removing them or their volumes. They restart with `up -d`.
+
+**Never run `down -v`** in the production project. That deletes the MySQL volume and all production data.
+
+## Restarting a single service
+
+```bash
+# Restart only the web app (e.g. after changing an environment variable)
+docker compose -f compose.production.yml --env-file .env.production up -d --build web
+
+# Restart only the API
+docker compose -f compose.production.yml --env-file .env.production up -d --build api
+```
+
+## Viewing logs
+
+```bash
+# All services, follow
+docker compose -f compose.production.yml --env-file .env.production logs -f
+
+# A single service, last 100 lines
+docker compose -f compose.production.yml --env-file .env.production logs --tail 100 web
+docker compose -f compose.production.yml --env-file .env.production logs --tail 100 api
+docker compose -f compose.production.yml --env-file .env.production logs --tail 100 mysql
+```
+
+## Updating to a new version
+
+1. `git pull` the new version on the production server.
+2. If the release includes a migration, follow the upgrade procedure (Upgrading Production, above) — back up, rehearse, stop, apply, then start.
+3. If no migration: rebuild and restart.
+
+```bash
+docker compose -f compose.production.yml --env-file .env.production up -d --build
+```
+
+The API checks the schema on start and refuses to start if a pending migration exists. The web app is rebuilt from source, so the new code takes effect.
+
+## Troubleshooting
+
+| Symptom | Likely cause | What to do |
+| ------- | ------------ | ---------- |
+| Browser shows Cloudflare error (502 / 522) | Web container is not running, or `cloudflared` is not running | `docker compose … ps` to check containers. `systemctl status cloudflared` to check the tunnel. Restart whichever is down. |
+| Login page shows mock-mode banner | `NEXT_PUBLIC_API_BASE_URL` was not set when the web image was built | Set the variable in `.env.production` and rebuild: `docker compose … up -d --build web` |
+| "Failed to connect to API" in the browser console | API container is down or unhealthy | Check `docker compose … logs api`. The API may have failed its schema check — run `docker compose … exec api ./migrate status` |
+| API refuses to start: "pending migration" | Code is newer than the database schema | Follow Upgrading Production — back up, rehearse, apply the migration |
+| API refuses to start: "DIRTY" | A previous migration failed partway | Restore from backup (see When it fails). Never clear `dirty` by hand. |
+| Google sign-in fails with redirect error | `APP_ORIGIN` does not match the production URL, or the OAuth redirect URI is not registered | Check `.env.production` for `APP_ORIGIN=https://adadd.nutfes`. Check the Google Cloud Console for the redirect URI `https://adadd.nutfes/api/auth/google/callback`. |
+| Web container starts but pages return 500 | Missing environment variables at runtime | Check `docker compose … logs web` for the error. Ensure all required vars are in `.env.production`. |

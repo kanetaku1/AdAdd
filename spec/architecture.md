@@ -10,7 +10,7 @@ work together to support the Sponsorship business.
 This document does not describe business rules.
 Business rules are defined in `spec/business.md` and `spec/domain.md`.
 
-Related decisions: `spec/decisions/0001-backend-language-framework.md`, `spec/decisions/0002-deployment.md`
+Related decisions: `spec/decisions/0001-backend-language-framework.md`, `spec/decisions/0002-deployment.md`, `spec/decisions/0008-hosting-cloudflare-tunnel.md`
 
 ---
 
@@ -131,22 +131,47 @@ AdAdd is used in Japan. Every date and timestamp is in **Japan Standard Time (JS
 
 ## Local Development
 
-Docker Compose runs the services required for local development:
+Docker Compose (`docker-compose.yml`) runs the services required for local development:
 
 * `mysql` — MySQL 8.4
-* `api` — apps/api (Go/Echo), once containerized
+* `api` — apps/api (Go/Echo)
 
-## Deployment
+The frontend (`apps/web`) runs outside Docker with `npm run dev` during development.
 
-At this stage, the original data lives in a local MySQL, and `apps/api` runs locally against it.
+## Production
 
-Vercel hosts `apps/web` only as a mock-only preview for committee tryout. It never connects to `apps/api` or MySQL.
+Decided in `spec/decisions/0008-hosting-cloudflare-tunnel.md`. Supersedes ADR-0002's "not decided" hosting.
 
-The production deployment is not decided yet.
+All three services run in one Docker Compose project (`compose.production.yml`, project name `adadd-prod`):
 
-See `spec/decisions/0002-deployment.md`.
+```text
+Internet
+  │
+  ▼
+Cloudflare Tunnel (adadd.nutfes)
+  │
+  ▼  http://localhost:3000
+┌──────────────────────────────────────────┐
+│  Docker Compose (adadd-prod)              │
+│                                           │
+│  ┌────────────┐      ┌────────────┐      │
+│  │ web (:3000) │─────▶│ api (:8080) │      │
+│  │ Next.js     │      │ Go/Echo    │      │
+│  │ standalone  │      └─────┬──────┘      │
+│  └────────────┘            │              │
+│                       ┌────▼─────┐        │
+│                       │  mysql   │        │
+│                       │ (:3306)  │        │
+│                       └──────────┘        │
+└──────────────────────────────────────────┘
+```
 
-The production MySQL runs in its own Docker Compose project (container and named volume), separate from local development. It is dumped daily and uploaded, encrypted with rclone `crypt`, to a restricted folder in the festival's Google Shared Drive. See `spec/decisions/0005-production-database-backup.md` and `spec/operations.md#Backup`.
+* `cloudflared` runs on the host (not in Docker) and tunnels `adadd.nutfes` to `http://localhost:3000`.
+* The browser never calls the Go API directly. All API requests go through the Next.js BFF proxy (`/api/proxy`), which attaches the session JWT server-side.
+* MySQL has no published port. The API listens on `127.0.0.1:8080`. The web app listens on `127.0.0.1:3000`.
+* Cloudflare terminates TLS. The session cookie is `Secure`, which requires HTTPS from the browser's perspective.
+
+The production MySQL is dumped daily and uploaded, encrypted with rclone `crypt`, to a restricted folder in the festival's Google Shared Drive. See `spec/decisions/0005-production-database-backup.md` and `spec/operations.md#Backup`.
 
 ## Configuration
 
